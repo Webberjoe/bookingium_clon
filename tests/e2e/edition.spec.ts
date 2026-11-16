@@ -1,6 +1,8 @@
 // E2E: Branchenprofil (Einstellungen › Allgemein › Branche) – switching to the general edition
 // reloads the window with its nouns and menu, switching back restores the music edition.
 import { test, expect } from '@playwright/test'
+import { execFileSync } from 'child_process'
+import { mkdirSync, writeFileSync } from 'fs'
 import { resolve } from 'path'
 import { launchApp, type AppHandle } from './helpers/launch'
 
@@ -66,9 +68,33 @@ test('the edition changes nouns and menu, and back', async () => {
   const wizard = page.getByRole('dialog', { name: 'Neuen Auftrag anlegen' })
   await expect(wizard).toBeVisible()
   await expect(wizard.getByText('Auftrag & Kunde')).toBeVisible()
+  await expect(wizard.getByLabel(/Auftragsname/)).toBeVisible()
+  // Let the dialog finish its opening animation for the screenshot
+  await expect(wizard).toHaveCSS('opacity', '1')
+  await page.waitForTimeout(300)
   await page.screenshot({ path: `${SHOTS}/edition-general-wizard.png` }).catch(console.error)
   await page.keyboard.press('Escape')
   await expect(wizard).toHaveCount(0)
+
+  // An invoice's print output names the customer and the order (the PDF is the check)
+  await page.evaluate(() => {
+    location.hash = '#/invoices/1/print'
+  })
+  await page.waitForURL(/invoices\/1\/print/)
+  await page.waitForTimeout(1500)
+  const pdf = await h.printPageToPdf()
+  mkdirSync(SHOTS, { recursive: true })
+  const pdfPath = `${SHOTS}/edition-general-invoice.pdf`
+  writeFileSync(pdfPath, pdf)
+  // pdf-text.mjs prints the start of each page; its letters come spaced, so compare without
+  const text = execFileSync(process.execPath, ['tests/e2e/helpers/pdf-text.mjs', pdfPath], {
+    encoding: 'utf8'
+  }).replace(/\s+/g, '')
+  expect(text).toContain('Customer')
+  expect(text).not.toContain('Artist')
+  await page.evaluate(() => {
+    location.hash = '#/'
+  })
 
   await menu.getByRole('link', { name: 'Dashboard' }).click()
   await expect(page.getByText('Anstehende Aufträge (7 Tage)')).toBeVisible()
