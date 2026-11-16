@@ -25,6 +25,8 @@ import { confirmAction, confirmDelete } from '@/lib/confirm'
 import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
+import { TERMS, capitalize } from '../../../main/api/terms'
+import { byEdition } from '../../../main/edition/edition'
 
 // TODO: create an enum or something for this to avoid hard-coded status strings everywhere
 const STATUS_STYLES: Record<string, string> = {
@@ -69,28 +71,36 @@ export function EventPage() {
   const deleteMutation = trpcReact.dealMemo.delete.useMutation({
     onSuccess: () => {
       utils.dealMemo.getAllPaginated.invalidate()
-      toast.success('Event gelöscht')
+      toast.success(`${TERMS.event.singular} gelöscht`)
     },
-    onError: (e) => toast.error('Event konnte nicht gelöscht werden', { description: e.message })
+    onError: (e) =>
+      toast.error(`${TERMS.event.singular} konnte nicht gelöscht werden`, {
+        description: e.message
+      })
   })
 
   // D3: the normal way out of the working view - nothing is destroyed
   const archiveMutation = trpcReact.dealMemo.archive.useMutation({
     onSuccess: () => {
       utils.dealMemo.getAllPaginated.invalidate()
-      toast.success('Event archiviert')
+      toast.success(`${TERMS.event.singular} archiviert`)
     },
-    onError: (e) => toast.error('Event konnte nicht archiviert werden', { description: e.message })
+    onError: (e) =>
+      toast.error(`${TERMS.event.singular} konnte nicht archiviert werden`, {
+        description: e.message
+      })
   })
 
   const restoreMutation = trpcReact.dealMemo.restore.useMutation({
     onSuccess: () => {
       utils.dealMemo.listArchived.invalidate()
       utils.dealMemo.getAllPaginated.invalidate()
-      toast.success('Event wiederhergestellt')
+      toast.success(`${TERMS.event.singular} wiederhergestellt`)
     },
     onError: (e) =>
-      toast.error('Event konnte nicht wiederhergestellt werden', { description: e.message })
+      toast.error(`${TERMS.event.singular} konnte nicht wiederhergestellt werden`, {
+        description: e.message
+      })
   })
 
   // D3: the archive view - archived events are out of every other surface
@@ -99,9 +109,8 @@ export function EventPage() {
   const handleArchive = async (id: number, name: string) => {
     if (
       await confirmAction({
-        title: `Event „${name}“ archivieren?`,
-        description:
-          'Das Event verschwindet aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und es lässt sich jederzeit wiederherstellen.',
+        title: `${TERMS.event.singular} „${name}“ archivieren?`,
+        description: `${capitalize(TERMS.event.der)} verschwindet aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten. Wiederherstellen geht jederzeit.`,
         confirmLabel: 'Archivieren'
       })
     ) {
@@ -110,13 +119,13 @@ export function EventPage() {
   }
 
   const handleDelete = async (id: number, name: string) => {
-    if (await confirmDelete(`Event „${name}“ löschen?`)) deleteMutation.mutate(id)
+    if (await confirmDelete(`${TERMS.event.singular} „${name}“ löschen?`)) deleteMutation.mutate(id)
   }
 
   const columns: ColumnDef<DealMemoListItemDto>[] = [
     {
       accessorKey: 'name',
-      header: 'Event',
+      header: TERMS.event.singular,
       cell: (info) => <span className="font-medium">{info.getValue() as string}</span>
     },
     {
@@ -134,12 +143,12 @@ export function EventPage() {
     },
     {
       accessorKey: 'bandName',
-      header: 'Band',
+      header: TERMS.band.singular,
       cell: (info) => info.getValue() as string
     },
     {
       accessorKey: 'venueName',
-      header: 'Club / Festival',
+      header: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
       cell: (info) => (info.getValue() as string | null) ?? '-'
     },
     {
@@ -180,7 +189,13 @@ export function EventPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-6">
-      <ListPageHeader title="Events" description="Shows, Tours und Deal Memos verwalten.">
+      <ListPageHeader
+        title={TERMS.event.plural}
+        description={byEdition({
+          music: 'Shows, Tours und Deal Memos verwalten.',
+          general: `${TERMS.event.plural} planen und abrechnen.`
+        })}
+      >
         {/* #103: shows other agencies booked - read-only, imported from their export */}
         <Button variant="outline" onClick={() => setView(view === 'agency' ? 'list' : 'agency')}>
           <Building2 className="h-4 w-4" />{' '}
@@ -197,15 +212,15 @@ export function EventPage() {
       ) : showArchive ? (
         <section aria-label="Archiv" className="space-y-3">
           <p className="text-sm text-muted-foreground">
-            Archivierte Events sind aus den Listen und dem Kalender verschwunden. Rechnungen,
-            Dokumente und Wiedervorlagen sind erhalten.
+            Archivierte {TERMS.event.plural} sind aus den Listen und dem Kalender verschwunden.
+            Rechnungen, Dokumente und Wiedervorlagen sind erhalten.
           </p>
           {archived.isLoading ? (
             <p className="text-sm text-muted-foreground">Archiv wird geladen…</p>
           ) : (archived.data ?? []).length === 0 ? (
             <p className="text-sm text-muted-foreground">Das Archiv ist leer.</p>
           ) : (
-            <ul className="rounded-lg border" aria-label="Archivierte Events">
+            <ul className="rounded-lg border" aria-label={`Archivierte ${TERMS.event.plural}`}>
               {(archived.data ?? []).map((event) => (
                 <li
                   key={event.id}
@@ -241,7 +256,7 @@ export function EventPage() {
         <DataTable
           columns={columns}
           data={listRows(events.data)}
-          itemLabel={{ singular: 'Event', plural: 'Events' }}
+          itemLabel={{ singular: TERMS.event.singular, plural: TERMS.event.plural }}
           hasMore={events.hasNextPage ?? false}
           isLoadingMore={events.isFetchingNextPage}
           onLoadMore={() => void events.fetchNextPage()}
@@ -250,13 +265,16 @@ export function EventPage() {
           filtered={Boolean(search)}
           search={search}
           onSearchChange={setSearch}
-          searchPlaceholder="Events filtern…"
+          searchPlaceholder={`${TERMS.event.plural} filtern…`}
           isLoading={events.isLoading}
           error={events.error}
           onRetry={() => void events.refetch()}
           total={listTotal(events.data)}
           actionButton={
-            <ListToolbar createLabel="+ Neues Event" onCreate={() => setWizardOpen(true)}>
+            <ListToolbar
+              createLabel={`+ ${TERMS.event.Neuer}`}
+              onCreate={() => setWizardOpen(true)}
+            >
               <ExportButton list="events" sort={sortInput} search={search} />
             </ListToolbar>
           }

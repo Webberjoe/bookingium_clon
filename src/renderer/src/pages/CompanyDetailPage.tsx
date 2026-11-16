@@ -18,6 +18,7 @@ import { isCompanyTab } from '@/components/company/constants'
 import { AddressLines, Empty, Fields, InfoCard } from '@/components/detail/DetailParts'
 import type { CompanyDto } from '../../../main/api/schemas/company.schema'
 import { COMPANY_KIND_LABELS } from '../../../main/api/schemas/company.schema'
+import { TERMS } from '../../../main/api/terms'
 
 /** Overview: address, contact, tax and register data, bank, invoicing */
 function OverviewTab({ company }: { company: CompanyDto }) {
@@ -105,11 +106,11 @@ function BandsTab({ companyId }: { companyId: number }) {
   const bands = trpcReact.band.listByCompany.useQuery(companyId)
   return (
     <RelatedBandsTable
-      label="Bands der Firma"
+      label={`${TERMS.band.plural} der Firma`}
       query={bands}
-      empty="Keine Bands gehören zu dieser Firma oder werden von ihr gemanagt."
+      empty={`Keine ${TERMS.band.plural} gehören zu dieser Firma oder werden von ihr gemanagt.`}
       roles={(band) => [
-        band.companyId === companyId && 'Firma der Band',
+        band.companyId === companyId && `Firma ${TERMS.band.des}`,
         band.managementCompanyId === companyId && 'Management'
       ]}
     />
@@ -121,9 +122,9 @@ function VenuesTab({ companyId }: { companyId: number }) {
   const venues = trpcReact.venue.listByCompany.useQuery(companyId)
   return (
     <RelatedVenuesTable
-      label="Clubs und Festivals der Firma"
+      label={`${TERMS.club.plural} und ${TERMS.festival.plural} der Firma`}
       query={venues}
-      empty="Keine Clubs und Festivals mit dieser Firma."
+      empty={`Keine ${TERMS.club.plural} und ${TERMS.festival.plural} mit dieser Firma.`}
     />
   )
 }
@@ -133,9 +134,9 @@ function EventsTab({ companyId }: { companyId: number }) {
   const events = trpcReact.dealMemo.listByCompany.useQuery(companyId)
   return (
     <RelatedEventsTable
-      label="Events der Firma"
+      label={`${TERMS.event.plural} der Firma`}
       query={events}
-      empty="Keine Events mit dieser Firma als LoPro oder Rechnungsfirma."
+      empty={`Keine ${TERMS.event.plural} mit dieser Firma als LoPro oder Rechnungsfirma.`}
       roles={(event) => [
         event.loProCompanyId === companyId && 'LoPro',
         event.invoiceCompanyId === companyId && 'Rechnungsfirma'
@@ -217,19 +218,19 @@ export default function CompanyDetailPage() {
             },
             {
               id: 'bands',
-              label: 'Bands',
+              label: TERMS.band.plural,
               count: counts.bands,
               content: <BandsTab companyId={company.id} />
             },
             {
               id: 'venues',
-              label: 'Clubs / Festivals',
+              label: `${TERMS.club.plural} / ${TERMS.festival.plural}`,
               count: counts.venues,
               content: <VenuesTab companyId={company.id} />
             },
             {
               id: 'events',
-              label: 'Events',
+              label: TERMS.event.plural,
               count: counts.events,
               content: <EventsTab companyId={company.id} />
             },

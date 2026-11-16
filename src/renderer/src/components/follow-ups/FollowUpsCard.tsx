@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FollowUpDialog } from './FollowUpDialog'
 import { FollowUpList } from './FollowUpList'
 import { FollowUpHistoryDialog } from './FollowUpHistoryDialog'
+import { TERMS } from '../../../../main/api/terms'
 
 // Further out than this, follow-ups wait behind "weitere anzeigen"
 const HORIZON_DAYS = 14
@@ -44,7 +45,8 @@ export function FollowUpsCard() {
           <p className="text-sm text-muted-foreground">Wiedervorlagen werden geladen…</p>
         ) : followUps.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Keine offenen Wiedervorlagen. Auf Events, Bands, Clubs, Festivals, Firmen, Personen und
+            Keine offenen Wiedervorlagen. Auf {TERMS.event.pluralDative}, {TERMS.band.pluralDative},{' '}
+            {TERMS.club.pluralDative}, {TERMS.festival.pluralDative}, Firmen, Personen und
             Rechnungen über „Wiedervorlage“ anlegen.
           </p>
         ) : (

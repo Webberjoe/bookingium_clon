@@ -15,6 +15,7 @@ import { RecordDetail, RecordDetailPage } from '@/components/detail/RecordDetail
 import { RelatedBandsTable, RelatedEventsTable } from '@/components/detail/RelatedTables'
 import { AddressLines, Empty, Fields, InfoCard, RowTable } from '@/components/detail/DetailParts'
 import type { PersonDto } from '../../../main/api/schemas/person.schema'
+import { TERMS, capitalize } from '../../../main/api/terms'
 
 function personName(person: { firstName: string; lastName: string }) {
   return `${person.firstName} ${person.lastName}`.trim()
@@ -120,9 +121,9 @@ function BandsTab({ personId }: { personId: number }) {
       <section>
         <SectionTitle>Technischer Leiter von</SectionTitle>
         <RelatedBandsTable
-          label="Bands als Technischer Leiter"
+          label={`${TERMS.band.plural} als Technischer Leiter`}
           query={ledBands}
-          empty="Für keine Band als Technischer Leiter eingetragen."
+          empty={`Für ${TERMS.band.keinen} als Technischer Leiter eingetragen.`}
         />
       </section>
     </div>
@@ -181,13 +182,19 @@ function VenuesTab({ personId }: { personId: number }) {
   return (
     <div className="space-y-8">
       <section>
-        <SectionTitle>Clubs und Festivals</SectionTitle>
+        <SectionTitle>
+          {TERMS.club.plural} und {TERMS.festival.plural}
+        </SectionTitle>
         <PersonMembershipsPanel personId={personId} type="venue" />
       </section>
       <section>
-        <SectionTitle>Events in diesen Clubs und Festivals</SectionTitle>
+        <SectionTitle>
+          {TERMS.event.plural} in diesen {TERMS.club.pluralDative} und {TERMS.festival.pluralDative}
+        </SectionTitle>
         {venues.length === 0 ? (
-          <EmptyState>Keinem Club und keinem Festival zugeordnet.</EmptyState>
+          <EmptyState>
+            {capitalize(TERMS.club.keinem)} und {TERMS.festival.keinem} zugeordnet.
+          </EmptyState>
         ) : (
           <div className="space-y-6">
             {venues.map((venue) => (
@@ -216,18 +223,18 @@ function VenueEvents({ venueId, name }: { venueId: number; name: string }) {
         </Link>
       </h4>
       <RowTable
-        label={`Events in ${name}`}
+        label={`${TERMS.event.plural} in ${name}`}
         query={events}
-        loading="Events werden geladen…"
-        empty={`Noch keine Events in ${name}.`}
+        loading={`${TERMS.event.plural} werden geladen…`}
+        empty={`Noch keine ${TERMS.event.plural} in ${name}.`}
         columns={[
           {
             header: 'Datum',
             cell: (event) => formatShortDate(event.date),
             className: 'whitespace-nowrap'
           },
-          { header: 'Event', cell: (event) => event.name, className: 'font-medium' },
-          { header: 'Band', cell: (event) => event.bandName }
+          { header: TERMS.event.singular, cell: (event) => event.name, className: 'font-medium' },
+          { header: TERMS.band.singular, cell: (event) => event.bandName }
         ]}
         onRowClick={(event) =>
           navigate({ to: '/events/$eventId', params: { eventId: String(event.id) } })
@@ -244,12 +251,12 @@ function EventsTab({ personId }: { personId: number }) {
   const ledBandIds = new Set((ledBands.data ?? []).map((band) => band.id))
   return (
     <RelatedEventsTable
-      label="Events der Person"
+      label={`${TERMS.event.plural} der Person`}
       query={events}
-      empty="Keine Events mit dieser Person als LoPro-Kontakt oder Technischer Leiter."
+      empty={`Keine ${TERMS.event.plural} mit dieser Person als LoPro-Kontakt oder Technischer Leiter.`}
       roles={(event) => [
         event.loProPersonId === personId && 'LoPro-Kontakt',
-        ledBandIds.has(event.bandId) && 'TL der Band'
+        ledBandIds.has(event.bandId) && `TL ${TERMS.band.des}`
       ]}
     />
   )
@@ -270,7 +277,7 @@ function ContractsTab({ personId }: { personId: number }) {
       itemLabel={{ singular: 'Vertrag', plural: 'Verträge' }}
       columns={[
         {
-          header: 'Band',
+          header: TERMS.band.singular,
           cell: (contract) => bandName(contract.bandId),
           className: 'font-medium',
           sortValue: (contract) => bandName(contract.bandId)
@@ -370,7 +377,7 @@ export default function PersonDetailPage() {
             { id: 'overview', label: 'Übersicht', content: <OverviewTab person={person} /> },
             {
               id: 'bands',
-              label: 'Bands',
+              label: TERMS.band.plural,
               count: counts.bands,
               content: <BandsTab personId={person.id} />
             },
@@ -382,13 +389,13 @@ export default function PersonDetailPage() {
             },
             {
               id: 'venues',
-              label: 'Clubs / Festivals',
+              label: `${TERMS.club.plural} / ${TERMS.festival.plural}`,
               count: counts.venues,
               content: <VenuesTab personId={person.id} />
             },
             {
               id: 'events',
-              label: 'Events',
+              label: TERMS.event.plural,
               count: counts.events,
               content: <EventsTab personId={person.id} />
             },

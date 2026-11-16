@@ -28,6 +28,8 @@ import { AgencyBookingList } from '@/components/agency/AgencyBookingList'
 import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
+import { TERMS } from '../../../main/api/terms'
+import { byEdition } from '../../../main/edition/edition'
 
 const STATUS_STYLES: Record<string, string> = {
   confirmed: 'bg-green-100 text-green-800 border-green-200',
@@ -217,15 +219,17 @@ export default function CalendarPage() {
       <div>
         <h1 className="text-2xl font-bold mb-2">Kalender</h1>
         <p className="text-sm text-muted-foreground">
-          Tag anklicken, um seine Events, Termine und Wiedervorlagen zu sehen oder dort etwas Neues
-          anzulegen (Doppelklick legt direkt ein Event an).
+          Tag anklicken, um seine {TERMS.event.plural}, Termine und Wiedervorlagen zu sehen oder
+          dort etwas Neues anzulegen (Doppelklick legt direkt {TERMS.event.einen} an).
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_minmax(0,1fr)]">
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>Event-Kalender</CardTitle>
+            <CardTitle>
+              {byEdition({ music: 'Event-Kalender', general: 'Auftragskalender' })}
+            </CardTitle>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <Calendar
@@ -284,12 +288,14 @@ export default function CalendarPage() {
                     + Termin
                   </Button>
                   <Button size="sm" onClick={() => setWizardOpen(true)}>
-                    + Event anlegen
+                    + {TERMS.event.singular} anlegen
                   </Button>
                 </div>
               </div>
               {selectedDayEvents.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Keine Events an diesem Tag.</p>
+                <p className="text-sm text-muted-foreground">
+                  Keine {TERMS.event.plural} an diesem Tag.
+                </p>
               ) : (
                 <div className="space-y-2">
                   {selectedDayEvents.map((event) => (
@@ -359,10 +365,11 @@ export default function CalendarPage() {
           </CardHeader>
           <CardContent>
             {events.isLoading ? (
-              <p className="text-sm text-muted-foreground">Events werden geladen…</p>
+              <p className="text-sm text-muted-foreground">{TERMS.event.plural} werden geladen…</p>
             ) : groupedAgenda.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Keine Events, Agenturbuchungen, Termine oder Wiedervorlagen für diese Auswahl.
+                Keine {TERMS.event.plural}, Agenturbuchungen, Termine oder Wiedervorlagen für diese
+                Auswahl.
               </p>
             ) : (
               <div className="space-y-5">

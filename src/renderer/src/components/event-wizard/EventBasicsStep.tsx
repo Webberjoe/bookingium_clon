@@ -8,6 +8,7 @@ import {
   type SetWizardField,
   type WizardFormData
 } from '@/components/event-wizard/wizardState'
+import { TERMS } from '../../../../main/api/terms'
 
 /** Step 1: name, date, band and venue; warns when an agency booked the band that day */
 export function EventBasicsStep({
@@ -68,17 +69,17 @@ export function EventBasicsStep({
 
       <div className="space-y-2">
         <Label>
-          Band <span className="text-destructive">*</span>
+          {TERMS.band.singular} <span className="text-destructive">*</span>
         </Label>
         <EntityCombobox
           items={bandItems}
           value={form.bandId}
           onChange={(id) => set('bandId', id)}
-          placeholder="Band auswählen…"
-          searchPlaceholder="Bands suchen…"
+          placeholder={`${TERMS.band.singular} auswählen…`}
+          searchPlaceholder={`${TERMS.band.plural} suchen…`}
           isLoading={bandsLoading}
           onCreateNew={onCreateBand}
-          createNewLabel="Neue Band anlegen"
+          createNewLabel={`${TERMS.band.Neuen} anlegen`}
         />
         {agencyClashes.length > 0 && (
           <p role="status" className="text-sm text-amber-700 dark:text-amber-400">
@@ -94,17 +95,18 @@ export function EventBasicsStep({
 
       <div className="space-y-2">
         <Label>
-          Club / Festival <span className="text-muted-foreground text-xs">(optional)</span>
+          {TERMS.club.singular} / {TERMS.festival.singular}{' '}
+          <span className="text-muted-foreground text-xs">(optional)</span>
         </Label>
         <EntityCombobox
           items={venueItems}
           value={form.venueId}
           onChange={(id) => set('venueId', id)}
-          placeholder="Club / Festival auswählen…"
-          searchPlaceholder="Clubs und Festivals suchen…"
+          placeholder={`${TERMS.club.singular} / ${TERMS.festival.singular} auswählen…`}
+          searchPlaceholder={`${TERMS.club.plural} und ${TERMS.festival.plural} suchen…`}
           isLoading={venuesLoading}
           onCreateNew={onCreateVenue}
-          createNewLabel="Neuen Club / Festival anlegen"
+          createNewLabel={`${TERMS.club.Neuen} / ${TERMS.festival.singular} anlegen`}
         />
       </div>
     </div>

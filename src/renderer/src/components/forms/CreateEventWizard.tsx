@@ -31,6 +31,7 @@ import { VenueQuickCreateDialog } from '@/components/quick-create/VenueQuickCrea
 import { PersonQuickCreateDialog } from '@/components/quick-create/PersonQuickCreateDialog'
 import { personFromSearch, type PersonPrefill } from '@/components/quick-create/personPrefill'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 interface CreateEventWizardProps {
   isOpen: boolean
@@ -97,18 +98,23 @@ export function CreateEventWizard({
     onSuccess: (memo) => {
       if (memo.status === 'pending') {
         // Not confirmed yet: offer a reminder to follow up on it
-        void nudgeFollowUp(`Event "${memo.name}" erstellt`, {
+        void nudgeFollowUp(`${TERMS.event.singular} „${memo.name}“ angelegt`, {
           record: { type: 'event', id: memo.id, name: memo.name },
           note: 'Zusage einholen'
         })
       } else {
-        toast.success('Event erstellt', { description: `"${form.name}" wurde hinzugefügt.` })
+        toast.success(`${TERMS.event.singular} angelegt`, {
+          description: `${form.name} wurde angelegt.`
+        })
       }
       utils.dealMemo.getAllPaginated.invalidate()
       handleClose()
       onSuccess(memo as unknown as DealMemoListItemDto)
     },
-    onError: (e) => toast.error('Event konnte nicht erstellt werden', { description: e.message })
+    onError: (e) =>
+      toast.error(`${TERMS.event.singular} konnte nicht angelegt werden`, {
+        description: e.message
+      })
   })
 
   const handleClose = () => {
@@ -151,7 +157,7 @@ export function CreateEventWizard({
       <Dialog open={isOpen} onOpenChange={handleClose}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Neues Event anlegen</DialogTitle>
+            <DialogTitle>{TERMS.event.Neuen} anlegen</DialogTitle>
             <DialogDescription>
               {description ??
                 'Erforderliche Felder ausfüllen. Optionale Schritte können später ergänzt werden.'}
@@ -223,7 +229,7 @@ export function CreateEventWizard({
                   onClick={handleSubmit}
                   disabled={!step1Valid || createMemo.isPending}
                 >
-                  {createMemo.isPending ? 'Wird erstellt…' : 'Event anlegen'}
+                  {createMemo.isPending ? 'Wird angelegt…' : `${TERMS.event.singular} anlegen`}
                 </Button>
               )}
               {step === 1 && step1Valid && (

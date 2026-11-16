@@ -36,6 +36,8 @@ import { useRecentRecords } from '@/hooks/useRecentRecords'
 import { RECENT_RECORD_KIND_LABELS, type RecentRecordKind } from '@/lib/recentRecords'
 import { SETTINGS_TAB_LABELS, type SettingsTab } from '@/components/settings/constants'
 import type { ListSearch } from '@/hooks/useListSearchActions'
+import { TERMS } from '../../../../main/api/terms'
+import { byEdition } from '../../../../main/edition/edition'
 
 type StaticRoute = (typeof ROUTES)[keyof typeof ROUTES]['path']
 
@@ -72,7 +74,10 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
   '/': { description: 'Übersicht und KPIs öffnen', aliases: ['home', 'landing', 'overview'] },
   '/calendar': { description: 'Terminkalender öffnen', aliases: ['agenda', 'schedule'] },
   '/events': {
-    description: 'Alle Events und Deal Memos öffnen',
+    description: byEdition({
+      music: 'Alle Events und Deal Memos öffnen',
+      general: `Alle ${TERMS.event.plural} öffnen`
+    }),
     aliases: ['gigs', 'shows', 'event hub']
   },
   '/invoices': {
@@ -85,7 +90,10 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     aliases: ['contacts', 'people', 'kontakte']
   },
   '/companies': { description: 'Firmen-Stammdaten öffnen', aliases: ['companies'] },
-  '/clubs': { description: 'Clubs öffnen', aliases: ['locations', 'venues', 'spielstätten'] },
+  '/clubs': {
+    description: `${TERMS.club.plural} öffnen`,
+    aliases: ['locations', 'venues', 'spielstätten']
+  },
   '/festivals': { description: 'Festivals öffnen', aliases: ['locations', 'open air'] },
   '/hotels': { description: 'Hotelverzeichnis öffnen', aliases: ['accommodation'] },
   '/map': {
@@ -430,12 +438,12 @@ const SearchButton = () => {
 
           <CommandGroup heading="Aktionen">
             <CommandItem
-              value="Neues Event anlegen create new event"
+              value={`${TERMS.event.Neuen} anlegen create new event`}
               keywords={['add event', 'new gig']}
               onSelect={() =>
                 runAndClose(() => navigate({ to: '/events', search: { create: true } }), {
                   id: 'route:/events:create',
-                  label: 'Neues Event anlegen',
+                  label: `${TERMS.event.Neuen} anlegen`,
                   type: 'route',
                   path: '/events',
                   search: { create: true }
@@ -443,8 +451,8 @@ const SearchButton = () => {
               }
             >
               <CirclePlus />
-              <span>Neues Event anlegen</span>
-              <CommandShortcut>Events</CommandShortcut>
+              <span>{TERMS.event.Neuen} anlegen</span>
+              <CommandShortcut>{TERMS.event.plural}</CommandShortcut>
             </CommandItem>
             <CommandItem
               value="Neue Rechnung anlegen create new invoice"
@@ -494,7 +502,7 @@ const SearchButton = () => {
             <>
               <CommandSeparator />
 
-              <CommandGroup heading="Einträge: Events">
+              <CommandGroup heading={`Einträge: ${TERMS.event.plural}`}>
                 {eventsQuickList.map((event) => (
                   <CommandItem
                     key={`event-${event.id}`}
@@ -538,7 +546,9 @@ const SearchButton = () => {
                 ))}
               </CommandGroup>
 
-              <CommandGroup heading="Einträge: Firmen / Bands / Clubs / Festivals / Hotels / Rechnungen">
+              <CommandGroup
+                heading={`Einträge: Firmen / ${TERMS.band.plural} / ${TERMS.club.plural} / ${TERMS.festival.plural} / Hotels / Rechnungen`}
+              >
                 {companiesQuickList.map((company) => (
                   <CommandItem
                     key={`company-${company.id}`}
@@ -572,7 +582,7 @@ const SearchButton = () => {
                   >
                     <Guitar />
                     <span>{band.label}</span>
-                    <CommandShortcut>Bands</CommandShortcut>
+                    <CommandShortcut>{TERMS.band.plural}</CommandShortcut>
                   </CommandItem>
                 ))}
 
@@ -589,7 +599,9 @@ const SearchButton = () => {
                   >
                     <MapPin />
                     <span>{venue.label}</span>
-                    <CommandShortcut>Club / Festival</CommandShortcut>
+                    <CommandShortcut>
+                      {TERMS.club.singular} / {TERMS.festival.singular}
+                    </CommandShortcut>
                   </CommandItem>
                 ))}
                 {hotelsQuickList.map((hotel) => (

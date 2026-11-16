@@ -67,3 +67,11 @@ export function setEdition(edition: EditionId): void {
 export function isModuleShown(module: EditionModule, edition: EditionId = current): boolean {
   return !EDITIONS[edition].hiddenModules.includes(module)
 }
+
+/**
+ * A text (or any value) that differs per edition as a whole, where swapping the noun is not
+ * enough: byEdition({ music: 'Shows, Tours und Deal Memos verwalten.', general: '…' })
+ */
+export function byEdition<T>(values: Readonly<Record<EditionId, T>>): T {
+  return values[current]
+}

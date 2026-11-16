@@ -28,6 +28,7 @@ import {
 } from '@/components/map/radiusDisplay'
 import { SwappableEntityCard } from './SwappableEntityCard'
 import { ReadOnlyField } from './ReadOnlyField'
+import { TERMS, capitalize } from '../../../../main/api/terms'
 export interface OverviewTabProps {
   event: DealMemoDetailDto
   isEditing: boolean
@@ -118,12 +119,12 @@ export function OverviewTab({
       utils.dealMemo.getById.invalidate(event.id)
       utils.dealMemo.getAllPaginated.invalidate()
       if (updated.status === 'pending') {
-        void nudgeFollowUp('Event aktualisiert', {
+        void nudgeFollowUp(`${TERMS.event.singular} aktualisiert`, {
           record: { type: 'event', id: updated.id, name: updated.name },
           note: 'Zusage einholen'
         })
       } else {
-        toast.success('Event aktualisiert')
+        toast.success(`${TERMS.event.singular} aktualisiert`)
       }
       onSaved()
     },
@@ -178,7 +179,7 @@ export function OverviewTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <SwappableEntityCard
           icon={<Music2 className="h-3.5 w-3.5" />}
-          title="Band"
+          title={TERMS.band.singular}
           currentName={event.bandName}
           currentDetail={event.band?.genre || null}
           currentId={event.bandId}
@@ -188,11 +189,11 @@ export function OverviewTab({
           isSaving={updateMutation.isPending}
           nullable={false}
           href={`/band/${event.bandId}`}
-          empty="Keine Band zugewiesen"
+          empty={`${capitalize(TERMS.band.kein)} zugewiesen`}
         />
         <SwappableEntityCard
           icon={<MapPin className="h-3.5 w-3.5" />}
-          title="Club / Festival"
+          title={`${TERMS.club.singular} / ${TERMS.festival.singular}`}
           currentName={event.venueName}
           currentDetail={
             event.venue?.capacity ? `Kapazität: ${event.venue.capacity.toLocaleString()}` : null
@@ -204,7 +205,7 @@ export function OverviewTab({
           isSaving={updateMutation.isPending}
           nullable={true}
           href={event.venueId ? `/venues/${event.venueId}` : undefined}
-          empty="Kein Club / Festival zugewiesen"
+          empty={`${capitalize(TERMS.club.kein)} / ${TERMS.festival.singular} zugewiesen`}
         />
       </div>
 
@@ -321,7 +322,7 @@ export function OverviewTab({
                 value={notes ?? ''}
                 onChange={(e) => setNotes(e.target.value)}
                 rows={6}
-                placeholder="Zusätzliche Anmerkungen zu diesem Event…"
+                placeholder={`Zusätzliche Anmerkungen zu ${TERMS.event.diesem}…`}
               />
             </div>
           </div>

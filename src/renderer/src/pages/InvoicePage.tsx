@@ -35,6 +35,7 @@ import {
 } from '../../../main/api/schemas/invoice.schema'
 import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
+import { TERMS } from '../../../main/api/terms'
 
 export default function InvoicePage() {
   const { sorting, setSorting, sortInput } = useListSorting('invoices', {
@@ -114,7 +115,7 @@ export default function InvoicePage() {
     },
     {
       accessorKey: 'dealMemoName',
-      header: 'Event',
+      header: TERMS.event.singular,
       cell: ({ row }) => row.original.dealMemoName ?? '-'
     },
     {

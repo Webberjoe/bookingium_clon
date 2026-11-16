@@ -1,6 +1,7 @@
 // #61: the event wizard's form state and rules, out of the component.
 
 import type { ComboboxItem } from '@/components/ui/entity-combobox'
+import { TERMS } from '../../../../main/api/terms'
 
 export interface WizardFormData {
   // Step 1
@@ -25,7 +26,7 @@ export type WizardPrefill = Partial<
 >
 
 export const WIZARD_STEPS = [
-  { label: 'Event & Band', required: true },
+  { label: `${TERMS.event.singular} & ${TERMS.band.singular}`, required: true },
   { label: 'LoPro', required: false },
   { label: 'Deal-Details', required: false }
 ]

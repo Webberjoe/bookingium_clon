@@ -33,6 +33,7 @@ import {
   type InvoiceDto,
   type InvoiceStatus
 } from '../../../main/api/schemas/invoice.schema'
+import { TERMS } from '../../../main/api/terms'
 
 const STATUS_ACTION_LABELS: Partial<Record<InvoiceStatus, string>> = {
   issued: 'Wieder offen (gestellt)',
@@ -185,7 +186,7 @@ export default function InvoiceDetailPage() {
                 ]}
               />
             </InfoCard>
-            <InfoCard label="Event">
+            <InfoCard label={TERMS.event.singular}>
               {invoice.dealMemoId && invoice.dealMemoName ? (
                 <Link
                   to="/events/$eventId"

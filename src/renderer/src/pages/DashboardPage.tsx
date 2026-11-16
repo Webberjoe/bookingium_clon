@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { formatMoney, invoiceNumberLabel } from '@/lib/invoiceLabels'
 import { FollowUpsCard } from '@/components/follow-ups/FollowUpsCard'
 import { OverdueInvoicesCard } from '@/components/invoice/OverdueInvoicesCard'
+import { TERMS } from '../../../main/api/terms'
 
 const STATUS_STYLES: Record<string, string> = {
   confirmed: 'bg-green-100 text-green-800 border-green-200',
@@ -69,12 +70,12 @@ export default function DashboardPage() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Anstehende Events (7 Tage)</CardTitle>
+            <CardTitle className="text-base">Anstehende {TERMS.event.plural} (7 Tage)</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-bold">{stats?.upcomingNext7Days.length ?? '–'}</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Nicht stornierte Events von heute bis in die nächste Woche
+              Nicht stornierte {TERMS.event.plural} von heute bis in die nächste Woche
             </p>
           </CardContent>
         </Card>
@@ -85,18 +86,20 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-bold">{stats?.pendingEventsCount ?? '–'}</p>
-            <p className="text-sm text-muted-foreground mt-1">Events mit ausstehendem Status</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {TERMS.event.plural} mit ausstehendem Status
+            </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-base">Events diesen Monat</CardTitle>
+            <CardTitle className="text-base">{TERMS.event.plural} diesen Monat</CardTitle>
           </CardHeader>
           <CardContent>
             <p className="text-3xl font-bold">{stats?.eventsThisMonthCount ?? '–'}</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Für den aktuellen Monat geplante Events
+              Für den aktuellen Monat geplante {TERMS.event.plural}
             </p>
           </CardContent>
         </Card>
@@ -129,10 +132,12 @@ export default function DashboardPage() {
           </CardHeader>
           <CardContent>
             {statsQuery.isLoading ? (
-              <p className="text-sm text-muted-foreground">Anstehende Events werden geladen…</p>
+              <p className="text-sm text-muted-foreground">
+                Anstehende {TERMS.event.plural} werden geladen…
+              </p>
             ) : !stats || stats.upcomingNext7Days.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Keine anstehenden Events in den nächsten 7 Tagen.
+                Keine anstehenden {TERMS.event.plural} in den nächsten 7 Tagen.
               </p>
             ) : (
               <div className="space-y-3">
@@ -164,7 +169,7 @@ export default function DashboardPage() {
                           })
                         }
                       >
-                        Event öffnen
+                        {TERMS.event.singular} öffnen
                       </Button>
                     </div>
                   </div>
@@ -186,11 +191,13 @@ export default function DashboardPage() {
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Bands</span>
+                  <span className="text-muted-foreground">{TERMS.band.plural}</span>
                   <span className="font-semibold">{stats?.directory.bands ?? 0}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">Clubs / Festivals</span>
+                  <span className="text-muted-foreground">
+                    {TERMS.club.plural} / {TERMS.festival.plural}
+                  </span>
                   <span className="font-semibold">{stats?.directory.venues ?? 0}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">

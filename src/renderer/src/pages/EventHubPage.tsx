@@ -26,6 +26,7 @@ import { ItineraryTab } from '@/components/event-hub/ItineraryTab'
 import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
 import { BandDocumentsList } from '@/components/documents/BandDocumentsList'
 import { isEventTab } from '@/components/event-hub/constants'
+import { TERMS, capitalize } from '../../../main/api/terms'
 
 export function EventHubPage() {
   const { eventId } = useParams({ strict: false }) as { eventId?: string }
@@ -48,10 +49,12 @@ export function EventHubPage() {
     onSuccess: async () => {
       await navigate({ to: '/events' })
       void utils.dealMemo.invalidate()
-      toast.success('Event gelöscht')
+      toast.success(`${TERMS.event.singular} gelöscht`)
     },
     onError: (error) => {
-      toast.error('Event konnte nicht gelöscht werden', { description: error.message })
+      toast.error(`${TERMS.event.singular} konnte nicht gelöscht werden`, {
+        description: error.message
+      })
     }
   })
 
@@ -81,7 +84,7 @@ export function EventHubPage() {
       current.pathname !== next.pathname &&
       !(await confirmAction({
         title: 'Änderungen verwerfen?',
-        description: 'Das Event wird gerade bearbeitet. Ungespeicherte Änderungen gehen verloren.',
+        description: `${capitalize(TERMS.event.der)} wird gerade bearbeitet. Ungespeicherte Änderungen gehen verloren.`,
         confirmLabel: 'Verwerfen',
         destructive: true
       })),
@@ -96,7 +99,7 @@ export function EventHubPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p className="text-muted-foreground">Event wird geladen…</p>
+        <p className="text-muted-foreground">{TERMS.event.singular} wird geladen…</p>
       </div>
     )
   }
@@ -108,9 +111,9 @@ export function EventHubPage() {
   if (!event) {
     return (
       <div className="flex flex-col items-center justify-center h-full gap-4">
-        <p className="text-muted-foreground">Event nicht gefunden.</p>
+        <p className="text-muted-foreground">{TERMS.event.singular} nicht gefunden.</p>
         <Button variant="outline" onClick={() => navigate({ to: '/events' })}>
-          Zurück zu den Events
+          Zurück zu den {TERMS.event.pluralDative}
         </Button>
       </div>
     )
@@ -127,7 +130,7 @@ export function EventHubPage() {
           onClick={() => navigate({ to: '/events' })}
         >
           <ArrowLeft className="h-4 w-4" />
-          Alle Events
+          Alle {TERMS.event.plural}
         </Button>
 
         <div className="flex items-start justify-between gap-4">
@@ -189,7 +192,7 @@ export function EventHubPage() {
                   Bearbeiten
                 </Button>
                 <DeleteRecordButton
-                  confirmTitle={`Event „${event.name}“ löschen?`}
+                  confirmTitle={`${TERMS.event.singular} „${event.name}“ löschen?`}
                   pending={deleteEvent.isPending}
                   onDelete={() => deleteEvent.mutate(event.id)}
                 />

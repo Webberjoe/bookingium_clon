@@ -24,6 +24,7 @@ import {
   toDepositDrafts,
   type DepositDraft
 } from './depositDrafts'
+import { TERMS } from '../../../../main/api/terms'
 
 export interface FinancialsTabProps {
   event: DealMemoDetailDto
@@ -141,7 +142,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
       utils.dealMemo.getById.invalidate(event.id)
       utils.dashboard.invalidate()
       setOpenInvoiceId(created.id)
-      toast.success('Entwurf für dieses Event angelegt')
+      toast.success(`Entwurf für ${TERMS.event.diesen} angelegt`)
     },
     onError: (error) => {
       toast.error('Rechnung konnte nicht erstellt werden', { description: error.message })
@@ -402,7 +403,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                 <Textarea
                   id="contract-notes"
                   rows={3}
-                  placeholder="Zusätzliche vertragliche Vereinbarungen für dieses Event…"
+                  placeholder={`Zusätzliche vertragliche Vereinbarungen für ${TERMS.event.diesen}…`}
                   value={contractNotes}
                   onChange={(e) => setContractNotes(e.target.value)}
                 />
@@ -454,7 +455,9 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
 
           {isEditing ? (
             <div className="space-y-2 max-w-md">
-              <Label htmlFor="event-invoice-company">Rechnungssteller für dieses Event</Label>
+              <Label htmlFor="event-invoice-company">
+                Rechnungssteller für {TERMS.event.diesen}
+              </Label>
               <SearchableSelect
                 id="event-invoice-company"
                 value={invoiceCompanyId}
@@ -481,7 +484,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base">Rechnungen für dieses Event</CardTitle>
+            <CardTitle className="text-base">Rechnungen für {TERMS.event.diesen}</CardTitle>
             <Button
               size="sm"
               onClick={() =>
@@ -505,7 +508,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
             ) : (invoices.data?.length ?? 0) === 0 ? (
               <div className="text-sm text-muted-foreground flex items-center gap-2">
                 <FileText className="h-4 w-4" />
-                Noch keine Rechnungen mit diesem Event verknüpft.
+                Noch keine Rechnungen mit {TERMS.event.diesem} verknüpft.
               </div>
             ) : (
               <div className="space-y-2">
