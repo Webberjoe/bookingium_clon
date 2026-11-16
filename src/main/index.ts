@@ -18,6 +18,7 @@ import {
 import { cleanAttachmentTemp } from './api/routers/mail.router'
 import { seedDatabase } from './db/seed'
 import { registerDocumentMailIpc } from './ipc/documentMail'
+import { registerEditionIpc } from './ipc/edition'
 import { registerDocumentIpc } from './ipc/documents'
 import { registerImportIpc } from './ipc/import'
 import { registerMailIpc } from './ipc/mail'
@@ -27,6 +28,8 @@ import { TILE_REQUEST_URLS, tileUserAgent } from './map/tileRequests'
 import { BackupService } from './services/BackupService'
 import { CalendarFeedService } from './services/CalendarFeedService'
 import { DocumentService } from './services/DocumentService'
+import { SettingsService } from './services/SettingsService'
+import { setEdition } from './edition/edition'
 
 /**
  * The main process's start: the data folder, the single-instance lock, the native IPC channels
@@ -51,6 +54,7 @@ if (!isPrimaryInstance) app.exit(0)
 
 // Native channels outside tRPC (src/preload/index.ts), registered before any window loads
 registerMailIpc()
+registerEditionIpc()
 registerDocumentIpc()
 registerPrintIpc()
 registerDocumentMailIpc()
@@ -85,6 +89,8 @@ app.whenReady().then(async () => {
     console.error('Applying a staged restore failed:', error)
   }
   if (!migrateDatabase()) return
+  // Branchenprofil: main's labels and every window's nouns and menu (ipc/edition.ts)
+  setEdition(container.resolve(SettingsService).get().edition)
   // Map preview (#102): OSM refuses tiles to the packaged app without an app User-Agent
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: TILE_REQUEST_URLS },

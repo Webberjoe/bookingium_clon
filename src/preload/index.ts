@@ -125,13 +125,20 @@ exposeElectronTRPC()
 // Use `contextBridge` APIs to expose the app API to the renderer only if context isolation is
 // enabled, otherwise just add to the DOM global. I11: no `window.electron` - the toolkit's raw
 // ipcRenderer (send/invoke on any channel) gave any script in the renderer every channel.
+// Branchenprofil (main/edition/edition.ts, EDITION_GLOBAL): read on every load, before any app
+// module runs, so the renderer's nouns and menu are built with it; a change reloads the window
+const edition: unknown = ipcRenderer.sendSync('edition:get')
+
 if (process.contextIsolated) {
   try {
     contextBridge.exposeInMainWorld('api', api)
+    contextBridge.exposeInMainWorld('bookingiumEdition', edition)
   } catch (error) {
     console.error(error)
   }
 } else {
   // @ts-ignore (define in dts)
   window.api = api
+  // @ts-ignore (read through globalThis in edition.ts)
+  window.bookingiumEdition = edition
 }

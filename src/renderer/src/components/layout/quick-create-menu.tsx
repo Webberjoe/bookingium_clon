@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ROUTES } from '@/lib/routing'
+import { isRouteInEdition, ROUTES } from '@/lib/routing'
 import { TERMS } from '../../../../main/api/terms'
 
 // What can be created from anywhere, in menu order; each opens the "new"
-// form on its list page (?create=true, see useListSearchActions)
+// form on its list page (?create=true, see useListSearchActions); pages the edition
+// (Branchenprofil) leaves out are not offered
 const CREATE_ITEMS = [
   { label: TERMS.event.singular, route: ROUTES.events },
   { label: TERMS.invoice.singular, route: ROUTES.invoices },
@@ -17,7 +18,7 @@ const CREATE_ITEMS = [
   { label: TERMS.festival.singular, route: ROUTES.festivals },
   { label: TERMS.hotel.singular, route: ROUTES.hotels },
   { label: TERMS.bank.singular, route: ROUTES.banks }
-]
+].filter(({ route }) => isRouteInEdition(route.path))
 
 /** Alt + „+“ (main keyboard or numpad) or Ctrl+N */
 function isCreateShortcut(event: KeyboardEvent): boolean {

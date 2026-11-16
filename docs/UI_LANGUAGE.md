@@ -32,8 +32,10 @@ English.
    are just the noun derive from it: `ROUTES` titles, quick create, kind
    labels, export and import labels, CSV headers. So does a component that
    renders one of several nouns (`VENUE_KIND_TERMS`: „Neuen Club“ /
-   „Neues Festival“). Sentences stay plain German literals, so a text on
-   screen can be found by searching for it.
+   „Neues Festival“). The nouns depend on the edition (Branchenprofil, see
+   below), so a sentence that names a business object takes the noun from
+   `TERMS` too („`${TERMS.band.plural} und Kontakte verwalten.`“); text without
+   such a noun stays a plain German literal, so it can be found by searching.
 7. **No competing words.** `AVOIDED_WORDS` in the same module lists the words
    that compete with a term („Spielstätte“, „Gig“, „Veranstaltung“,
    „Künstler“, „Konzertvertrag“, …) and what to write instead.
@@ -46,6 +48,20 @@ English.
    Steps with their own meaning keep their verb („Rechnung stellen“,
    „Entwurf speichern“). A picker for a required record offers
    „Neue Firma anlegen“ instead of asking to create one elsewhere first.
+
+## Editions (Branchenprofil)
+
+`src/main/edition/edition.ts` lists the editions; Einstellungen › Allgemein ›
+„Branche“ picks one. An edition changes the nouns (`TERMS_BY_EDITION` in
+`terms.ts`) and hides modules; it never changes stored data. The glossary
+below is the music edition.
+
+| Key     | Musik          | Allgemein                                             |
+| ------- | -------------- | ----------------------------------------------------- |
+| `band`  | Band / Bands   | Kunde / Kunden                                        |
+| `event` | Event / Events | Auftrag / Aufträge                                    |
+| `club`  | Club / Clubs   | Einsatzort / Einsatzorte („Ort“ is the address field) |
+| hidden  | –              | Hotels, Karte                                         |
 
 ## Glossary
 

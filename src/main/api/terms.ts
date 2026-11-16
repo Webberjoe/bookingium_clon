@@ -2,10 +2,13 @@
 // What derives from here: labels that are just the noun (ROUTES titles, quick
 // create, kind labels, export/import labels, CSV headers) and components that
 // render one of several nouns (a club or a festival list: VENUE_KIND_TERMS).
-// Sentences stay plain German literals, so the UI text can be found by searching
-// for it. AVOIDED_WORDS keeps competing words out (tests/terms_guard.test.ts).
+// The nouns depend on the edition (edition/edition.ts, Branchenprofil), so a
+// sentence that names a business object takes the noun from here too; other text
+// stays a plain German literal, so it can be found by searching. AVOIDED_WORDS keeps competing words out (tests/terms_guard.test.ts).
 // Pure module: main imports it directly, the renderer by relative path like
 // the schemas.
+
+import { currentEdition, type EditionId } from '../edition/edition'
 
 export type Gender = 'm' | 'f' | 'n'
 
@@ -138,8 +141,8 @@ function noun(spec: NounSpec): Term {
   }
 }
 
-/** Every business object the UI names. Stored values are not here: they go through label maps. */
-export const TERMS = {
+/** Every business object the UI names, in the music edition (the app's origin) */
+const MUSIC_TERMS = {
   band: noun({ singular: 'Band', plural: 'Bands', gender: 'f' }),
   // A venue of kind 'venue' (#101)
   club: noun({ singular: 'Club', plural: 'Clubs', gender: 'm' }),
@@ -154,9 +157,41 @@ export const TERMS = {
   contract: noun({ singular: 'Vertrag', plural: 'Verträge', gender: 'm' })
 } as const satisfies Record<string, Term>
 
-export type TermKey = keyof typeof TERMS
+export type TermKey = keyof typeof MUSIC_TERMS
 
-const VENUE_TERM = `${TERMS.club.singular} / ${TERMS.festival.singular}`
+/**
+ * The general edition: a band is the customer an order (deal memo) is for, a club is the
+ * place it happens. "Ort" alone is taken by the address field (PLZ / Ort), hence "Einsatzort".
+ */
+const GENERAL_TERMS: Readonly<Record<TermKey, Term>> = {
+  ...MUSIC_TERMS,
+  band: noun({ singular: 'Kunde', plural: 'Kunden', gender: 'm', genitive: 'Kunden' }),
+  club: noun({ singular: 'Einsatzort', plural: 'Einsatzorte', gender: 'm' }),
+  event: noun({ singular: 'Auftrag', plural: 'Aufträge', gender: 'm' })
+}
+
+export const TERMS_BY_EDITION: Readonly<Record<EditionId, Readonly<Record<TermKey, Term>>>> = {
+  music: MUSIC_TERMS,
+  general: GENERAL_TERMS
+}
+
+/**
+ * Every business object the UI names, in the current edition (edition/edition.ts). Stored
+ * values are not here: they go through label maps. The properties are read when used, so a
+ * main-process label built at module scope would keep the edition of startup: build those in a
+ * getter or function instead.
+ */
+export const TERMS: Readonly<Record<TermKey, Term>> = Object.defineProperties(
+  {} as Record<TermKey, Term>,
+  Object.fromEntries(
+    (Object.keys(MUSIC_TERMS) as TermKey[]).map((key) => [
+      key,
+      { enumerable: true, get: () => TERMS_BY_EDITION[currentEdition()][key] }
+    ])
+  )
+)
+
+const VENUE_TERM = `${MUSIC_TERMS.club.singular} / ${MUSIC_TERMS.festival.singular}`
 
 /**
  * Words that compete with a term, and what to write instead. The guard test
@@ -174,22 +209,22 @@ export const AVOIDED_WORDS: Readonly<Record<string, string>> = {
   Locations: VENUE_TERM,
   Venue: VENUE_TERM,
   Venues: VENUE_TERM,
-  Gig: TERMS.event.singular,
-  Gigs: TERMS.event.plural,
-  Veranstaltung: TERMS.event.singular,
-  Veranstaltungen: TERMS.event.plural,
-  Künstler: TERMS.band.singular,
-  Künstlers: TERMS.band.genitive,
-  Unternehmen: TERMS.company.singular,
-  Kontaktliste: TERMS.contactList.singular,
-  Kontaktlisten: TERMS.contactList.plural,
-  Mailingliste: TERMS.contactList.singular,
-  Mailinglisten: TERMS.contactList.plural,
-  Verteilerliste: TERMS.contactList.singular,
-  Verteilerlisten: TERMS.contactList.plural,
-  Konzertvertrag: `${TERMS.contract.singular} (Auftrittsvertrag)`,
-  Konzertverträge: `${TERMS.contract.plural} (Auftrittsverträge)`,
-  Konzertverträgen: `${TERMS.contract.pluralDative} (Auftrittsverträgen)`
+  Gig: MUSIC_TERMS.event.singular,
+  Gigs: MUSIC_TERMS.event.plural,
+  Veranstaltung: MUSIC_TERMS.event.singular,
+  Veranstaltungen: MUSIC_TERMS.event.plural,
+  Künstler: MUSIC_TERMS.band.singular,
+  Künstlers: MUSIC_TERMS.band.genitive,
+  Unternehmen: MUSIC_TERMS.company.singular,
+  Kontaktliste: MUSIC_TERMS.contactList.singular,
+  Kontaktlisten: MUSIC_TERMS.contactList.plural,
+  Mailingliste: MUSIC_TERMS.contactList.singular,
+  Mailinglisten: MUSIC_TERMS.contactList.plural,
+  Verteilerliste: MUSIC_TERMS.contactList.singular,
+  Verteilerlisten: MUSIC_TERMS.contactList.plural,
+  Konzertvertrag: `${MUSIC_TERMS.contract.singular} (Auftrittsvertrag)`,
+  Konzertverträge: `${MUSIC_TERMS.contract.plural} (Auftrittsverträge)`,
+  Konzertverträgen: `${MUSIC_TERMS.contract.pluralDative} (Auftrittsverträgen)`
 }
 
 /**
@@ -203,4 +238,16 @@ export const PRODUCT_NAMES = {
 /** Starts a sentence with an article form: capitalize(TERMS.club.der) -> "Der Club" */
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/**
+ * A label map whose values are built when read, so a map at module scope follows the edition
+ * in the main process too: liveLabels(() => ({ venue: TERMS.club.singular, … })).
+ */
+export function liveLabels<K extends string>(build: () => Record<K, string>): Record<K, string> {
+  const keys = Object.keys(build()) as K[]
+  return Object.defineProperties(
+    {} as Record<K, string>,
+    Object.fromEntries(keys.map((key) => [key, { enumerable: true, get: () => build()[key] }]))
+  )
 }

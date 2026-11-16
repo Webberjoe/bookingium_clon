@@ -367,6 +367,25 @@ utils: utils.x, noun, label, deleteInput, onSaved })`: the form gets
   one at a time unmount, so their state stays in the parent. Split when a
   change adds a concern to a component that already holds several (#61).
 
+## Editions (Branchenprofil)
+
+One data model, several industries. `src/main/edition/edition.ts` (pure) defines the editions
+(`music`, the default, and `general`), each with a label and the modules it hides
+(`EditionModule`: pages left out of the menu, the search, quick create and the Alt+number
+shortcuts). The nouns per edition are `TERMS_BY_EDITION` in `api/terms.ts`; `TERMS` reads the
+current edition on every property access.
+
+- **Setting.** `app_setting` key `edition` (no migration). An unknown stored value reads as
+  the default. `SettingsService.update` calls `setEdition`, so main's own labels (export
+  headers, CSV headers) follow at once.
+- **Startup.** `index.ts` calls `setEdition` right after the migrations. The preload asks main
+  synchronously (`edition:get`, `ipc/edition.ts`) and exposes `globalThis.bookingiumEdition`
+  before any renderer module runs, so module-scope labels (`ROUTES`, label maps) are built with
+  the right edition. A change reloads the window (`EditionCard`).
+- **Main-process labels at module scope** would keep the edition of startup: build them with
+  `liveLabels(() => ({ … }))` or in a function.
+- Hiding a module never deletes its data; switching back shows it again.
+
 ## Print documents (invoices, contracts)
 
 - Print routes live under the chrome-free `_print` layout route

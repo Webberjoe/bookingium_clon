@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { DEFAULT_CLUB_RADIUS, DEFAULT_FESTIVAL_RADIUS, RadiusClause } from './radius.schema'
+import { DEFAULT_EDITION, EditionId } from '../../edition/edition'
 
 // ========================================
 // App settings (Einstellungen)
@@ -140,7 +141,10 @@ export const AppSettings = z.object({
   radiusFestival: RadiusClause.default(DEFAULT_FESTIVAL_RADIUS),
   // I7: the mail account bookingum's own editor sends invoices (and contracts) from, '' for none chosen.
   // Never guessed: without a choice, sending from bookingum is refused.
-  invoiceMailAccountId: z.string().default('')
+  invoiceMailAccountId: z.string().default(''),
+  // Branchenprofil (edition/edition.ts): the nouns and modules of the UI; the data stays.
+  // An unknown stored value reads as the default, so the settings never fail to load over it.
+  edition: EditionId.catch(DEFAULT_EDITION)
 })
 export type AppSettings = z.infer<typeof AppSettings>
 
@@ -162,7 +166,8 @@ export const UpdateAppSettingsInput = z
     mapPreview: shape.mapPreview.unwrap(),
     radiusClub: shape.radiusClub.unwrap(),
     radiusFestival: shape.radiusFestival.unwrap(),
-    invoiceMailAccountId: shape.invoiceMailAccountId.unwrap()
+    invoiceMailAccountId: shape.invoiceMailAccountId.unwrap(),
+    edition: EditionId
   })
   .partial()
 export type UpdateAppSettingsInput = z.infer<typeof UpdateAppSettingsInput>

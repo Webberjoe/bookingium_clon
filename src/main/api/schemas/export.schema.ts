@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TERMS } from '../terms'
+import { liveLabels, TERMS } from '../terms'
 import { VenueKind } from './venue.schema'
 import { SortDirection } from './base.schema'
 
@@ -20,7 +20,7 @@ export const ExportList = z.enum([
 export type ExportList = z.infer<typeof ExportList>
 
 /** Default file names */
-export const EXPORT_LIST_LABELS: Record<ExportList, string> = {
+export const EXPORT_LIST_LABELS = liveLabels<ExportList>(() => ({
   bands: TERMS.band.plural,
   persons: TERMS.person.plural,
   companies: TERMS.company.plural,
@@ -29,7 +29,7 @@ export const EXPORT_LIST_LABELS: Record<ExportList, string> = {
   events: TERMS.event.plural,
   invoices: TERMS.invoice.plural,
   banks: TERMS.bank.plural
-}
+}))
 
 /** One list as the grid shows it: same search and filter, all pages */
 export const ExportListInput = z.object({

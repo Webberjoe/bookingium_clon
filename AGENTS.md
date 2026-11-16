@@ -29,6 +29,7 @@ bookingum-app/
 | E-invoice (ZUGFeRD/XRechnung) | `src/main/einvoice/` | check-first, then XML |
 | IMAP mail client | `src/main/mailclient/`, `docs/mail-client.md` | host service + utility-process worker; experimental switch |
 | German UI wording | `docs/UI_LANGUAGE.md`, `src/main/api/terms.ts` | label maps, never translate stored values; nouns and avoided words in `TERMS` |
+| Editions (Branchenprofil) | `src/main/edition/edition.ts`, `docs/ARCHITECTURE.md` | nouns per edition in `TERMS_BY_EDITION`, hidden modules; no data model change |
 
 ## CODE MAP
 Refs = files referencing the symbol, measured with grep -rl (module importers for `db`/`schema`, test suites for `setupTestDb`).

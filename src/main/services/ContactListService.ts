@@ -282,7 +282,8 @@ export function buildMemberList(
   return splitRecipients(byEmail, noAdvertising)
 }
 
-const CSV_HEADERS = [
+// A function: the nouns follow the edition
+const csvHeaders = (): string[] => [
   'E-Mail',
   'Vorname',
   'Nachname',
@@ -300,7 +301,7 @@ const CSV_HEADERS = [
  */
 export function contactListCsv(recipients: ContactListRecipientDto[]): string {
   const lines = [
-    CSV_HEADERS,
+    csvHeaders(),
     ...recipients.map((row) => [
       row.email,
       row.firstName,

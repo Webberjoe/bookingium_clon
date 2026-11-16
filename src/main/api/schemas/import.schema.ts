@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TERMS } from '../terms'
+import { liveLabels, TERMS } from '../terms'
 import { CompanyKind } from './company.schema'
 import { VenueKind } from './venue.schema'
 
@@ -14,12 +14,12 @@ import { VenueKind } from './venue.schema'
 export const ImportTarget = z.enum(['venues', 'bands', 'companies', 'persons'])
 export type ImportTarget = z.infer<typeof ImportTarget>
 
-export const IMPORT_TARGET_LABELS: Record<ImportTarget, string> = {
+export const IMPORT_TARGET_LABELS = liveLabels<ImportTarget>(() => ({
   venues: `${TERMS.club.plural} / ${TERMS.festival.plural}`,
   bands: TERMS.band.plural,
   companies: TERMS.company.plural,
   persons: TERMS.person.plural
-}
+}))
 
 export const IMPORT_TARGET_DESCRIPTIONS: Record<ImportTarget, string> = {
   venues: 'Eine Zeile pro Club oder Festival, mit Veranstalter und Ansprechpartnern.',
@@ -62,7 +62,7 @@ export const ImportField = z.enum([
 ])
 export type ImportField = z.infer<typeof ImportField>
 
-const FIELD_LABELS: Record<ImportField, string> = {
+const FIELD_LABELS = liveLabels<ImportField>(() => ({
   ignore: 'Nicht importieren',
   venueName: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
   venueCity: `Ort ${TERMS.club.des} / ${TERMS.festival.genitive}`,
@@ -92,10 +92,12 @@ const FIELD_LABELS: Record<ImportField, string> = {
   homepage: 'Website',
   month: 'Monat (Abschnitt)',
   notes: 'Anmerkung'
-}
+}))
 
-// Labels that read differently for a target
-const TARGET_FIELD_LABELS: Partial<Record<ImportTarget, Partial<Record<ImportField, string>>>> = {
+// Labels that read differently for a target (a function: the nouns follow the edition)
+const targetFieldLabels = (): Partial<
+  Record<ImportTarget, Partial<Record<ImportField, string>>>
+> => ({
   venues: { companyName: `Veranstalter (${TERMS.company.singular})` },
   bands: {
     companyName: `${TERMS.company.singular} ${TERMS.band.des} (muss existieren)`,
@@ -103,10 +105,10 @@ const TARGET_FIELD_LABELS: Partial<Record<ImportTarget, Partial<Record<ImportFie
     phone: 'Telefon (Technischer Leiter)',
     mobile: 'Mobil (Technischer Leiter)'
   }
-}
+})
 
 export function importFieldLabel(field: ImportField, target: ImportTarget): string {
-  return TARGET_FIELD_LABELS[target]?.[field] ?? FIELD_LABELS[field]
+  return targetFieldLabels()[target]?.[field] ?? FIELD_LABELS[field]
 }
 
 const ADDRESS_FIELDS: ImportField[] = ['street', 'streetNumber', 'zipCode', 'city', 'region']

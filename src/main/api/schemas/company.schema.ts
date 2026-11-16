@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { TERMS } from '../terms'
+import { liveLabels, TERMS } from '../terms'
 import { TimestampFields, createPaginatedResponse } from './base.schema'
 import { AddressDto, AddressInput } from './address.schema'
 import { ContactDto, ContactInput } from './contact.schema'
@@ -11,10 +11,10 @@ import { normalizeGenres } from './genres'
 export const CompanyKind = z.enum(['company', 'media'])
 export type CompanyKind = z.infer<typeof CompanyKind>
 
-export const COMPANY_KIND_LABELS: Record<CompanyKind, string> = {
+export const COMPANY_KIND_LABELS = liveLabels<CompanyKind>(() => ({
   company: TERMS.company.singular,
   media: 'Radio/Medien'
-}
+}))
 
 // Output DTO - what the frontend receives (with embedded relations)
 export const CompanyDto = z

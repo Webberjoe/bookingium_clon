@@ -1,7 +1,8 @@
 import { injectable, inject } from 'tsyringe'
 import { TERMS } from '../api/terms'
 
-const VENUE_HEADER = `${TERMS.club.singular} / ${TERMS.festival.singular}`
+// A function: the nouns follow the edition
+const venueHeader = (): string => `${TERMS.club.singular} / ${TERMS.festival.singular}`
 import { BandService } from './BandService'
 import { BankService } from './BankService'
 import { CompanyService } from './CompanyService'
@@ -206,7 +207,7 @@ export class ExportService {
         return {
           name,
           columns: [
-            { header: VENUE_HEADER },
+            { header: venueHeader() },
             { header: 'Art' },
             { header: 'Kapazität', kind: 'number' },
             { header: 'Genres' },
@@ -253,7 +254,7 @@ export class ExportService {
             { header: 'Datum', kind: 'date' },
             { header: TERMS.event.singular },
             { header: TERMS.band.singular },
-            { header: VENUE_HEADER },
+            { header: venueHeader() },
             { header: 'Status' },
             { header: 'Deal' }
           ],

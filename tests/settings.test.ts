@@ -39,7 +39,9 @@ const DEFAULTS = {
   mapPreview: false,
   radiusClub: DEFAULT_CLUB_RADIUS,
   radiusFestival: DEFAULT_FESTIVAL_RADIUS,
-  invoiceMailAccountId: ''
+  invoiceMailAccountId: '',
+  // Branchenprofil: the app's origin until the user picks another
+  edition: 'music'
 }
 
 beforeAll(() => {

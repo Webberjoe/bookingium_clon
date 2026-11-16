@@ -7,6 +7,7 @@ import {
   type UpdateAppSettingsInput
 } from '../api/schemas/settings.schema'
 import { getDbPath } from '../db'
+import { setEdition } from '../edition/edition'
 import { getStorageBasePath } from '../utils/fileStorage'
 import { DOCUMENTS_DIR } from '../utils/documentStorage'
 
@@ -38,7 +39,10 @@ export class SettingsService {
         .map(([key, value]) => [key, JSON.stringify(value)])
     )
     this.settingsRepository.setMany(values)
-    return this.get()
+    const saved = this.get()
+    // Main's own labels (exports, CSV headers) follow at once; the renderer reloads
+    setEdition(saved.edition)
+    return saved
   }
 
   dataLocations(): DataLocationsDto {
