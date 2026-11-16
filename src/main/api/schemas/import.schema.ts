@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { liveLabels, TERMS } from '../terms'
+import { liveLabels, responsibleRole, TERMS } from '../terms'
 import { CompanyKind } from './company.schema'
 import { VenueKind } from './venue.schema'
 
@@ -71,7 +71,7 @@ const FIELD_LABELS = liveLabels<ImportField>(() => ({
   genre: 'Genre',
   founded: 'Gründung',
   members: 'Mitglieder',
-  responsiblePerson: 'Technischer Leiter',
+  responsiblePerson: responsibleRole().label,
   managementCompany: `Management (${TERMS.company.singular})`,
   companyName: TERMS.company.singular,
   contactPerson: 'Ansprechpartner',
@@ -100,9 +100,9 @@ const targetFieldLabels = (): Partial<
   venues: { companyName: `Veranstalter (${TERMS.company.singular})` },
   bands: {
     companyName: `${TERMS.company.singular} ${TERMS.band.des} (muss existieren)`,
-    email: 'E-Mail (Technischer Leiter)',
-    phone: 'Telefon (Technischer Leiter)',
-    mobile: 'Mobil (Technischer Leiter)'
+    email: `E-Mail (${responsibleRole().label})`,
+    phone: `Telefon (${responsibleRole().label})`,
+    mobile: `Mobil (${responsibleRole().label})`
   }
 })
 

@@ -18,6 +18,7 @@ import { EventDealStep } from '@/components/event-wizard/EventDealStep'
 import {
   EMPTY_WIZARD_FORM,
   LAST_WIZARD_STEP,
+  wizardStepId,
   isEventBasicsValid,
   openedForm,
   wizardPayload,
@@ -166,7 +167,7 @@ export function CreateEventWizard({
 
           <WizardStepIndicator current={step} />
 
-          {step === 1 && (
+          {wizardStepId(step) === 'basics' && (
             <EventBasicsStep
               form={form}
               set={set}
@@ -179,7 +180,7 @@ export function CreateEventWizard({
             />
           )}
 
-          {step === 2 && (
+          {wizardStepId(step) === 'loPro' && (
             <EventLoProStep
               form={form}
               set={set}
@@ -196,7 +197,7 @@ export function CreateEventWizard({
             />
           )}
 
-          {step === 3 && <EventDealStep form={form} set={set} />}
+          {wizardStepId(step) === 'deal' && <EventDealStep form={form} set={set} />}
 
           <DialogFooter className="mt-2 flex items-center justify-between sm:justify-between">
             <div className="flex gap-2">

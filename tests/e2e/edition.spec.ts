@@ -68,6 +68,9 @@ test('the edition changes nouns and menu, and back', async () => {
   const wizard = page.getByRole('dialog', { name: 'Neuen Auftrag anlegen' })
   await expect(wizard).toBeVisible()
   await expect(wizard.getByText('Auftrag & Kunde')).toBeVisible()
+  // No local promoter step: the order's details follow directly
+  await expect(wizard.getByText('LoPro')).toHaveCount(0)
+  await expect(wizard.getByText(/^Details/)).toBeVisible()
   await expect(wizard.getByLabel(/Auftragsname/)).toBeVisible()
   // Let the dialog finish its opening animation for the screenshot
   await expect(wizard).toHaveCSS('opacity', '1')
@@ -75,6 +78,19 @@ test('the edition changes nouns and menu, and back', async () => {
   await page.screenshot({ path: `${SHOTS}/edition-general-wizard.png` }).catch(console.error)
   await page.keyboard.press('Escape')
   await expect(wizard).toHaveCount(0)
+
+  // An order: no local promoter, no ticket prices or posters; the fee is an Honorar
+  await page.getByRole('row').nth(1).click()
+  await expect(page.getByRole('tab', { name: 'Übersicht' })).toBeVisible()
+  await expect(page.getByText('Lokale Veranstalter (Local Promoter)')).toHaveCount(0)
+  await page.getByRole('tab', { name: /Finanzen/ }).click()
+  await expect(page.getByText('Honorar (netto)')).toBeVisible()
+  await expect(page.getByText('Ticketpreise')).toHaveCount(0)
+  await expect(page.getByText('Plakate')).toHaveCount(0)
+  await expect(page.getByText('Vertreten durch (Management)')).toHaveCount(0)
+  await page
+    .screenshot({ path: `${SHOTS}/edition-general-order-financials.png` })
+    .catch(console.error)
 
   // An invoice's print output names the customer and the order (the PDF is the check)
   await page.evaluate(() => {

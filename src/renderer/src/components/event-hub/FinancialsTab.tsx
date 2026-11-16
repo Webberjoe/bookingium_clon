@@ -25,6 +25,7 @@ import {
   type DepositDraft
 } from './depositDrafts'
 import { TERMS } from '../../../../main/api/terms'
+import { byEdition, isFieldShown } from '../../../../main/edition/edition'
 
 export interface FinancialsTabProps {
   event: DealMemoDetailDto
@@ -168,19 +169,25 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
         {/* ── Deal terms ── */}
         <div>
           <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-            Deal
+            {byEdition({ music: 'Deal', general: 'Vereinbarung' })}
           </h3>
           {isEditing ? (
             <div className="space-y-2">
               <Label htmlFor="deal-terms">Konditionen</Label>
               <Input
                 id="deal-terms"
-                placeholder="z. B. 70/30, Pauschale 2 000 €, Garantie 1 500 € + 80 %…"
+                placeholder={byEdition({
+                  music: 'z. B. 70/30, Pauschale 2 000 €, Garantie 1 500 € + 80 %…',
+                  general: 'z. B. Pauschale 2 000 €, Tagessatz 800 €…'
+                })}
                 value={deal}
                 onChange={(e) => setDeal(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Die finanzielle Aufteilung oder Gagenvereinbarung für diese Show.
+                {byEdition({
+                  music: 'Die finanzielle Aufteilung oder Gagenvereinbarung für diese Show.',
+                  general: `Die Vergütungsvereinbarung für ${TERMS.event.diesen}.`
+                })}
               </p>
             </div>
           ) : (
@@ -192,92 +199,96 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
           )}
         </div>
 
-        <Separator />
+        {isFieldShown('posters') && <Separator />}
 
         {/* ── Posters / marketing ── */}
-        <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-            Marketing
-          </h3>
-          {isEditing ? (
-            <div className="space-y-2">
-              <Label htmlFor="posters">Plakate</Label>
-              <Input
-                id="posters"
-                placeholder="z. B. 50× A1, 100× A3 Flyer…"
-                value={posters}
-                onChange={(e) => setPosters(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                Welche Printmaterialien müssen für diese Show bereitgestellt werden?
-              </p>
-            </div>
-          ) : (
-            <ReadOnlyField label="Plakate" value={posters} placeholder="Keine Plakat-Details" />
-          )}
-        </div>
-      </div>
-
-      {/* ── Right Column: Ticket Prices ── */}
-      <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Euro className="h-4 w-4" />
-          Ticketpreise
-        </h3>
-        {isEditing ? (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="vvk">Vorverkauf (VVK)</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                  €
-                </span>
+        {isFieldShown('posters') && (
+          <div>
+            <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
+              Marketing
+            </h3>
+            {isEditing ? (
+              <div className="space-y-2">
+                <Label htmlFor="posters">Plakate</Label>
                 <Input
-                  id="vvk"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="pl-7"
-                  placeholder="0.00"
-                  value={vvk}
-                  onChange={(e) => setVvk(e.target.value)}
+                  id="posters"
+                  placeholder="z. B. 50× A1, 100× A3 Flyer…"
+                  value={posters}
+                  onChange={(e) => setPosters(e.target.value)}
                 />
+                <p className="text-xs text-muted-foreground">
+                  Welche Printmaterialien müssen für diese Show bereitgestellt werden?
+                </p>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="ak">Abendkasse (AK)</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                  €
-                </span>
-                <Input
-                  id="ak"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="pl-7"
-                  placeholder="0.00"
-                  value={ak}
-                  onChange={(e) => setAk(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <ReadOnlyField
-              label="Vorverkauf (VVK)"
-              value={vvk ? formatMoney(parseFloat(vvk), 'EUR') : null}
-              placeholder="Nicht festgelegt"
-            />
-            <ReadOnlyField
-              label="Abendkasse (AK)"
-              value={ak ? formatMoney(parseFloat(ak), 'EUR') : null}
-              placeholder="Nicht festgelegt"
-            />
+            ) : (
+              <ReadOnlyField label="Plakate" value={posters} placeholder="Keine Plakat-Details" />
+            )}
           </div>
         )}
       </div>
+
+      {/* ── Right Column: Ticket Prices ── */}
+      {isFieldShown('ticketPrices') && (
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+            <Euro className="h-4 w-4" />
+            Ticketpreise
+          </h3>
+          {isEditing ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="vvk">Vorverkauf (VVK)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                    €
+                  </span>
+                  <Input
+                    id="vvk"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-7"
+                    placeholder="0.00"
+                    value={vvk}
+                    onChange={(e) => setVvk(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ak">Abendkasse (AK)</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                    €
+                  </span>
+                  <Input
+                    id="ak"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-7"
+                    placeholder="0.00"
+                    value={ak}
+                    onChange={(e) => setAk(e.target.value)}
+                  />
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <ReadOnlyField
+                label="Vorverkauf (VVK)"
+                value={vvk ? formatMoney(parseFloat(vvk), 'EUR') : null}
+                placeholder="Nicht festgelegt"
+              />
+              <ReadOnlyField
+                label="Abendkasse (AK)"
+                value={ak ? formatMoney(parseFloat(ak), 'EUR') : null}
+                placeholder="Nicht festgelegt"
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="md:col-span-2 space-y-4">
         <Separator />
@@ -285,12 +296,14 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
         <div>
           <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
             <FileSignature className="h-4 w-4" />
-            Vertrag (Gage)
+            {byEdition({ music: 'Vertrag (Gage)', general: 'Honorar' })}
           </h3>
           {isEditing ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
               <div className="space-y-2">
-                <Label htmlFor="guarantee-amount">Garantiezahlung (netto, €)</Label>
+                <Label htmlFor="guarantee-amount">
+                  {byEdition({ music: 'Garantiezahlung', general: 'Honorar' })} (netto, €)
+                </Label>
                 <Input
                   id="guarantee-amount"
                   type="number"
@@ -301,11 +314,16 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                   onChange={(e) => setGuaranteeAmount(e.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Erscheint im Auftrittsvertrag als vereinbarte Gage
+                  {byEdition({
+                    music: 'Erscheint im Auftrittsvertrag als vereinbarte Gage',
+                    general: `Das vereinbarte Honorar für ${TERMS.event.diesen}, netto`
+                  })}
                 </p>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="guarantee-vat">MwSt.-Satz der Gage (%)</Label>
+                <Label htmlFor="guarantee-vat">
+                  MwSt.-Satz {byEdition({ music: 'der Gage', general: 'des Honorars' })} (%)
+                </Label>
                 <Input
                   id="guarantee-vat"
                   type="number"
@@ -382,45 +400,52 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                   Betrag werden nicht gespeichert.
                 </p>
               </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="event-representing-company">Vertreten durch (Management)</Label>
-                <SearchableSelect
-                  id="event-representing-company"
-                  className="max-w-md"
-                  value={representingCompanyId}
-                  onChange={setRepresentingCompanyId}
-                  options={companyOptions}
-                  noneLabel={`Standard: ${defaultRepresentationName}`}
-                  searchPlaceholder="Firma suchen…"
-                />
-                <p className="text-xs text-muted-foreground">
-                  Vertritt die Band in diesem Vertrag (Briefkopf, „vertreten durch“, Unterschrift
-                  VP1). Nur setzen, wenn es vom Management der Band abweicht.
-                </p>
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="contract-notes">Sondervereinbarungen (Vertrag)</Label>
-                <Textarea
-                  id="contract-notes"
-                  rows={3}
-                  placeholder={`Zusätzliche vertragliche Vereinbarungen für ${TERMS.event.diesen}…`}
-                  value={contractNotes}
-                  onChange={(e) => setContractNotes(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  Wird im Vertrag als Abschnitt „Sondervereinbarungen“ angehängt.
-                </p>
-              </div>
+              {isFieldShown('representation') && (
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="event-representing-company">Vertreten durch (Management)</Label>
+                  <SearchableSelect
+                    id="event-representing-company"
+                    className="max-w-md"
+                    value={representingCompanyId}
+                    onChange={setRepresentingCompanyId}
+                    options={companyOptions}
+                    noneLabel={`Standard: ${defaultRepresentationName}`}
+                    searchPlaceholder="Firma suchen…"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Vertritt die Band in diesem Vertrag (Briefkopf, „vertreten durch“, Unterschrift
+                    VP1). Nur setzen, wenn es vom Management der Band abweicht.
+                  </p>
+                </div>
+              )}
+              {isFieldShown('contractNotes') && (
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="contract-notes">Sondervereinbarungen (Vertrag)</Label>
+                  <Textarea
+                    id="contract-notes"
+                    rows={3}
+                    placeholder={`Zusätzliche vertragliche Vereinbarungen für ${TERMS.event.diesen}…`}
+                    value={contractNotes}
+                    onChange={(e) => setContractNotes(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Wird im Vertrag als Abschnitt „Sondervereinbarungen“ angehängt.
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
               <ReadOnlyField
-                label="Garantiezahlung (netto)"
+                label={byEdition({
+                  music: 'Garantiezahlung (netto)',
+                  general: 'Honorar (netto)'
+                })}
                 value={guaranteeAmount ? formatMoney(parseFloat(guaranteeAmount), 'EUR') : null}
                 placeholder="Nicht festgelegt"
               />
               <ReadOnlyField
-                label="MwSt.-Satz der Gage"
+                label={`MwSt.-Satz ${byEdition({ music: 'der Gage', general: 'des Honorars' })}`}
                 value={guaranteeVatRate ? `${guaranteeVatRate} %` : null}
                 placeholder="Keine MwSt. ausgewiesen"
               />
@@ -430,18 +455,22 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                 placeholder="Keine Vorkasse"
                 className="md:col-span-2"
               />
-              <ReadOnlyField
-                label="Vertreten durch (Management)"
-                value={representingCompanyName ?? null}
-                placeholder={`Standard: ${defaultRepresentationName}`}
-                className="md:col-span-2"
-              />
-              <ReadOnlyField
-                label="Sondervereinbarungen"
-                value={contractNotes}
-                placeholder="Keine Sondervereinbarungen"
-                className="md:col-span-2"
-              />
+              {isFieldShown('representation') && (
+                <ReadOnlyField
+                  label="Vertreten durch (Management)"
+                  value={representingCompanyName ?? null}
+                  placeholder={`Standard: ${defaultRepresentationName}`}
+                  className="md:col-span-2"
+                />
+              )}
+              {isFieldShown('contractNotes') && (
+                <ReadOnlyField
+                  label="Sondervereinbarungen"
+                  value={contractNotes}
+                  placeholder="Keine Sondervereinbarungen"
+                  className="md:col-span-2"
+                />
+              )}
             </div>
           )}
         </div>

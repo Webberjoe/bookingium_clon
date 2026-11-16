@@ -17,6 +17,21 @@ export type EditionId = z.infer<typeof EditionId>
 export const EditionModule = z.enum(['hotels', 'map'])
 export type EditionModule = z.infer<typeof EditionModule>
 
+/**
+ * Fields of an event (deal memo) an edition can leave out of forms and pages; the columns stay
+ * and keep what they hold. loPro: local promoter person and company. ticketPrices: VVK/AK.
+ * posters: Plakate. representation: "vertreten durch" (management) for the concert contract.
+ * contractNotes: Sondervereinbarungen of the concert contract.
+ */
+export const EditionField = z.enum([
+  'loPro',
+  'ticketPrices',
+  'posters',
+  'representation',
+  'contractNotes'
+])
+export type EditionField = z.infer<typeof EditionField>
+
 export type EditionInfo = {
   id: EditionId
   /** Name in Einstellungen › Allgemein › Branche */
@@ -25,6 +40,8 @@ export type EditionInfo = {
   description: string
   /** Modules this edition leaves out; their data stays */
   hiddenModules: readonly EditionModule[]
+  /** Event fields this edition leaves out; their data stays */
+  hiddenFields: readonly EditionField[]
 }
 
 export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
@@ -32,13 +49,15 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
     id: 'music',
     label: 'Musik',
     description: 'Booking und Bandmanagement: Bands, Clubs, Festivals, Auftrittsverträge.',
-    hiddenModules: []
+    hiddenModules: [],
+    hiddenFields: []
   },
   general: {
     id: 'general',
     label: 'Allgemein',
     description: 'Aufträge für Kunden, z. B. Agentur, Veranstaltungstechnik, Handwerk, Beratung.',
-    hiddenModules: ['hotels', 'map']
+    hiddenModules: ['hotels', 'map'],
+    hiddenFields: ['loPro', 'ticketPrices', 'posters', 'representation', 'contractNotes']
   }
 }
 
@@ -66,6 +85,10 @@ export function setEdition(edition: EditionId): void {
 
 export function isModuleShown(module: EditionModule, edition: EditionId = current): boolean {
   return !EDITIONS[edition].hiddenModules.includes(module)
+}
+
+export function isFieldShown(field: EditionField, edition: EditionId = current): boolean {
+  return !EDITIONS[edition].hiddenFields.includes(field)
 }
 
 /**

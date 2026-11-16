@@ -2,6 +2,7 @@
 
 import type { ComboboxItem } from '@/components/ui/entity-combobox'
 import { TERMS } from '../../../../main/api/terms'
+import { byEdition, isFieldShown } from '../../../../main/edition/edition'
 
 export interface WizardFormData {
   // Step 1
@@ -25,11 +26,25 @@ export type WizardPrefill = Partial<
   Pick<WizardFormData, 'name' | 'date' | 'venueId' | 'loProPersonId' | 'loProCompanyId'>
 >
 
-export const WIZARD_STEPS = [
-  { label: `${TERMS.event.singular} & ${TERMS.band.singular}`, required: true },
-  { label: 'LoPro', required: false },
-  { label: 'Deal-Details', required: false }
-]
+export type WizardStepId = 'basics' | 'loPro' | 'deal'
+
+/** The steps in order; an edition without the local promoter skips its step */
+export const WIZARD_STEPS: Array<{ id: WizardStepId; label: string; required: boolean }> = [
+  {
+    id: 'basics' as const,
+    label: `${TERMS.event.singular} & ${TERMS.band.singular}`,
+    required: true
+  },
+  { id: 'loPro' as const, label: 'LoPro', required: false },
+  {
+    id: 'deal' as const,
+    label: byEdition({ music: 'Deal-Details', general: 'Details' }),
+    required: false
+  }
+].filter((step) => step.id !== 'loPro' || isFieldShown('loPro'))
+
+/** The step shown at a 1-based position */
+export const wizardStepId = (step: number): WizardStepId => WIZARD_STEPS[step - 1]?.id ?? 'basics'
 
 export const LAST_WIZARD_STEP = WIZARD_STEPS.length
 

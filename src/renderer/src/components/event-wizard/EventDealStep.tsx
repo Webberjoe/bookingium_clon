@@ -9,6 +9,8 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import type { SetWizardField, WizardFormData } from '@/components/event-wizard/wizardState'
+import { TERMS } from '../../../../main/api/terms'
+import { byEdition, isFieldShown } from '../../../../main/edition/edition'
 
 /** Step 3 (optional): status, ticket prices, notes and the deal terms */
 export function EventDealStep({ form, set }: { form: WizardFormData; set: SetWizardField }) {
@@ -28,32 +30,34 @@ export function EventDealStep({ form, set }: { form: WizardFormData; set: SetWiz
         </Select>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor="vvk">Ticketpreis VVK (€)</Label>
-          <Input
-            id="vvk"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.ticketPriceVvk}
-            onChange={(e) => set('ticketPriceVvk', e.target.value)}
-            placeholder="0.00"
-          />
+      {isFieldShown('ticketPrices') && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="vvk">Ticketpreis VVK (€)</Label>
+            <Input
+              id="vvk"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.ticketPriceVvk}
+              onChange={(e) => set('ticketPriceVvk', e.target.value)}
+              placeholder="0.00"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ak">Ticketpreis AK (€)</Label>
+            <Input
+              id="ak"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.ticketPriceAk}
+              onChange={(e) => set('ticketPriceAk', e.target.value)}
+              placeholder="0.00"
+            />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="ak">Ticketpreis AK (€)</Label>
-          <Input
-            id="ak"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.ticketPriceAk}
-            onChange={(e) => set('ticketPriceAk', e.target.value)}
-            placeholder="0.00"
-          />
-        </div>
-      </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="notes">Anmerkungen</Label>
@@ -67,15 +71,21 @@ export function EventDealStep({ form, set }: { form: WizardFormData; set: SetWiz
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="deal-terms">Deal-Bedingungen</Label>
+        <Label htmlFor="deal-terms">
+          {byEdition({ music: 'Deal-Bedingungen', general: 'Konditionen' })}
+        </Label>
         <Input
           id="deal-terms"
           value={form.deal}
           onChange={(e) => set('deal', e.target.value)}
-          placeholder="z. B. 70/30, Pauschale 2.000 €, Garantie 1.500 € + 80 %…"
+          placeholder={byEdition({
+            music: 'z. B. 70/30, Pauschale 2.000 €, Garantie 1.500 € + 80 %…',
+            general: 'z. B. Pauschale 2.000 €, Tagessatz 800 €…'
+          })}
         />
         <p className="text-xs text-muted-foreground">
-          Die finanzielle Aufteilung oder Vergütungsvereinbarung für diese Show (optional).
+          Die finanzielle Aufteilung oder Vergütungsvereinbarung für{' '}
+          {byEdition({ music: 'diese Show', general: TERMS.event.diesen })} (optional).
         </p>
       </div>
     </div>

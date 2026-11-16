@@ -15,7 +15,7 @@ import { isBandTab } from '@/components/band/constants'
 import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
 import { Empty, EventsTable, InfoCard } from '@/components/detail/DetailParts'
 import type { BandDto } from '../../../main/api/schemas/band.schema'
-import { TERMS } from '../../../main/api/terms'
+import { responsibleRole, TERMS } from '../../../main/api/terms'
 
 /** Overview: who the band is, who bills and represents it */
 function OverviewTab({ band }: { band: BandDto }) {
@@ -46,7 +46,7 @@ function OverviewTab({ band }: { band: BandDto }) {
       <InfoCard label="Management (vertreten durch)">
         {companyLink(band.managementCompanyId, 'Standardfirma (keine eigene hinterlegt)')}
       </InfoCard>
-      <InfoCard label="Technischer Leiter">
+      <InfoCard label={responsibleRole().label}>
         {responsible ? (
           <Link
             to="/persons/$personId"

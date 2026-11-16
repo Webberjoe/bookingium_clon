@@ -1,5 +1,5 @@
 import { injectable, inject } from 'tsyringe'
-import { TERMS } from '../api/terms'
+import { responsibleRole, TERMS } from '../api/terms'
 
 // A function: the nouns follow the edition
 const venueHeader = (): string => `${TERMS.club.singular} / ${TERMS.festival.singular}`
@@ -140,7 +140,7 @@ export class ExportService {
             { header: 'Gründung' },
             { header: TERMS.company.singular },
             { header: 'Management' },
-            { header: 'Technischer Leiter' },
+            { header: responsibleRole().label },
             { header: 'Anmerkungen' }
           ],
           rows: BandMapper.toDtoList(result.items).map((band) => [

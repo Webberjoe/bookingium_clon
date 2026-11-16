@@ -7,11 +7,18 @@ import {
   currentEdition,
   DEFAULT_EDITION,
   EDITIONS,
+  isFieldShown,
   isModuleShown,
   parseEdition,
   setEdition
 } from '../src/main/edition/edition'
-import { capitalize, TERMS, TERMS_BY_EDITION, type TermKey } from '../src/main/api/terms'
+import {
+  capitalize,
+  responsibleRole,
+  TERMS,
+  TERMS_BY_EDITION,
+  type TermKey
+} from '../src/main/api/terms'
 import { VENUE_KIND_LABELS } from '../src/main/api/schemas/venue.schema'
 import { EXPORT_LIST_LABELS } from '../src/main/api/schemas/export.schema'
 import { IMPORT_TARGET_LABELS, importFieldLabel } from '../src/main/api/schemas/import.schema'
@@ -101,6 +108,23 @@ describe('editions', () => {
     expect(isRouteInEdition(ROUTES.map.path)).toBe(false)
     expect(isRouteInEdition(ROUTES.bands.path)).toBe(true)
     expect(isRouteInEdition('/unknown')).toBe(true)
+  })
+
+  it('hide the music fields of an event in the general edition only', () => {
+    for (const field of [
+      'loPro',
+      'ticketPrices',
+      'posters',
+      'representation',
+      'contractNotes'
+    ] as const) {
+      expect(isFieldShown(field)).toBe(true)
+      expect(isFieldShown(field, 'general')).toBe(false)
+    }
+    expect(responsibleRole()).toEqual({ label: 'Technischer Leiter', short: 'TL' })
+    setEdition('general')
+    expect(responsibleRole().label).toBe('Hauptansprechpartner')
+    expect(importFieldLabel('responsiblePerson', 'bands')).toBe('Hauptansprechpartner')
   })
 
   it('read an unknown value as the default edition', () => {

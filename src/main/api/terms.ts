@@ -302,3 +302,14 @@ export function liveLabels<K extends string>(build: () => Record<K, string>): Re
     Object.fromEntries(keys.map((key) => [key, { enumerable: true, get: () => build()[key] }]))
   )
 }
+
+/**
+ * The band's responsible person (band.responsible_person_id): "Technischer Leiter" (TL) in the
+ * music edition, the customer's main contact otherwise. A role, not a noun with articles: use
+ * it as a label or after "als".
+ */
+export function responsibleRole(): { label: string; short: string } {
+  return currentEdition() === 'music'
+    ? { label: 'Technischer Leiter', short: 'TL' }
+    : { label: 'Hauptansprechpartner', short: 'Hauptansprechpartner' }
+}

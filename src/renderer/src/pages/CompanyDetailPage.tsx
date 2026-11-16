@@ -19,6 +19,7 @@ import { AddressLines, Empty, Fields, InfoCard } from '@/components/detail/Detai
 import type { CompanyDto } from '../../../main/api/schemas/company.schema'
 import { COMPANY_KIND_LABELS } from '../../../main/api/schemas/company.schema'
 import { TERMS } from '../../../main/api/terms'
+import { byEdition } from '../../../main/edition/edition'
 
 /** Overview: address, contact, tax and register data, bank, invoicing */
 function OverviewTab({ company }: { company: CompanyDto }) {
@@ -136,7 +137,7 @@ function EventsTab({ companyId }: { companyId: number }) {
     <RelatedEventsTable
       label={`${TERMS.event.plural} der Firma`}
       query={events}
-      empty={`Keine ${TERMS.event.plural} mit dieser Firma als LoPro oder Rechnungsfirma.`}
+      empty={`Keine ${TERMS.event.plural} mit dieser Firma als ${byEdition({ music: 'LoPro oder ', general: '' })}Rechnungsfirma.`}
       roles={(event) => [
         event.loProCompanyId === companyId && 'LoPro',
         event.invoiceCompanyId === companyId && 'Rechnungsfirma'

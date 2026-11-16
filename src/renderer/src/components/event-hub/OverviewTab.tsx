@@ -29,6 +29,7 @@ import {
 import { SwappableEntityCard } from './SwappableEntityCard'
 import { ReadOnlyField } from './ReadOnlyField'
 import { capitalize, TERMS } from '../../../../main/api/terms'
+import { isFieldShown } from '../../../../main/edition/edition'
 export interface OverviewTabProps {
   event: DealMemoDetailDto
   isEditing: boolean
@@ -210,43 +211,45 @@ export function OverviewTab({
       </div>
 
       {/* ── LoPro cards ── */}
-      <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-          Lokale Veranstalter (Local Promoter)
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <SwappableEntityCard
-            icon={<User className="h-3.5 w-3.5" />}
-            title="Kontaktperson"
-            currentName={
-              event.loProPerson
-                ? `${event.loProPerson.firstName} ${event.loProPerson.lastName}`
-                : null
-            }
-            currentId={event.loProPersonId}
-            items={personItems}
-            itemsLoading={persons.isLoading}
-            onSwap={handleSwapPerson}
-            isSaving={updateMutation.isPending}
-            nullable={true}
-            href={event.loProPersonId ? `/persons/${event.loProPersonId}` : undefined}
-            empty="Kein Kontakt zugewiesen"
-          />
-          <SwappableEntityCard
-            icon={<Building2 className="h-3.5 w-3.5" />}
-            title="Firma"
-            currentName={event.loProCompany?.name ?? null}
-            currentId={event.loProCompanyId}
-            items={companyItems}
-            itemsLoading={companies.isLoading}
-            onSwap={handleSwapCompany}
-            isSaving={updateMutation.isPending}
-            nullable={true}
-            href={event.loProCompanyId ? `/companies/${event.loProCompanyId}` : undefined}
-            empty="Keine Firma zugewiesen"
-          />
+      {isFieldShown('loPro') && (
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
+            Lokale Veranstalter (Local Promoter)
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <SwappableEntityCard
+              icon={<User className="h-3.5 w-3.5" />}
+              title="Kontaktperson"
+              currentName={
+                event.loProPerson
+                  ? `${event.loProPerson.firstName} ${event.loProPerson.lastName}`
+                  : null
+              }
+              currentId={event.loProPersonId}
+              items={personItems}
+              itemsLoading={persons.isLoading}
+              onSwap={handleSwapPerson}
+              isSaving={updateMutation.isPending}
+              nullable={true}
+              href={event.loProPersonId ? `/persons/${event.loProPersonId}` : undefined}
+              empty="Kein Kontakt zugewiesen"
+            />
+            <SwappableEntityCard
+              icon={<Building2 className="h-3.5 w-3.5" />}
+              title="Firma"
+              currentName={event.loProCompany?.name ?? null}
+              currentId={event.loProCompanyId}
+              items={companyItems}
+              itemsLoading={companies.isLoading}
+              onSwap={handleSwapCompany}
+              isSaving={updateMutation.isPending}
+              nullable={true}
+              href={event.loProCompanyId ? `/companies/${event.loProCompanyId}` : undefined}
+              empty="Keine Firma zugewiesen"
+            />
+          </div>
         </div>
-      </div>
+      )}
 
       <Separator />
 

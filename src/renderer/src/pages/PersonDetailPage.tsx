@@ -15,7 +15,8 @@ import { RecordDetail, RecordDetailPage } from '@/components/detail/RecordDetail
 import { RelatedBandsTable, RelatedEventsTable } from '@/components/detail/RelatedTables'
 import { AddressLines, Empty, Fields, InfoCard, RowTable } from '@/components/detail/DetailParts'
 import type { PersonDto } from '../../../main/api/schemas/person.schema'
-import { TERMS, capitalize } from '../../../main/api/terms'
+import { capitalize, responsibleRole, TERMS } from '../../../main/api/terms'
+import { byEdition } from '../../../main/edition/edition'
 
 function personName(person: { firstName: string; lastName: string }) {
   return `${person.firstName} ${person.lastName}`.trim()
@@ -119,11 +120,11 @@ function BandsTab({ personId }: { personId: number }) {
         <PersonMembershipsPanel personId={personId} type="band" />
       </section>
       <section>
-        <SectionTitle>Technischer Leiter von</SectionTitle>
+        <SectionTitle>{responsibleRole().label} von</SectionTitle>
         <RelatedBandsTable
-          label={`${TERMS.band.plural} als Technischer Leiter`}
+          label={`${TERMS.band.plural} als ${responsibleRole().label}`}
           query={ledBands}
-          empty={`Für ${TERMS.band.keinen} als Technischer Leiter eingetragen.`}
+          empty={`Für ${TERMS.band.keinen} als ${responsibleRole().label} eingetragen.`}
         />
       </section>
     </div>
@@ -253,10 +254,13 @@ function EventsTab({ personId }: { personId: number }) {
     <RelatedEventsTable
       label={`${TERMS.event.plural} der Person`}
       query={events}
-      empty={`Keine ${TERMS.event.plural} mit dieser Person als LoPro-Kontakt oder Technischer Leiter.`}
+      empty={byEdition({
+        music: `Keine ${TERMS.event.plural} mit dieser Person als LoPro-Kontakt oder Technischer Leiter.`,
+        general: `Keine ${TERMS.event.plural} mit dieser Person als ${responsibleRole().label}.`
+      })}
       roles={(event) => [
         event.loProPersonId === personId && 'LoPro-Kontakt',
-        ledBandIds.has(event.bandId) && `TL ${TERMS.band.des}`
+        ledBandIds.has(event.bandId) && `${responsibleRole().short} ${TERMS.band.des}`
       ]}
     />
   )

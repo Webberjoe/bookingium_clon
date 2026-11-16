@@ -385,6 +385,12 @@ current edition on every property access.
 - **Main-process labels at module scope** would keep the edition of startup: build them with
   `liveLabels(() => ({ … }))` or in a function.
 - Hiding a module never deletes its data; switching back shows it again.
+- **Event fields.** `EditionField` lists the event (deal memo) fields an edition can leave out
+  (local promoter, ticket prices, posters, management representation, contract notes);
+  `isFieldShown(field)` guards them in the event hub and the wizard, whose LoPro step drops out
+  (`WIZARD_STEPS` carries step ids). The columns keep what they hold.
+- **Wording.** `byEdition({ music, general })` for a text that differs as a whole;
+  `responsibleRole()` names the band's responsible person (Technischer Leiter / Hauptansprechpartner).
 
 ## Print documents (invoices, contracts)
 

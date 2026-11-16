@@ -12,7 +12,8 @@ import type {
   UpdateBandInput
 } from '../../../../main/api/schemas/band.schema'
 import type { FormMode } from '@/hooks/useFormSheet'
-import { TERMS } from '../../../../main/api/terms'
+import { responsibleRole, TERMS } from '../../../../main/api/terms'
+import { byEdition } from '../../../../main/edition/edition'
 
 interface BandFormProps {
   mode: FormMode
@@ -128,8 +129,15 @@ export function BandForm({
         <form.AppField name="responsiblePersonId">
           {(field) => (
             <field.FieldRow
-              label="Technischer Leiter (TL)"
-              hint="Ansprechpartner für Technikfragen, erscheint im Vertrag als Ansprechpartner VP1."
+              label={byEdition({
+                music: 'Technischer Leiter (TL)',
+                general: responsibleRole().label
+              })}
+              hint={byEdition({
+                music:
+                  'Ansprechpartner für Technikfragen, erscheint im Vertrag als Ansprechpartner VP1.',
+                general: `Erster Ansprechpartner ${TERMS.band.des}.`
+              })}
             >
               {persons.isLoading ? (
                 <div className="text-sm text-muted-foreground">Personen werden geladen…</div>
@@ -142,7 +150,7 @@ export function BandForm({
                     value: person.id,
                     label: `${person.firstName} ${person.lastName}`.trim()
                   }))}
-                  noneLabel="Kein TL hinterlegt"
+                  noneLabel={`Kein ${responsibleRole().short} hinterlegt`}
                   searchPlaceholder="Person suchen…"
                   disabled={isSubmitting}
                 />
