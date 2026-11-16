@@ -3,6 +3,7 @@ import { alias } from 'drizzle-orm/sqlite-core'
 import { schema } from '../../db/schema'
 import type { InvoiceRecipientKind } from '../../api/schemas/invoice.schema'
 import type { Tx } from '../tx'
+import { TERMS } from '../../api/terms'
 
 /**
  * The parties of an invoice (issuer and recipient), frozen as
@@ -113,7 +114,7 @@ function bandSnapshotValues(tx: Tx, bandId: number): SnapshotValues {
     .all()
 
   if (rows.length === 0) {
-    throw new Error('Band nicht gefunden')
+    throw new Error(`${TERMS.band.singular} nicht gefunden`)
   }
 
   const row = rows[0]

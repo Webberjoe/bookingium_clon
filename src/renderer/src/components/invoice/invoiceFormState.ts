@@ -12,6 +12,7 @@ import {
   lineNetCents,
   vatCents
 } from '../../../../main/einvoice/amounts'
+import { TERMS } from '../../../../main/api/terms'
 
 /**
  * The invoice form's state as plain data, and the rules that turn it into the
@@ -41,8 +42,8 @@ export const INVOICE_RECIPIENT_KINDS: InvoiceRecipientKind[] = [
 ]
 
 export const RECIPIENT_KIND_LABELS: Record<InvoiceRecipientKind, string> = {
-  company: 'Firma',
-  band: 'Band',
+  company: TERMS.company.singular,
+  band: TERMS.band.singular,
   person: 'Person',
   other: 'Sonstige'
 }
@@ -82,7 +83,7 @@ export function recipientOfKind(kind: InvoiceRecipientKind): RecipientDraft {
 
 /** Why the recipient cannot be saved, or null */
 export function recipientError(recipient: RecipientDraft): string | null {
-  if (recipient.kind === 'band' && !recipient.bandId) return 'Bitte eine Empfänger-Band auswählen'
+  if (recipient.kind === 'band' && !recipient.bandId) return `Bitte ${TERMS.band.einen} auswählen`
   if (recipient.kind === 'person' && !recipient.personId)
     return 'Bitte eine Empfänger-Person auswählen'
   if (recipient.kind === 'other' && !recipient.nameOverride.trim())

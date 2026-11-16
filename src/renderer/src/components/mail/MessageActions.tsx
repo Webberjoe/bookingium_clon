@@ -15,6 +15,7 @@ import {
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import type { MessageDetail } from '../../../../main/mailclient/core/types'
+import { TERMS } from '../../../../main/api/terms'
 
 type Compose = (message: MessageDetail, kind: 'reply' | 'replyAll' | 'forward') => void
 
@@ -154,10 +155,10 @@ export function MessageActions({
         disabled={!message.messageId}
         title={
           message.messageId
-            ? 'Event aus dieser Mail anlegen'
-            : 'Event anlegen geht nicht: die Mail hat keine Message-ID'
+            ? `${TERMS.event.singular} aus dieser Mail anlegen`
+            : `${TERMS.event.singular} anlegen geht nicht: die Mail hat keine Message-ID`
         }
-        aria-label="Event aus dieser Mail anlegen"
+        aria-label={`${TERMS.event.singular} aus dieser Mail anlegen`}
       >
         <CalendarPlus />
       </Button>

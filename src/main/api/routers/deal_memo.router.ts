@@ -5,6 +5,7 @@ import { DealMemoService } from '../../services/DealMemoService'
 import { DealMemoMapper } from '../mappers/deal_memo.mapper'
 import { CreateDealMemoInput, UpdateDealMemoInput } from '../schemas/deal_memo.schema'
 import { PaginationInput } from '../schemas/base.schema'
+import { TERMS } from '../terms'
 
 const t = initTRPC.create()
 const dealMemoService = container.resolve(DealMemoService)
@@ -62,7 +63,7 @@ export const dealMemoRouter = t.router({
     if (await dealMemoService.hasLinkedInvoice(input)) {
       throw new TRPCError({
         code: 'PRECONDITION_FAILED',
-        message: 'Zu diesem Event existiert eine Rechnung. Archivieren statt löschen.'
+        message: `Zu ${TERMS.event.diesem} existiert eine Rechnung. Archivieren statt löschen.`
       })
     }
     await dealMemoService.deleteDealMemo(input)

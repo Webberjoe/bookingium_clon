@@ -12,6 +12,7 @@ import type {
   UpdateBandInput
 } from '../../../../main/api/schemas/band.schema'
 import type { FormMode } from '@/hooks/useFormSheet'
+import { TERMS } from '../../../../main/api/terms'
 
 interface BandFormProps {
   mode: FormMode
@@ -82,7 +83,13 @@ export function BandForm({
     <>
       <FormBody form={form} disabled={isSubmitting}>
         <form.AppField name="name" validators={{ onChange: required('Name') }}>
-          {(field) => <field.TextField label="Name" required placeholder="Bandnamen eingeben" />}
+          {(field) => (
+            <field.TextField
+              label="Name"
+              required
+              placeholder={`${TERMS.band.compound}namen eingeben`}
+            />
+          )}
         </form.AppField>
 
         <form.AppField

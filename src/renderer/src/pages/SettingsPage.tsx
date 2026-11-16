@@ -39,11 +39,12 @@ import { MailTemplatesCard } from '@/components/settings/MailTemplatesCard'
 import { MailRulesCard } from '@/components/settings/MailRulesCard'
 import { MapPreviewSwitchCard } from '@/components/settings/MapPreviewSwitchCard'
 import { EditionCard } from '@/components/settings/EditionCard'
-import { isModuleShown } from '../../../main/edition/edition'
+import { byEdition, isModuleShown } from '../../../main/edition/edition'
 import { NotificationsCard } from '@/components/settings/NotificationsCard'
 import { BackupCard } from '@/components/settings/BackupCard'
 import { IMPORT_COUNTRY_OPTIONS } from '../../../main/api/schemas/import.schema'
 import type { CalendarFeedStatusDto } from '../../../main/api/schemas/settings.schema'
+import { TERMS } from '../../../main/api/terms'
 
 const NONE = 'none'
 
@@ -94,7 +95,11 @@ function GeneralCard() {
             disabled={defaultCompany.isLoading || setDefaultCompany.isPending}
           />
           <p className="text-xs text-muted-foreground">
-            Stellt Rechnungen aus und vertritt Bands ohne eigenes Management in Verträgen.
+            {byEdition({
+              music:
+                'Stellt Rechnungen aus und vertritt Bands ohne eigenes Management in Verträgen.',
+              general: 'Stellt Rechnungen aus.'
+            })}
           </p>
         </div>
 
@@ -174,7 +179,7 @@ function CalendarCard() {
     onSuccess: (result) => {
       if (result.canceled) return
       const parts = [
-        `${result.events} Events`,
+        `${result.events} ${TERMS.event.plural}`,
         result.appointments > 0 && `${result.appointments} Termine`,
         result.followUps > 0 && `${result.followUps} Wiedervorlagen`
       ].filter(Boolean)
@@ -193,7 +198,8 @@ function CalendarCard() {
       <CardHeader>
         <CardTitle>Kalender</CardTitle>
         <CardDescription>
-          Alle Events als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu schreibt.
+          Alle {TERMS.event.plural} als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu
+          schreibt.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -204,8 +210,8 @@ function CalendarCard() {
             </p>
             <p className="text-muted-foreground">
               {feed.lastWrittenAt
-                ? `Zuletzt geschrieben ${new Date(feed.lastWrittenAt).toLocaleString('de-DE')} · ${feed.events} Events${feed.includeAppointments ? ` · ${feed.appointments} Termine` : ''}${feed.includeFollowUps ? ` · ${feed.followUps} Wiedervorlagen` : ''}`
-                : 'Wird beim nächsten Ändern eines Events geschrieben.'}
+                ? `Zuletzt geschrieben ${new Date(feed.lastWrittenAt).toLocaleString('de-DE')} · ${feed.events} ${TERMS.event.plural}${feed.includeAppointments ? ` · ${feed.appointments} Termine` : ''}${feed.includeFollowUps ? ` · ${feed.followUps} Wiedervorlagen` : ''}`
+                : `Wird beim nächsten Ändern ${TERMS.event.eines} geschrieben.`}
             </p>
             {feed.error && <p className="text-destructive">{feed.error}</p>}
           </div>

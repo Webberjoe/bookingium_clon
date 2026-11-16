@@ -63,6 +63,20 @@ below is the music edition.
 | `club`  | Club / Clubs   | Einsatzort / Einsatzorte („Ort“ is the address field) |
 | hidden  | –              | Hotels, Karte                                         |
 
+Writing a sentence with a noun from `TERMS`:
+
+- Take the article form, not a literal article: `für ${TERMS.band.diesen}` („für diese
+  Band“ / „für diesen Kunden“). „Kunde“ is a weak noun, so its accusative and dative
+  are „Kunden“ (`oblique`); `den`, `dem`, `einen`, `Neuen`, … already include it.
+- Compounds start with `compound`: `${TERMS.event.compound}name` is „Eventname“ /
+  „Auftragsname“.
+- Avoid pronouns and relative pronouns that depend on the gender („…, das Sie wählen“);
+  rephrase instead.
+- A sentence that reads differently as a whole goes through `byEdition({ music, general })`.
+- Stored placeholder names (`{Band}`, `{Event}` in mail templates) stay as they are.
+- `tests/terms_guard.test.ts` fails on „Band“, „Event“, „Club“ (also as the start of a
+  compound) written out in UI strings, except in the music-only modules it lists.
+
 ## Glossary
 
 ### Navigation and general

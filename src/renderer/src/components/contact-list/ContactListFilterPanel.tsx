@@ -22,6 +22,7 @@ import {
   type ContactListFilterOptionsDto,
   type ContactListFilters
 } from '../../../../main/api/schemas/contactList.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 /** The filters of a filter-based mailing list, beside the table */
 export function ContactListFilterPanel({
@@ -81,8 +82,8 @@ export function ContactListFilterPanel({
           ))}
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">
-          Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros
-          sind die der Events dort.
+          Keine Auswahl: alle. Hauptadresse ist die E-Mail {TERMS.club.des},{' '}
+          {TERMS.festival.genitive} oder Senders; LoPros sind die der {TERMS.event.plural} dort.
         </p>
       </div>
 
@@ -144,7 +145,9 @@ export function ContactListFilterPanel({
             onChange={(event) => onChange({ capacityMax: parseCapacity(event.target.value) })}
           />
         </div>
-        <p className="text-xs text-muted-foreground">Nur Clubs und Festivals.</p>
+        <p className="text-xs text-muted-foreground">
+          Nur {TERMS.club.plural} und {TERMS.festival.plural}.
+        </p>
       </div>
 
       <div className="space-y-2">
@@ -158,10 +161,11 @@ export function ContactListFilterPanel({
             label: genre
           }))}
           placeholder="Alle Genres"
-          emptyText="Keine Genres. Bei Clubs, Festivals, Radio/Medien und Bands eintragen."
+          emptyText={`Keine Genres. Bei ${TERMS.club.pluralDative}, ${TERMS.festival.pluralDative}, Radio/Medien und ${TERMS.band.pluralDative} eintragen.`}
         />
         <p className="text-xs text-muted-foreground">
-          Genres des Clubs, Festivals oder Senders und der Bands, die dort gespielt haben.
+          Genres {TERMS.club.des}, {TERMS.festival.genitive} oder Senders und der{' '}
+          {TERMS.band.plural}, die dort gespielt haben.
         </p>
       </div>
 
@@ -182,19 +186,21 @@ export function ContactListFilterPanel({
         </Select>
         {filters.booked !== 'all' && (
           <SearchableSelect
-            aria-label="Band"
+            aria-label={TERMS.band.singular}
             value={filters.bandId}
             onChange={(value) => onChange({ bandId: value })}
             options={(options?.bands ?? []).map((band) => ({
               value: band.id,
               label: band.name
             }))}
-            noneLabel="Alle Bands"
-            searchPlaceholder="Band suchen…"
+            noneLabel={`Alle ${TERMS.band.plural}`}
+            searchPlaceholder={`${TERMS.band.singular} suchen…`}
           />
         )}
         {filters.booked !== 'all' && (
-          <p className="text-xs text-muted-foreground">Nur Clubs und Festivals.</p>
+          <p className="text-xs text-muted-foreground">
+            Nur {TERMS.club.plural} und {TERMS.festival.plural}.
+          </p>
         )}
       </div>
 

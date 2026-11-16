@@ -26,6 +26,7 @@ import { ImportFileStep } from './ImportFileStep'
 import { ImportMappingStep } from './ImportMappingStep'
 import { ImportPreviewStep } from './ImportPreviewStep'
 import { ImportDoneStep } from './ImportDoneStep'
+import { TERMS } from '../../../../main/api/terms'
 
 type Step = 'file' | 'mapping' | 'preview' | 'done'
 
@@ -207,7 +208,7 @@ export function ImportDialog({
           <DialogTitle>Daten importieren</DialogTitle>
           <DialogDescription>
             {step === 'file' &&
-              'Eine CSV-Liste mit Clubs, Festivals, Bands, Firmen oder Personen übernehmen.'}
+              `Eine CSV-Liste mit ${TERMS.club.pluralDative}, ${TERMS.festival.pluralDative}, ${TERMS.band.pluralDative}, Firmen oder Personen übernehmen.`}
             {step === 'mapping' && IMPORT_TARGET_DESCRIPTIONS[target]}
             {step === 'preview' &&
               'Vorhandene Einträge (gleicher Name) werden nur ergänzt, nie überschrieben. Zeilen abwählen, um sie auszulassen.'}

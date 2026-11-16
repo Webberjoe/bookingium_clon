@@ -21,13 +21,12 @@ export const IMPORT_TARGET_LABELS = liveLabels<ImportTarget>(() => ({
   persons: TERMS.person.plural
 }))
 
-export const IMPORT_TARGET_DESCRIPTIONS: Record<ImportTarget, string> = {
-  venues: 'Eine Zeile pro Club oder Festival, mit Veranstalter und Ansprechpartnern.',
-  bands:
-    'Eine Zeile pro Band, mit Mitgliedern. Die Firma der Band muss schon angelegt sein; Zeilen ohne Namen ergänzen Mitglieder der Band darüber.',
+export const IMPORT_TARGET_DESCRIPTIONS = liveLabels<ImportTarget>(() => ({
+  venues: `Eine Zeile pro ${TERMS.club.singular} oder ${TERMS.festival.singular}, mit Veranstalter und Ansprechpartnern.`,
+  bands: `Eine Zeile pro ${TERMS.band.singular}, mit ${TERMS.bandMember.pluralDative}. Die Firma ${TERMS.band.des} muss schon angelegt sein; Zeilen ohne Namen ergänzen ${TERMS.bandMember.plural} ${TERMS.band.des} darüber.`,
   companies: 'Eine Zeile pro Firma, mit Anschrift und Ansprechpartnern.',
   persons: 'Eine Zeile pro Person, mit Kontaktdaten, Anschrift und optional ihrer Firma.'
-}
+}))
 
 export const ImportField = z.enum([
   'ignore',

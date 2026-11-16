@@ -161,7 +161,7 @@ export default function InvoicePage() {
     <div className="flex h-full min-h-0 w-full flex-col p-6">
       <ListPageHeader
         title="Rechnungen"
-        description="Eventbezogene oder eigenständige Rechnungen mit bearbeitbarem Status und Positionen erstellen."
+        description={`${TERMS.event.compound}bezogene oder eigenständige Rechnungen mit bearbeitbarem Status und Positionen erstellen.`}
       />
 
       <DataTable

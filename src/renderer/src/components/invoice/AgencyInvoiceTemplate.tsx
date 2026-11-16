@@ -17,6 +17,8 @@ import {
   TaxNote,
   TotalsRow
 } from './InvoiceParts'
+import { TERMS } from '../../../../main/api/terms'
+import { byEdition } from '../../../../main/edition/edition'
 
 // ========================================
 // Agency template (single layout, DE/EN via dictionary)
@@ -45,7 +47,7 @@ const AGENCY_STRINGS: Record<'de' | 'en', AgencyStrings> = {
   de: {
     heading: 'RECHNUNG',
     meta: {
-      artist: 'Band',
+      artist: TERMS.band.singular,
       place: 'Leistungsort',
       date: 'Rechnungsdatum',
       number: 'Rechnung Nr.'
@@ -65,7 +67,7 @@ const AGENCY_STRINGS: Record<'de' | 'en', AgencyStrings> = {
   en: {
     heading: 'INVOICE',
     meta: {
-      artist: 'Artist',
+      artist: byEdition({ music: 'Artist', general: 'Customer' }),
       place: 'Place of performance',
       date: 'Invoice date',
       number: 'Invoice No.'

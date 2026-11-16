@@ -6,6 +6,7 @@ import { db } from '../db'
 import { schema } from '../db/schema'
 import { CreateBandInput, UpdateBandInput } from '../api/schemas/band.schema'
 import { PaginationInput } from '../api/schemas/base.schema'
+import { TERMS } from '../api/terms'
 
 @injectable()
 export class BandRepository {
@@ -117,7 +118,7 @@ export class BandRepository {
 
   async update(data: UpdateBandInput) {
     const existing = await db.select().from(schema.band).where(eq(schema.band.id, data.id)).limit(1)
-    if (existing.length === 0) throw new Error('Band nicht gefunden')
+    if (existing.length === 0) throw new Error(`${TERMS.band.singular} nicht gefunden`)
     const prev = existing[0]
 
     return db.transaction((tx) => {

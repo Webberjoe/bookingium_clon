@@ -4,6 +4,7 @@ import { CompanyRepository } from '../repositories/CompanyRepository'
 import { scheduleFollowUpCalendarUpdate } from './CalendarFeedService'
 import { CreateCompanyInput, UpdateCompanyInput } from '../api/schemas/company.schema'
 import { PaginationInput } from '../api/schemas/base.schema'
+import { TERMS } from '../api/terms'
 
 @injectable()
 export class CompanyService {
@@ -42,7 +43,7 @@ export class CompanyService {
     const { bands, invoices } = this.companyRepository.deleteBlockers(id)
     if (bands > 0 || invoices > 0) {
       const links = [
-        bands > 0 && (bands === 1 ? '1 Band' : `${bands} Bands`),
+        bands > 0 && (bands === 1 ? `1 ${TERMS.band.singular}` : `${bands} ${TERMS.band.plural}`),
         invoices > 0 && (invoices === 1 ? '1 Rechnung' : `${invoices} Rechnungen`)
       ].filter(Boolean)
       throw new Error(

@@ -8,6 +8,7 @@ import { cancellationOf, formatDate, formatQuantity } from './invoiceFormat'
 import { AddressBlock, Logo, TaxNote } from './InvoiceParts'
 import { PaymentQr } from './PaymentQr'
 import { letterAmount, letterRate, letterServiceLabel, letterTotals } from './letterFormat'
+import { TERMS } from '../../../../main/api/terms'
 
 // ========================================
 // Geschäftsbrief template (DIN 5008 business letter)
@@ -56,7 +57,11 @@ export function LetterTemplate({
             {letterServiceLabel(serviceDate.label)}: {serviceDate.value}
           </div>
           {invoice.dueDate && !cancels && <div>Fällig: {formatDate(invoice.dueDate)}</div>}
-          {data.bandName && <div>Band: {data.bandName}</div>}
+          {data.bandName && (
+            <div>
+              {TERMS.band.singular}: {data.bandName}
+            </div>
+          )}
         </div>
       </div>
 

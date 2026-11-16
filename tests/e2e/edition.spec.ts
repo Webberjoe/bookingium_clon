@@ -43,12 +43,36 @@ test('the edition changes nouns and menu, and back', async () => {
   await page.screenshot({ path: `${SHOTS}/edition-general-settings.png` }).catch(console.error)
 
   await menu.getByRole('link', { name: 'Kunden' }).click()
-  // Page headings and sentences follow in the next step (hard-coded text to TERMS)
-  await expect(page).toHaveURL(/#\/band$/)
+  await expect(page.getByRole('heading', { name: 'Kunden', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Neuer Kunde' })).toBeVisible()
+  await expect(page.getByPlaceholder('Kunden filtern…')).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/edition-general-customers.png` }).catch(console.error)
+
+  // A customer's page: tabs and tables in the edition's nouns
+  await page.getByRole('row').nth(1).click()
+  await expect(page.getByRole('tab', { name: /Aufträge/ })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /Ansprechpartner/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Alle Kunden' })).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/edition-general-customer.png` }).catch(console.error)
+
   await menu.getByRole('link', { name: 'Aufträge' }).click()
-  await expect(page).toHaveURL(/#\/events$/)
+  await expect(page.getByRole('heading', { name: 'Aufträge', level: 1 })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: /Kunde/ })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: /Einsatzort/ })).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/edition-general-orders.png` }).catch(console.error)
+
+  // The wizard for a new order
+  await page.getByRole('button', { name: '+ Neuer Auftrag' }).click()
+  const wizard = page.getByRole('dialog', { name: 'Neuen Auftrag anlegen' })
+  await expect(wizard).toBeVisible()
+  await expect(wizard.getByText('Auftrag & Kunde')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/edition-general-wizard.png` }).catch(console.error)
+  await page.keyboard.press('Escape')
+  await expect(wizard).toHaveCount(0)
+
+  await menu.getByRole('link', { name: 'Dashboard' }).click()
+  await expect(page.getByText('Anstehende Aufträge (7 Tage)')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/edition-general-dashboard.png` }).catch(console.error)
 
   // Quick create offers the edition's nouns
   await page.getByRole('button', { name: 'Neu anlegen' }).click()
@@ -64,4 +88,7 @@ test('the edition changes nouns and menu, and back', async () => {
   await expect(menu.getByRole('link', { name: 'Bands' })).toBeVisible({ timeout: 15_000 })
   await expect(menu.getByRole('link', { name: 'Hotels' })).toBeVisible()
   await expect(page.getByText('Karte (experimentell)')).toBeVisible()
+  await menu.getByRole('link', { name: 'Bands' }).click()
+  await expect(page.getByRole('heading', { name: 'Bands', level: 1 })).toBeVisible()
+  await expect(page.getByRole('button', { name: '+ Neue Band' })).toBeVisible()
 })

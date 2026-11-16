@@ -1,3 +1,4 @@
+import { TERMS } from '../api/terms'
 // ========================================
 // iCalendar (RFC 5545) for events
 // ========================================
@@ -176,7 +177,7 @@ function eventLines(event: CalendarEvent, now: Date): string[] {
   if (location) lines.push(`LOCATION:${escapeText(location)}`)
 
   const description = [
-    event.bandName && `Band: ${event.bandName}`,
+    event.bandName && `${TERMS.band.singular}: ${event.bandName}`,
     `Status: ${STATUS_LABELS[event.status] ?? event.status}`,
     event.performanceTime && `Showtime: ${event.performanceTime}`,
     event.performanceDuration && `Spielzeit: ${event.performanceDuration}`,

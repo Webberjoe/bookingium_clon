@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/select'
 import { useRecordChoices, type RecordChoice } from './recordChoices'
 import { fillMailTemplate, mailTemplateEventValues } from '../../../../main/mail/mailTemplate'
+import { TERMS, capitalize } from '../../../../main/api/terms'
 
 /**
  * #123: picks one of the user's templates and, for its placeholders, an event. The event a
@@ -110,12 +111,14 @@ export function InsertTemplateDialog({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="insert-template-event">Event für die Platzhalter</Label>
+              <Label htmlFor="insert-template-event">
+                {TERMS.event.singular} für die Platzhalter
+              </Label>
               <Input
                 id="insert-template-event"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Event suchen…"
+                placeholder={`${TERMS.event.singular} suchen…`}
                 autoComplete="off"
               />
               <ul
@@ -143,7 +146,7 @@ export function InsertTemplateDialog({
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
                 <span>
                   {eventId === null
-                    ? 'Kein Event: dessen Platzhalter bleiben stehen.'
+                    ? `${capitalize(TERMS.event.kein)}: dessen Platzhalter bleiben stehen.`
                     : `Ausgewählt: ${event.data?.name ?? (event.isLoading ? '…' : 'nicht gefunden')}`}
                 </span>
                 {eventId !== null && (
@@ -152,7 +155,7 @@ export function InsertTemplateDialog({
                     className="underline hover:text-foreground"
                     onClick={() => setChosen(null)}
                   >
-                    Ohne Event
+                    Ohne {TERMS.event.singular}
                   </button>
                 )}
               </div>

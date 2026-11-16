@@ -5,6 +5,7 @@ import { app, BrowserWindow, dialog, shell } from 'electron'
 import { join } from 'path'
 import { CalendarFeedService } from '../../services/CalendarFeedService'
 import { SettingsService } from '../../services/SettingsService'
+import { TERMS } from '../terms'
 
 const t = initTRPC.create()
 const feed = container.resolve(CalendarFeedService)
@@ -68,7 +69,7 @@ export const calendarRouter = t.router({
 
   /** One-off .ics of all events (e.g. to import into Outlook once) */
   exportOnce: t.procedure.mutation(async () => {
-    const path = await askForIcsPath('Kalender exportieren', 'Bookingium Events.ics')
+    const path = await askForIcsPath('Kalender exportieren', `Bookingium ${TERMS.event.plural}.ics`)
     if (!path) return { canceled: true, path: null, events: 0, followUps: 0, appointments: 0 }
     try {
       const { events, followUps, appointments } = await feed.writeTo(path)

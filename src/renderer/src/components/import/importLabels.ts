@@ -1,14 +1,15 @@
 import type { ImportPreview, ImportTarget } from '../../../../main/api/schemas/import.schema'
 import type { VenueKind } from '../../../../main/api/schemas/venue.schema'
 import { COMPANY_KIND_LABELS, type CompanyKind } from '../../../../main/api/schemas/company.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 // Labels and column layout of the import dialog's steps
 
 export type Entity = keyof ImportPreview['summary']
 
 const KIND_PLURALS: Record<VenueKind, string> = {
-  venue: 'Clubs',
-  festival: 'Festivals'
+  venue: TERMS.club.plural,
+  festival: TERMS.festival.plural
 }
 
 /** Preview columns per target (null = column not shown) */
@@ -23,10 +24,10 @@ export const PREVIEW_COLUMNS: Record<
     continuation: 'weiterer Kontakt zur Zeile darüber'
   },
   bands: {
-    primary: 'Band',
+    primary: TERMS.band.singular,
     company: 'Firma',
-    persons: 'Mitglieder',
-    continuation: 'weitere Mitglieder der Band darüber'
+    persons: TERMS.bandMember.plural,
+    continuation: `weitere ${TERMS.bandMember.plural} ${TERMS.band.des} darüber`
   },
   companies: {
     primary: null,
@@ -53,7 +54,7 @@ export function summaryEntities(
       ]
     case 'bands':
       return [
-        ['bands', 'Bands'],
+        ['bands', TERMS.band.plural],
         ['persons', 'Personen']
       ]
     case 'companies':
@@ -71,9 +72,9 @@ export function summaryEntities(
 
 // "1 Band angelegt" (labels that differ in the singular)
 export const SINGULAR: Record<string, string> = {
-  Clubs: 'Club',
-  Festivals: 'Festival',
-  Bands: 'Band',
+  [TERMS.club.plural]: TERMS.club.singular,
+  [TERMS.festival.plural]: TERMS.festival.singular,
+  [TERMS.band.plural]: TERMS.band.singular,
   Firmen: 'Firma',
   Personen: 'Person'
 }

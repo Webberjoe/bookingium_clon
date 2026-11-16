@@ -4,6 +4,7 @@ import { useOpenInvoice } from '@/hooks/useOpenInvoice'
 import { formatMoney, invoiceNumberLabel } from '@/lib/invoiceLabels'
 import { formatShortDate } from '@/lib/utils'
 import type { InvoiceListItemDto } from '../../../../main/api/schemas/invoice.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 /**
  * The invoices of one record (company, band, person) as a detail-page tab, with
@@ -52,7 +53,7 @@ export function RecordInvoicesTable({
               }
             ]
           : []),
-        { header: 'Event', cell: (invoice) => invoice.dealMemoName ?? '–' },
+        { header: TERMS.event.singular, cell: (invoice) => invoice.dealMemoName ?? '–' },
         {
           header: 'Status',
           cell: (invoice) => (

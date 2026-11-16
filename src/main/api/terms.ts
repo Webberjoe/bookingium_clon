@@ -20,6 +20,8 @@ type NounSpec = {
   genitive?: string
   /** Accusative and dative singular, for weak nouns ("den Kunden"); the singular otherwise */
   oblique?: string
+  /** First part of a compound ("Auftrags" in Auftragsname); the singular otherwise */
+  compound?: string
   /** Dative plural, if not the regular one (plural + n, unless it ends in n or s) */
   pluralDative?: string
 }
@@ -62,6 +64,8 @@ export type Term = Record<ArticleKey, string> & {
   genitive: string
   /** Accusative/dative singular noun without article: "Club", "Kunden" */
   oblique: string
+  /** First part of a compound: `${t.compound}name` is "Eventname", "Auftragsname" */
+  compound: string
   /** Dative plural noun without article: "Clubs", "Verteilern" */
   pluralDative: string
 }
@@ -167,6 +171,7 @@ function noun(spec: NounSpec): Term {
     gender: spec.gender,
     genitive,
     oblique,
+    compound: spec.compound ?? spec.singular,
     pluralDative,
     ...articles
   }
@@ -203,10 +208,16 @@ const GENERAL_TERMS: Readonly<Record<TermKey, Term>> = {
     plural: 'Kunden',
     gender: 'm',
     genitive: 'Kunden',
-    oblique: 'Kunden'
+    oblique: 'Kunden',
+    compound: 'Kunden'
   }),
-  club: noun({ singular: 'Einsatzort', plural: 'Einsatzorte', gender: 'm' }),
-  event: noun({ singular: 'Auftrag', plural: 'Aufträge', gender: 'm' }),
+  club: noun({
+    singular: 'Einsatzort',
+    plural: 'Einsatzorte',
+    gender: 'm',
+    compound: 'Einsatzort'
+  }),
+  event: noun({ singular: 'Auftrag', plural: 'Aufträge', gender: 'm', compound: 'Auftrags' }),
   bandMember: noun({ singular: 'Ansprechpartner', plural: 'Ansprechpartner', gender: 'm' })
 }
 

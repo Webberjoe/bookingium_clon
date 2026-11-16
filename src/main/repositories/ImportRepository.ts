@@ -13,6 +13,7 @@ import type {
 } from '../import/plan/drafts'
 import { contactAddressEvents, normalizeEmail } from './contactEmails'
 import { genresByOwner, writeGenres, type GenreOwner } from './genres'
+import { TERMS } from '../api/terms'
 
 type AddressRow = typeof schema.address.$inferSelect
 type ContactRow = typeof schema.contact.$inferSelect
@@ -242,7 +243,7 @@ export class ImportRepository {
           continue
         }
         const row = tx.select().from(schema.band).where(eq(schema.band.id, draft.existingId)).get()
-        if (!row) throw new Error(`Band ${draft.existingId} nicht gefunden`)
+        if (!row) throw new Error(`${TERMS.band.singular} ${draft.existingId} nicht gefunden`)
         const changes = emptyOnly(row, {
           founded: draft.founded,
           notes,
@@ -290,7 +291,10 @@ export class ImportRepository {
           .from(schema.venue)
           .where(eq(schema.venue.id, draft.existingId))
           .get()
-        if (!row) throw new Error(`Club / Festival ${draft.existingId} nicht gefunden`)
+        if (!row)
+          throw new Error(
+            `${TERMS.club.singular} / ${TERMS.festival.singular} ${draft.existingId} nicht gefunden`
+          )
         venueIds.set(draft.key, row.id)
         const address = this.completeAddress(tx, row.address_id, draft.address)
         const contact = this.completeContact(tx, row.contact_id, draft.contact)

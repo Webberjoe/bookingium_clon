@@ -61,7 +61,7 @@ export function BandQuickCreateDialog({
         onClose={onClose}
       >
         <div className="space-y-2">
-          <Label htmlFor="band-name">Bandname *</Label>
+          <Label htmlFor="band-name">{TERMS.band.compound}name *</Label>
           <Input
             id="band-name"
             value={name}

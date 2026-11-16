@@ -17,6 +17,7 @@ import {
   type RecipientDraft
 } from '@/components/invoice/invoiceFormState'
 import type { InvoiceRecipientKind } from '../../../../main/api/schemas/invoice.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 /**
  * Who receives the invoice: the kind, then the company, band or person of
@@ -71,14 +72,14 @@ export function InvoiceRecipientFields({
 
       {recipient.kind === 'band' && (
         <div className="space-y-2">
-          <Label htmlFor="invoice-recipient-band">Empfänger-Band</Label>
+          <Label htmlFor="invoice-recipient-band">Empfänger-{TERMS.band.singular}</Label>
           <SearchableSelect
             id="invoice-recipient-band"
             value={recipient.bandId}
             onChange={(bandId) => set({ bandId })}
             options={(bands.data ?? []).map((b) => ({ value: b.id, label: b.name }))}
-            placeholder="Band auswählen"
-            searchPlaceholder="Band suchen…"
+            placeholder={`${TERMS.band.singular} auswählen`}
+            searchPlaceholder={`${TERMS.band.singular} suchen…`}
           />
         </div>
       )}

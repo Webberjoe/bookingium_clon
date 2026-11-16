@@ -154,7 +154,7 @@ describe('band lists', () => {
   it('need the band and company columns', () => {
     const preview = service().preview(request('bands', ['Band', 'Genre'], [['X', 'Rock']]))
     expect(preview.errors).toEqual([
-      'Ordnen Sie die Spalte „Firma der Band“ zu – jede Band gehört zu einer Firma.'
+      'Ordnen Sie die Spalte „Firma der Band“ zu – Bands gehören immer zu einer Firma.'
     ])
   })
 })

@@ -3,6 +3,7 @@ import { unitLabelOf } from '../../../../main/einvoice/codes'
 import { needsBuyerVatId, serviceDateOf } from '../../../../main/invoice/taxSummary'
 import { cancellationOf, formatDate, formatMoney, formatQuantity } from './invoiceFormat'
 import { AddressBlock, CenteredLegalFooter, TaxNote, TotalsRow } from './InvoiceParts'
+import { TERMS } from '../../../../main/api/terms'
 
 // ========================================
 // Standard template
@@ -71,12 +72,12 @@ export function StandardTemplate({
         <div className="w-1/2 text-[10pt] leading-snug">
           {data.bandName && (
             <div>
-              <span className="font-semibold">Band:</span> {data.bandName}
+              <span className="font-semibold">{TERMS.band.singular}:</span> {data.bandName}
             </div>
           )}
           {invoice.dealMemoName && (
             <div>
-              <span className="font-semibold">Event:</span> {invoice.dealMemoName}
+              <span className="font-semibold">{TERMS.event.singular}:</span> {invoice.dealMemoName}
             </div>
           )}
           {invoice.periodLabel && serviceDate.value !== invoice.periodLabel && (

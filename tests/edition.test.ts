@@ -66,6 +66,8 @@ describe('editions', () => {
     expect(TERMS.band.einenNeuen).toBe('einen neuen Kunden')
     expect(TERMS.band.diesen).toBe('diesen Kunden')
     expect(capitalize(TERMS.band.zum)).toBe('Zum Kunden')
+    expect(`${TERMS.event.compound}name`).toBe('Auftragsname')
+    expect(`${TERMS.band.compound}name`).toBe('Kundenname')
     expect(TERMS.event.plural).toBe('Aufträge')
     expect(TERMS.event.pluralDative).toBe('Aufträgen')
     expect(capitalize(TERMS.event.der)).toBe('Der Auftrag')

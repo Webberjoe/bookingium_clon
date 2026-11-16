@@ -4,6 +4,7 @@ import { removeOwnerFolder } from '../utils/documentStorage'
 import { BandRepository } from '../repositories/BandRepository'
 import { CreateBandInput, UpdateBandInput } from '../api/schemas/band.schema'
 import { PaginationInput } from '../api/schemas/base.schema'
+import { TERMS, capitalize } from '../api/terms'
 
 @injectable()
 export class BandService {
@@ -46,7 +47,7 @@ export class BandService {
     const events = this.bandRepository.countEvents(id)
     if (events > 0) {
       throw new Error(
-        `Die Band hat noch ${events === 1 ? '1 Event' : `${events} Events`} und kann nicht gelöscht werden.`
+        `${capitalize(TERMS.band.der)} hat noch ${events === 1 ? `1 ${TERMS.event.singular}` : `${events} ${TERMS.event.plural}`} und kann nicht gelöscht werden.`
       )
     }
     const deleted = await this.bandRepository.delete(id)

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { liveLabels, TERMS } from '../terms'
 
 // Mailing lists (Verteiler): recipients are drawn from venues, festivals and
 // media (radio stations and the like), filtered by the source they belong to.
@@ -8,11 +9,11 @@ import { z } from 'zod'
 export const ListKind = z.enum(['venue', 'festival', 'media'])
 export type ListKind = z.infer<typeof ListKind>
 
-export const LIST_KIND_LABELS: Record<ListKind, string> = {
-  venue: 'Clubs',
-  festival: 'Festivals',
+export const LIST_KIND_LABELS = liveLabels<ListKind>(() => ({
+  venue: TERMS.club.plural,
+  festival: TERMS.festival.plural,
   media: 'Radio/Medien'
-}
+}))
 
 // Whose address it is, seen from the source. 'venue' is the source's own
 // address (the club's, festival's or station's); the id stays for saved lists.

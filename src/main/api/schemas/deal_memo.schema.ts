@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { TimestampFields, createPaginatedResponse } from './base.schema'
 import { RadiusOverrideDto, RadiusOverrideInput } from './radius.schema'
 import { VenueKind } from './venue.schema'
+import { TERMS } from '../terms'
 
 export const DealMemoStatus = z.enum(['pending', 'confirmed', 'cancelled'])
 export type DealMemoStatus = z.infer<typeof DealMemoStatus>
@@ -110,10 +111,10 @@ export const DealMemoDetailDto = DealMemoDto.extend({
 export type DealMemoDetailDto = z.infer<typeof DealMemoDetailDto>
 
 export const CreateDealMemoInput = z.object({
-  name: z.string().min(1, 'Name des Events ist erforderlich'),
+  name: z.string().min(1, `Name ${TERMS.event.des} ist erforderlich`),
   deal: z.string().optional().default(''),
   date: z.string().min(1, 'Datum ist erforderlich'),
-  bandId: z.number('Band is required'),
+  bandId: z.number(`${TERMS.band.singular} ist erforderlich`),
   venueId: z.number().nullable().optional(),
   loProPersonId: z.number().nullable().optional(),
   loProCompanyId: z.number().nullable().optional(),

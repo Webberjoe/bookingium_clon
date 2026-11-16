@@ -45,6 +45,7 @@ import { useInvoiceEInvoiceCheck } from '@/hooks/useInvoiceEInvoiceCheck'
 import { useInvoiceLineEditor } from '@/hooks/useInvoiceLineEditor'
 import { TAX_NOTE_PRESETS } from '../../../../main/einvoice/codes'
 import { INVOICE_CURRENCIES } from '../../../../main/invoice/money'
+import { TERMS } from '../../../../main/api/terms'
 
 type InvoiceFormStep = 'basics' | 'lines' | 'finalize'
 
@@ -273,7 +274,7 @@ export function InvoiceForm({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="invoice-event">Event-Verknüpfung (optional)</Label>
+              <Label htmlFor="invoice-event">Verknüpfung mit {TERMS.event.dem} (optional)</Label>
               <SearchableSelect
                 id="invoice-event"
                 value={dealMemoId}
@@ -283,8 +284,8 @@ export function InvoiceForm({
                   label: event.name,
                   hint: event.date
                 }))}
-                noneLabel="Keine Event-Verknüpfung"
-                searchPlaceholder="Event suchen…"
+                noneLabel="Keine Verknüpfung"
+                searchPlaceholder={`${TERMS.event.singular} suchen…`}
               />
             </div>
 
@@ -308,7 +309,7 @@ export function InvoiceForm({
                   else setCompanyId(Number(value))
                 }}
                 options={[
-                  { value: 'auto', label: 'Auto (Event/Standard)' },
+                  { value: 'auto', label: `Auto (${TERMS.event.singular}/Standard)` },
                   { value: 'none', label: 'Keine explizite Auswahl' },
                   ...(companies.data ?? []).map((c) => ({ value: c.id.toString(), label: c.name }))
                 ]}

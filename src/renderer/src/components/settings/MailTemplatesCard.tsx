@@ -19,6 +19,7 @@ import { Textarea } from '@/components/ui/textarea'
 import type { MailTemplateDto } from '../../../../main/api/schemas/mailTemplate.schema'
 import { MAIL_TEMPLATE_PLACEHOLDERS } from '../../../../main/mail/mailTemplate'
 import { DocumentTemplates } from './DocumentTemplates'
+import { TERMS } from '../../../../main/api/terms'
 
 const EMPTY = { name: '', subject: '', body: '' }
 
@@ -77,8 +78,8 @@ function MailTemplateDialog({
           <DialogHeader>
             <DialogTitle>{template ? 'Vorlage bearbeiten' : 'Neue Vorlage'}</DialogTitle>
             <DialogDescription>
-              Platzhalter: <Placeholders />. Die Werte kommen aus dem Event, das Sie beim Einfügen
-              wählen; ohne Event bleiben dessen Platzhalter stehen.
+              Platzhalter: <Placeholders />. Beim Einfügen wählen Sie {TERMS.event.einen}; daraus
+              kommen die Werte. Ohne {TERMS.event.singular} bleiben dessen Platzhalter stehen.
             </DialogDescription>
           </DialogHeader>
 
@@ -190,7 +191,7 @@ export function MailTemplatesCard() {
             </h3>
             <p className="text-sm text-muted-foreground">
               Etwa Bestätigungen oder Absagen. Beim Schreiben fügt „Vorlage einfügen“ sie ein, mit
-              den Daten eines Events in den Platzhaltern.
+              den Daten {TERMS.event.eines} in den Platzhaltern.
             </p>
           </div>
           {list.length === 0 ? (

@@ -28,7 +28,7 @@ import {
 } from '@/components/map/radiusDisplay'
 import { SwappableEntityCard } from './SwappableEntityCard'
 import { ReadOnlyField } from './ReadOnlyField'
-import { TERMS, capitalize } from '../../../../main/api/terms'
+import { capitalize, TERMS } from '../../../../main/api/terms'
 export interface OverviewTabProps {
   event: DealMemoDetailDto
   isEditing: boolean
@@ -253,19 +253,19 @@ export function OverviewTab({
       {/* ── Event Details ── */}
       <div>
         <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-          Eventdetails
+          {TERMS.event.compound}details
         </h3>
 
         {isEditing ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="name">Eventname</Label>
+                <Label htmlFor="name">{TERMS.event.compound}name</Label>
                 <Input
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Eventname…"
+                  placeholder={`${TERMS.event.compound}name…`}
                 />
               </div>
 
@@ -309,7 +309,7 @@ export function OverviewTab({
                     inheritedFrom={
                       hasOverride(event.venue)
                         ? 'den Club bzw. das Festival'
-                        : `den Standard für ${event.venue?.kind === 'festival' ? 'Festivals' : 'Clubs'}`
+                        : `den Standard für ${event.venue?.kind === 'festival' ? TERMS.festival.plural : TERMS.club.plural}`
                     }
                   />
                 </div>

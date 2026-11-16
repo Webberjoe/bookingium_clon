@@ -157,7 +157,7 @@ describe('recipient', () => {
 
   it('needs a band, a person or a name for those kinds; a company may be automatic', () => {
     expect(recipientError(recipientOfKind('company'))).toBeNull()
-    expect(recipientError(recipientOfKind('band'))).toBe('Bitte eine Empfänger-Band auswählen')
+    expect(recipientError(recipientOfKind('band'))).toBe('Bitte eine Band auswählen')
     expect(recipientError(recipientOfKind('person'))).toBe('Bitte eine Empfänger-Person auswählen')
     expect(recipientError({ ...recipientOfKind('other'), nameOverride: '  ' })).toBe(
       'Bitte einen Empfängernamen eingeben'

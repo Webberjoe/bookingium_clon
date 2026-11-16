@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
+import { TERMS } from '../../../../main/api/terms'
 
 /** A name being typed: for a new list, or for renaming the list with `id` */
 export type ContactListNameDraft = { id?: number; name: string }
@@ -56,7 +57,7 @@ export function ContactListNameDialog({
               autoFocus
               value={draft?.name ?? ''}
               onChange={(event) => draft && onDraftChange({ ...draft, name: event.target.value })}
-              placeholder="z. B. Clubs Süddeutschland"
+              placeholder={`z. B. ${TERMS.club.plural} Süddeutschland`}
             />
           </div>
           <DialogFooter>

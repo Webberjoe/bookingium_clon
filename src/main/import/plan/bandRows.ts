@@ -3,6 +3,7 @@ import { cleanText, normalizeKey, parseEmails, parsePersons } from '../normalize
 import type { PlanContext } from './context'
 import { addNotes, fill, type BandDraft } from './drafts'
 import { notImported, personLabel } from './rowHelpers'
+import { capitalize, TERMS } from '../../api/terms'
 
 // ----------------------------------------
 // Band lists
@@ -43,8 +44,8 @@ export function buildBandRows(ctx: PlanContext): ImportPreviewRow[] {
       previewRows.push(
         notImported(row.rowNumber, 'skipped', names, [
           previousMissing === 'skipped'
-            ? 'Die Band darüber wird nicht importiert'
-            : 'Kein Bandname in dieser oder der Zeile darüber – wird übersprungen'
+            ? `${capitalize(TERMS.band.der)} darüber wird nicht importiert`
+            : `Kein ${TERMS.band.compound}name in dieser oder der Zeile darüber – wird übersprungen`
         ])
       )
       continue
@@ -62,7 +63,7 @@ export function buildBandRows(ctx: PlanContext): ImportPreviewRow[] {
           notImported(row.rowNumber, 'skipped', names, [
             companyName
               ? `Firma „${companyName}“ nicht gefunden – bitte zuerst unter Firmen anlegen`
-              : 'Keine Firma angegeben – jede Band gehört zu einer Firma'
+              : `Keine Firma angegeben – ${TERMS.band.plural} gehören immer zu einer Firma`
           ])
         )
         previous = null

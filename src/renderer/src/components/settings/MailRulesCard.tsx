@@ -35,6 +35,7 @@ import {
 } from '@/components/mail/recordChoices'
 import { flattenFolders, folderLabel, isDrafts, isInbox } from '@/components/mail/format'
 import type { MailRuleDto } from '../../../../main/api/schemas/mailRule.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 /** The Select's value for "do not move"; Radix refuses an empty value */
 const NO_FOLDER = '__none__'
@@ -439,9 +440,10 @@ export function MailRulesCard() {
       <CardHeader>
         <CardTitle>E-Mail-Regeln</CardTitle>
         <CardDescription>
-          Neue E-Mails im Posteingang automatisch verschieben, markieren oder einer Person, Firma,
-          Band, einem Club oder Event zuordnen. Die Regeln eines Kontos laufen nach jedem Abruf in
-          ihrer Reihenfolge; verschoben wird nach der ersten passenden Regel mit Ordner.
+          Neue E-Mails im Posteingang automatisch verschieben, markieren oder einer Person, Firma,{' '}
+          {TERMS.band.einem}, {TERMS.club.einem} oder {TERMS.event.einem} zuordnen. Die Regeln eines
+          Kontos laufen nach jedem Abruf in ihrer Reihenfolge; verschoben wird nach der ersten
+          passenden Regel mit Ordner.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

@@ -9,6 +9,7 @@ import {
   type WizardFormData
 } from '@/components/event-wizard/wizardState'
 import { TERMS } from '../../../../main/api/terms'
+import { byEdition } from '../../../../main/edition/edition'
 
 /** Step 1: name, date, band and venue; warns when an agency booked the band that day */
 export function EventBasicsStep({
@@ -42,13 +43,16 @@ export function EventBasicsStep({
     <div className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="event-name">
-          Eventname <span className="text-destructive">*</span>
+          {TERMS.event.compound}name <span className="text-destructive">*</span>
         </Label>
         <Input
           id="event-name"
           value={form.name}
           onChange={(e) => set('name', e.target.value)}
-          placeholder="z. B. Sommertour 2027 – Hamburg"
+          placeholder={byEdition({
+            music: 'z. B. Sommertour 2027 – Hamburg',
+            general: 'z. B. Messestand Frühjahr 2027'
+          })}
           autoFocus
         />
       </div>

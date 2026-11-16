@@ -3,6 +3,7 @@ import { trpcReact } from '@/lib/trpc'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
+import { TERMS } from '../../../../main/api/terms'
 
 /**
  * "E-Mail" (Einstellungen › E-Mail): how the built-in mail client behaves. #136: the client is
@@ -28,8 +29,8 @@ export function MailClientSwitchCard() {
       <CardHeader>
         <CardTitle>E-Mail</CardTitle>
         <CardDescription>
-          Das Postfach in Bookingium: E-Mails lesen, durchsuchen, Personen, Events und Rechnungen
-          zuordnen und senden.
+          Das Postfach in Bookingium: E-Mails lesen, durchsuchen, Personen, {TERMS.event.plural} und
+          Rechnungen zuordnen und senden.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-2">

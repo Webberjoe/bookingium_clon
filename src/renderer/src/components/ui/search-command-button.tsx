@@ -84,7 +84,7 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     description: 'Rechnungen und Nummerierung öffnen',
     aliases: ['invoices', 'rechnung', 'billing']
   },
-  '/band': { description: 'Bandverzeichnis öffnen', aliases: ['artists'] },
+  '/band': { description: `${TERMS.band.compound}verzeichnis öffnen`, aliases: ['artists'] },
   '/persons': {
     description: 'Personen-Stammdaten öffnen',
     aliases: ['contacts', 'people', 'kontakte']
