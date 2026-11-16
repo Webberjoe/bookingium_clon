@@ -13,6 +13,7 @@ import {
 } from '../../../../main/api/schemas/document.schema'
 import { DocumentTable } from './DocumentTable'
 import { ALL, categoriesOf, eventsOf, rowsOf } from './bandDocuments'
+import { TERMS } from '../../../../main/api/terms'
 
 export function BandDocumentsView({ bandId }: { bandId: number }) {
   // The band's own documents are listed (and edited) by the DocumentsPanel above this view;
@@ -41,10 +42,10 @@ export function BandDocumentsView({ bandId }: { bandId: number }) {
   const total = fromEvents.length
 
   return (
-    <section aria-label="Dokumente aus Events" className="space-y-3">
+    <section aria-label={`Dokumente aus ${TERMS.event.pluralDative}`} className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h3 className="font-semibold">
-          Dokumente aus Events{' '}
+          Dokumente aus {TERMS.event.pluralDative}{' '}
           {total > 0 && (
             <span className="text-muted-foreground">
               ({filtered ? `${rows.length} von ${total}` : total})
@@ -68,11 +69,11 @@ export function BandDocumentsView({ bandId }: { bandId: number }) {
           </Select>
 
           <Select value={eventId} onValueChange={setEventId} disabled={events.length === 0}>
-            <SelectTrigger className="w-56" aria-label="Nach Event filtern">
+            <SelectTrigger className="w-56" aria-label={`Nach ${TERMS.event.singular} filtern`}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>Alle Events</SelectItem>
+              <SelectItem value={ALL}>Alle {TERMS.event.plural}</SelectItem>
               {events.map((event) => (
                 <SelectItem key={event.id} value={String(event.id)}>
                   {event.name}
@@ -85,10 +86,10 @@ export function BandDocumentsView({ bandId }: { bandId: number }) {
 
       <DocumentTable
         rows={rows}
-        label="Dokumentliste aus Events"
+        label={`Dokumentliste aus ${TERMS.event.pluralDative}`}
         empty={
           total === 0
-            ? 'Noch keine Dokumente in den Events der Band.'
+            ? `Noch keine Dokumente in den ${TERMS.event.pluralDative} ${TERMS.band.des}.`
             : 'Keine Dokumente für diese Auswahl.'
         }
         isLoading={isLoading}

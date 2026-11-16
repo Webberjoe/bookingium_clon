@@ -19,6 +19,7 @@ import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
+import { TERMS } from '../../../main/api/terms'
 
 export default function HotelPage() {
   const { sorting, setSorting, sortInput } = useListSorting('hotels', { id: 'name', desc: false })
@@ -99,7 +100,10 @@ export default function HotelPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-6">
-      <ListPageHeader title="Hotels" description="Unterkünfte für Tours und Events verwalten." />
+      <ListPageHeader
+        title={TERMS.hotel.plural}
+        description={`Unterkünfte für Tours und ${TERMS.event.plural} verwalten.`}
+      />
 
       <DataTable
         columns={columns}

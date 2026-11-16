@@ -26,6 +26,7 @@ import type {
   ContactListRecipientDto,
   ContactListSource
 } from '../../../main/api/schemas/contactList.schema'
+import { TERMS } from '../../../main/api/terms'
 
 export default function ContactListPage() {
   const [filters, setFilters] = useState<ContactListFilters>(EMPTY_FILTERS)
@@ -172,7 +173,7 @@ export default function ContactListPage() {
           <p className="text-sm text-muted-foreground">
             {memberList
               ? 'Feste Kontakte, z. B. aus einer importierten Liste. Es gilt jeweils die Haupt-E-Mail des Kontakts.'
-              : 'Empfänger für Rundmails aus Clubs, Festivals und Radio/Medien nach Region, Genre, Größe und Buchungen zusammenstellen.'}
+              : `Empfänger für Rundmails aus ${TERMS.club.plural}, ${TERMS.festival.plural} und Radio/Medien nach Region, Genre, Größe und Buchungen zusammenstellen.`}
           </p>
         </div>
         <SavedListControls

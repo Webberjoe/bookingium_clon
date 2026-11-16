@@ -24,6 +24,7 @@ import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
+import { TERMS } from '../../../main/api/terms'
 
 /** The Clubs list or the Festivals list: the same venue table, one kind each */
 export default function VenuePage({ kind }: { kind: VenueKind }) {
@@ -130,8 +131,8 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
         title={copy.plural}
         description={
           kind === 'festival'
-            ? 'Alle Festivals und ihre Kapazitäten verwalten.'
-            : 'Alle Clubs, Hallen und ihre Kapazitäten verwalten.'
+            ? `Alle ${TERMS.festival.plural} und ihre Kapazitäten verwalten.`
+            : `Alle ${TERMS.club.plural} und ihre Kapazitäten verwalten.`
         }
       />
 

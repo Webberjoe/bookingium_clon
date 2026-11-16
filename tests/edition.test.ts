@@ -45,9 +45,13 @@ describe('editions', () => {
       contactList: 'Verteiler',
       hotel: 'Hotel',
       bank: 'Bank',
-      contract: 'Vertrag'
+      contract: 'Vertrag',
+      bandMember: 'Mitglied'
     })
     expect(TERMS.club.Neuen).toBe('Neuen Club')
+    expect(TERMS.band.einenNeuen).toBe('eine neue Band')
+    expect(TERMS.event.diesem).toBe('diesem Event')
+    expect(TERMS.club.keinem).toBe('keinem Club')
     expect(EDITIONS.music.hiddenModules).toEqual([])
   })
 
@@ -56,6 +60,12 @@ describe('editions', () => {
     expect(TERMS.band.plural).toBe('Kunden')
     expect(TERMS.band.Neuer).toBe('Neuer Kunde')
     expect(TERMS.band.des).toBe('des Kunden')
+    // A weak noun: accusative and dative take the -n too
+    expect(TERMS.band.Neuen).toBe('Neuen Kunden')
+    expect(TERMS.band.dem).toBe('dem Kunden')
+    expect(TERMS.band.einenNeuen).toBe('einen neuen Kunden')
+    expect(TERMS.band.diesen).toBe('diesen Kunden')
+    expect(capitalize(TERMS.band.zum)).toBe('Zum Kunden')
     expect(TERMS.event.plural).toBe('Aufträge')
     expect(TERMS.event.pluralDative).toBe('Aufträgen')
     expect(capitalize(TERMS.event.der)).toBe('Der Auftrag')

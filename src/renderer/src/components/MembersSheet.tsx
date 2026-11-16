@@ -27,6 +27,8 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { confirmAction } from '@/lib/confirm'
+import { TERMS } from '../../../main/api/terms'
+import { currentEdition } from '../../../main/edition/edition'
 
 type MemberEntityType = 'band' | 'company' | 'venue'
 
@@ -45,8 +47,20 @@ type MemberRow = {
  * person page. Shown in MembersSheet and on detail pages.
  */
 /** What one person in the panel is called: a band has members, a company or venue contacts */
+/** The record the members belong to, for headings ("Band", "Club / Festival") */
+function memberEntityLabel(entityType: MemberEntityType): string {
+  if (entityType === 'band') return TERMS.band.singular
+  if (entityType === 'company') return TERMS.company.singular
+  return `${TERMS.club.singular} / ${TERMS.festival.singular}`
+}
+
 const MEMBER_NOUNS: Record<MemberEntityType, { one: string; many: string; edit: string }> = {
-  band: { one: 'Mitglied', many: 'Mitglieder', edit: 'Mitgliedschaft' },
+  band: {
+    one: TERMS.bandMember.singular,
+    many: TERMS.bandMember.plural,
+    // A contact person (general edition) has no membership
+    edit: currentEdition() === 'music' ? 'Mitgliedschaft' : TERMS.bandMember.singular
+  },
   company: { one: 'Ansprechpartner', many: 'Ansprechpartner', edit: 'Ansprechpartner' },
   venue: { one: 'Ansprechpartner', many: 'Ansprechpartner', edit: 'Ansprechpartner' }
 }
@@ -61,8 +75,7 @@ export function MembersPanel({
   // Queries only run while shown
   open?: boolean
 }) {
-  const entityLabel =
-    entityType === 'band' ? 'Band' : entityType === 'company' ? 'Firma' : 'Club / Festival'
+  const entityLabel = memberEntityLabel(entityType)
   const nouns = MEMBER_NOUNS[entityType]
   const utils = trpcReact.useUtils()
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -397,8 +410,7 @@ export function MembersSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
-  const entityLabel =
-    entityType === 'band' ? 'Band' : entityType === 'company' ? 'Firma' : 'Club / Festival'
+  const entityLabel = memberEntityLabel(entityType)
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

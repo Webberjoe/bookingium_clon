@@ -19,6 +19,7 @@ import { confirmAction } from '@/lib/confirm'
 import { TabHeader } from '@/components/detail/DetailParts'
 import { CARD_GRID } from '@/components/detail/tabStyles'
 import { countLabel } from '@/components/detail/tableSort'
+import { TERMS, capitalize } from '../../../../main/api/terms'
 
 type MembershipType = 'band' | 'company' | 'venue'
 
@@ -35,11 +36,11 @@ const LABELS: Record<
   { entity: string; one: string; many: string; add: string; empty: string }
 > = {
   band: {
-    entity: 'Band',
-    one: 'Band',
-    many: 'Bands',
-    add: 'Zur Band hinzufügen',
-    empty: 'Kein Mitglied einer Band.'
+    entity: TERMS.band.singular,
+    one: TERMS.band.singular,
+    many: TERMS.band.plural,
+    add: `${capitalize(TERMS.band.zum)} hinzufügen`,
+    empty: `Kein ${TERMS.bandMember.singular} ${TERMS.band.eines}.`
   },
   company: {
     entity: 'Firma',
@@ -49,11 +50,11 @@ const LABELS: Record<
     empty: 'Keiner Firma zugeordnet.'
   },
   venue: {
-    entity: 'Club / Festival',
-    one: 'Club oder Festival',
-    many: 'Clubs und Festivals',
-    add: 'Zu Club / Festival hinzufügen',
-    empty: 'Keinem Club und keinem Festival zugeordnet.'
+    entity: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+    one: `${TERMS.club.singular} oder ${TERMS.festival.singular}`,
+    many: `${TERMS.club.plural} und ${TERMS.festival.plural}`,
+    add: `Zu ${TERMS.club.singular} / ${TERMS.festival.singular} hinzufügen`,
+    empty: `${capitalize(TERMS.club.keinem)} und ${TERMS.festival.keinem} zugeordnet.`
   }
 }
 
@@ -153,12 +154,14 @@ export function PersonMembershipsPanel({
       toast.error('Speichern fehlgeschlagen', { description: error.message })
   })
 
-  const addBand = trpcReact.relation.addBandMember.useMutation(handlers('Zur Band hinzugefügt'))
+  const addBand = trpcReact.relation.addBandMember.useMutation(
+    handlers(`${capitalize(TERMS.band.zum)} hinzugefügt`)
+  )
   const addCompany = trpcReact.relation.addCompanyMember.useMutation(
     handlers('Zur Firma hinzugefügt')
   )
   const addVenue = trpcReact.relation.addVenueMember.useMutation(
-    handlers('Zu Club / Festival hinzugefügt')
+    handlers(`Zu ${TERMS.club.singular} / ${TERMS.festival.singular} hinzugefügt`)
   )
   const updateBand = trpcReact.relation.updateBandMember.useMutation(
     handlers('Zugehörigkeit aktualisiert')

@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { EventsTable, RowTable, type Column, type ListQuery } from '@/components/detail/DetailParts'
 import type { DealMemoListItemDto } from '../../../../main/api/schemas/deal_memo.schema'
 import { VENUE_KIND_LABELS, type VenueDto } from '../../../../main/api/schemas/venue.schema'
+import { TERMS } from '../../../../main/api/terms'
 
 /**
  * #172: tables of the records linked to a detail page's record, shared by the
@@ -37,12 +38,12 @@ export function RelatedBandsTable<T extends { id: number; name: string; genre: s
     <RowTable
       label={label}
       query={query}
-      loading="Bands werden geladen…"
+      loading={`${TERMS.band.plural} werden geladen…`}
       empty={empty}
-      itemLabel={{ singular: 'Band', plural: 'Bands' }}
+      itemLabel={{ singular: TERMS.band.singular, plural: TERMS.band.plural }}
       columns={[
         {
-          header: 'Band',
+          header: TERMS.band.singular,
           cell: (band) => band.name,
           className: 'font-medium',
           sortValue: (band) => band.name
@@ -66,9 +67,12 @@ export function RelatedVenuesTable({ label, query, empty, roles }: RelatedTableP
     <RowTable
       label={label}
       query={query}
-      loading="Clubs und Festivals werden geladen…"
+      loading={`${TERMS.club.plural} und ${TERMS.festival.plural} werden geladen…`}
       empty={empty}
-      itemLabel={{ singular: 'Club oder Festival', plural: 'Clubs und Festivals' }}
+      itemLabel={{
+        singular: `${TERMS.club.singular} oder ${TERMS.festival.singular}`,
+        plural: `${TERMS.club.plural} und ${TERMS.festival.plural}`
+      }}
       columns={[
         {
           header: 'Name',
@@ -113,7 +117,7 @@ export function RelatedEventsTable<T extends DealMemoListItemDto>({
       empty={empty}
       columns={[
         {
-          header: 'Band / Club / Festival',
+          header: `${TERMS.band.singular} / ${TERMS.club.singular} / ${TERMS.festival.singular}`,
           cell: (event) => (
             <>
               <div>{event.bandName}</div>

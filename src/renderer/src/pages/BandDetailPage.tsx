@@ -15,6 +15,7 @@ import { isBandTab } from '@/components/band/constants'
 import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
 import { Empty, EventsTable, InfoCard } from '@/components/detail/DetailParts'
 import type { BandDto } from '../../../main/api/schemas/band.schema'
+import { TERMS } from '../../../main/api/terms'
 
 /** Overview: who the band is, who bills and represents it */
 function OverviewTab({ band }: { band: BandDto }) {
@@ -41,7 +42,7 @@ function OverviewTab({ band }: { band: BandDto }) {
 
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <InfoCard label="Firma der Band">{companyLink(band.companyId, '–')}</InfoCard>
+      <InfoCard label={`Firma ${TERMS.band.des}`}>{companyLink(band.companyId, '–')}</InfoCard>
       <InfoCard label="Management (vertreten durch)">
         {companyLink(band.managementCompanyId, 'Standardfirma (keine eigene hinterlegt)')}
       </InfoCard>
@@ -77,10 +78,15 @@ function EventsTab({ bandId }: { bandId: number }) {
   const events = trpcReact.dealMemo.listByBand.useQuery(bandId)
   return (
     <EventsTable
-      label="Events der Band"
+      label={`${TERMS.event.plural} ${TERMS.band.des}`}
       query={events}
-      empty="Noch keine Events für diese Band."
-      columns={[{ header: 'Club / Festival', cell: (event) => event.venueName ?? '–' }]}
+      empty={`Noch keine ${TERMS.event.plural} für ${TERMS.band.diesen}.`}
+      columns={[
+        {
+          header: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+          cell: (event) => event.venueName ?? '–'
+        }
+      ]}
     />
   )
 }
@@ -90,9 +96,9 @@ function InvoicesTab({ bandId }: { bandId: number }) {
   const invoices = trpcReact.invoice.listByBand.useQuery(bandId)
   return (
     <RecordInvoicesTable
-      label="Rechnungen der Band"
+      label={`Rechnungen ${TERMS.band.des}`}
       query={invoices}
-      empty="Keine Rechnungen zu Events der Band oder an die Band."
+      empty={`Keine Rechnungen zu ${TERMS.event.pluralDative} ${TERMS.band.des} oder an ${TERMS.band.den}.`}
     />
   )
 }
@@ -114,7 +120,7 @@ export default function BandDetailPage() {
   const mutations = useRecordMutations({
     procedures: trpcReact.band,
     utils: utils.band,
-    noun: 'Band',
+    noun: TERMS.band.singular,
     label: (band: BandDto) => band.name,
     deleteInput: (band) => band.id,
     onSaved: sheet.close,
@@ -127,13 +133,17 @@ export default function BandDetailPage() {
     <RecordDetailPage
       id={id}
       query={band}
-      loading="Band wird geladen…"
-      notFound={{ text: 'Band nicht gefunden.', backLabel: 'Zurück zu den Bands', onBack: toList }}
+      loading={`${TERMS.band.singular} wird geladen…`}
+      notFound={{
+        text: `${TERMS.band.singular} nicht gefunden.`,
+        backLabel: `Zurück zu den ${TERMS.band.pluralDative}`,
+        onBack: toList
+      }}
     >
       {(band) => (
         <RecordDetail
           record={{ type: 'band', id: band.id, name: band.name }}
-          back={{ label: 'Alle Bands', onBack: toList }}
+          back={{ label: `Alle ${TERMS.band.plural}`, onBack: toList }}
           subtitle={band.genre}
           onEdit={() => sheet.openEdit(band)}
           onDelete={() => mutations.deleteNow(band)}
@@ -143,13 +153,13 @@ export default function BandDetailPage() {
             { id: 'overview', label: 'Übersicht', content: <OverviewTab band={band} /> },
             {
               id: 'members',
-              label: 'Mitglieder',
+              label: TERMS.bandMember.plural,
               count: counts.members,
               content: <MembersPanel entityType="band" entityId={band.id} />
             },
             {
               id: 'events',
-              label: 'Events',
+              label: TERMS.event.plural,
               count: counts.events,
               content: <EventsTab bandId={band.id} />
             },
@@ -168,7 +178,7 @@ export default function BandDetailPage() {
           ]}
           documents={{
             count: counts.documents,
-            title: 'Dokumente der Band',
+            title: `Dokumente ${TERMS.band.des}`,
             // The band's own documents above (editable), its events' documents below,
             // filtered by category and event
             extra: <BandDocumentsView bandId={band.id} />
@@ -178,8 +188,8 @@ export default function BandDetailPage() {
             isOpen={sheet.isOpen}
             onClose={sheet.close}
             mode="edit"
-            title="Band bearbeiten"
-            description="Bandinformationen aktualisieren."
+            title={`${TERMS.band.singular} bearbeiten`}
+            description="Angaben aktualisieren."
           >
             <BandForm
               mode="edit"

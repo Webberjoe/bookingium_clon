@@ -33,6 +33,7 @@ import {
   type DocumentSort,
   type DocumentSortKey
 } from './documentSort'
+import { TERMS } from '../../../../main/api/terms'
 
 /** Where a document came from: the record itself (null) or one of a band's gigs */
 export type DocumentSource = { id: number; name: string; date: string } | null
@@ -275,7 +276,7 @@ export function DocumentTable({
                     </Badge>
                   </Link>
                 ) : (
-                  <span className="text-xs text-muted-foreground">Band</span>
+                  <span className="text-xs text-muted-foreground">{TERMS.band.singular}</span>
                 )}
               </td>
               <td className="px-3 py-2 text-right whitespace-nowrap tabular-nums">

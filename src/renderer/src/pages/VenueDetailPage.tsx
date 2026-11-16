@@ -26,6 +26,7 @@ import {
 } from '@/components/venue/constants'
 import { AddressLines, Empty, EventsTable, Fields, InfoCard } from '@/components/detail/DetailParts'
 import { VENUE_KIND_LABELS, type VenueDto } from '../../../main/api/schemas/venue.schema'
+import { TERMS } from '../../../main/api/terms'
 
 /** Overview: kind, capacity, genres, address, contact, promoter company, notes */
 function OverviewTab({ venue }: { venue: VenueDto }) {
@@ -44,7 +45,7 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
           <p className="text-muted-foreground">
             {hasOverride(venue)
               ? 'Eigene Angabe; leere Felder vom Standard'
-              : `Standard für ${venue.kind === 'festival' ? 'Festivals' : 'Clubs'}`}
+              : `Standard für ${VENUE_KIND_TERMS[venue.kind].plural}`}
           </p>
         </InfoCard>
       )}
@@ -86,12 +87,13 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
 /** Events at this venue, newest first */
 function EventsTab({ venue }: { venue: VenueDto }) {
   const events = trpcReact.dealMemo.listByVenue.useQuery(venue.id)
+  const copy = VENUE_KIND_TERMS[venue.kind]
   return (
     <EventsTable
-      label={`Events ${venue.kind === 'festival' ? 'des Festivals' : 'des Clubs'}`}
+      label={`${TERMS.event.plural} ${copy.des}`}
       query={events}
-      empty={`Noch keine Events ${venue.kind === 'festival' ? 'auf diesem Festival' : 'in diesem Club'}.`}
-      columns={[{ header: 'Band', cell: (event) => event.bandName }]}
+      empty={`Noch keine ${TERMS.event.plural} für ${copy.diesen}.`}
+      columns={[{ header: TERMS.band.singular, cell: (event) => event.bandName }]}
     />
   )
 }
@@ -145,14 +147,14 @@ export default function VenueDetailPage() {
       query={query}
       loading="Wird geladen…"
       notFound={{
-        text: 'Club oder Festival nicht gefunden.',
-        backLabel: 'Zurück zu den Clubs',
+        text: `${TERMS.club.singular} oder ${TERMS.festival.singular} nicht gefunden.`,
+        backLabel: `Zurück zu den ${TERMS.club.pluralDative}`,
         onBack: () => navigate({ to: '/clubs' })
       }}
     >
       {(venue) => {
         const copy = VENUE_KIND_TERMS[venue.kind]
-        const ofVenue = venue.kind === 'festival' ? 'des Festivals' : 'des Clubs'
+        const ofVenue = copy.des
         return (
           <RecordDetail
             record={{ type: 'venue', id: venue.id, name: venue.name }}
@@ -177,7 +179,7 @@ export default function VenueDetailPage() {
               },
               {
                 id: 'events',
-                label: 'Events',
+                label: TERMS.event.plural,
                 count: counts.events,
                 content: <EventsTab venue={venue} />
               }

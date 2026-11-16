@@ -11,6 +11,7 @@ import type { AddressDto } from '../../../../main/api/schemas/address.schema'
 import { EmptyState, ErrorState, LoadingRow } from '@/components/load-states'
 import type { QueryError } from '@/lib/queryErrors'
 import { countLabel, nextSort, sortRows, type TableSort } from './tableSort'
+import { TERMS } from '../../../../main/api/terms'
 
 export function InfoCard({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -221,7 +222,7 @@ export function EventsTable<T extends DealMemoListItemDto>({
   query,
   empty,
   columns,
-  itemLabel = { singular: 'Event', plural: 'Events' }
+  itemLabel = { singular: TERMS.event.singular, plural: TERMS.event.plural }
 }: {
   label: string
   query: ListQuery<T>
@@ -234,7 +235,7 @@ export function EventsTable<T extends DealMemoListItemDto>({
     <RowTable
       label={label}
       query={query}
-      loading="Events werden geladen…"
+      loading={`${TERMS.event.plural} werden geladen…`}
       empty={empty}
       itemLabel={itemLabel}
       columns={[
@@ -245,7 +246,7 @@ export function EventsTable<T extends DealMemoListItemDto>({
           sortValue: (event) => event.date
         },
         {
-          header: 'Event',
+          header: TERMS.event.singular,
           cell: (event) => event.name,
           className: 'font-medium',
           sortValue: (event) => event.name

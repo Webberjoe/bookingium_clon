@@ -26,6 +26,7 @@ import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
+import { TERMS } from '../../../main/api/terms'
 
 export default function BandPage() {
   const { sorting, setSorting, sortInput } = useListSorting('bands', { id: 'name', desc: false })
@@ -60,7 +61,7 @@ export default function BandPage() {
   const mutations = useRecordMutations({
     procedures: trpcReact.band,
     utils: utils.band,
-    noun: 'Band',
+    noun: TERMS.band.singular,
     label: (band: BandDto) => band.name,
     deleteInput: (band) => band.id,
     onSaved: sheet.close
@@ -127,12 +128,15 @@ export default function BandPage() {
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-6">
-      <ListPageHeader title="Bands" description="Bands und Kontakte verwalten." />
+      <ListPageHeader
+        title={TERMS.band.plural}
+        description={`${TERMS.band.plural} und Kontakte verwalten.`}
+      />
 
       <DataTable
         columns={columns}
         data={listRows(bands.data)}
-        itemLabel={{ singular: 'Band', plural: 'Bands' }}
+        itemLabel={{ singular: TERMS.band.singular, plural: TERMS.band.plural }}
         hasMore={bands.hasNextPage ?? false}
         isLoadingMore={bands.isFetchingNextPage}
         onLoadMore={() => void bands.fetchNextPage()}
@@ -141,7 +145,7 @@ export default function BandPage() {
         filtered={Boolean(search)}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Bands filtern…"
+        searchPlaceholder={`${TERMS.band.plural} filtern…`}
         // A click opens the band page; the pencil keeps the quick-edit sheet
         onRowClick={(band) =>
           navigate({ to: '/band/$bandId', params: { bandId: String(band.id) } })
@@ -151,7 +155,7 @@ export default function BandPage() {
         onRetry={() => void bands.refetch()}
         total={listTotal(bands.data)}
         actionButton={
-          <ListToolbar createLabel="+ Neue Band" onCreate={sheet.openCreate}>
+          <ListToolbar createLabel={`+ ${TERMS.band.Neuer}`} onCreate={sheet.openCreate}>
             <ExportButton list="bands" sort={sortInput} search={search} />
             <ImportButton target="bands" />
           </ListToolbar>
@@ -174,11 +178,15 @@ export default function BandPage() {
         isOpen={sheet.isOpen}
         onClose={sheet.close}
         mode={sheet.mode}
-        title={sheet.mode === 'create' ? 'Neue Band anlegen' : 'Band bearbeiten'}
+        title={
+          sheet.mode === 'create'
+            ? `${TERMS.band.Neuen} anlegen`
+            : `${TERMS.band.singular} bearbeiten`
+        }
         description={
           sheet.mode === 'create'
-            ? 'Details ausfüllen, um eine neue Band anzulegen.'
-            : 'Änderungen am Bandprofil vornehmen.'
+            ? `Details ausfüllen, um ${TERMS.band.einenNeuen} anzulegen.`
+            : 'Änderungen am Eintrag vornehmen.'
         }
       >
         <BandForm

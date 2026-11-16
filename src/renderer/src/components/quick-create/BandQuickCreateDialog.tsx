@@ -7,6 +7,7 @@ import { EntityCombobox } from '@/components/ui/entity-combobox'
 import { GenreField } from '@/components/forms/GenreField'
 import { QuickCreateDialog } from '@/components/quick-create/QuickCreateDialog'
 import { CompanyQuickCreateDialog } from '@/components/quick-create/CompanyQuickCreateDialog'
+import { TERMS } from '../../../../main/api/terms'
 
 /** A band with name, genre and management company */
 export function BandQuickCreateDialog({
@@ -29,11 +30,14 @@ export function BandQuickCreateDialog({
 
   const createBand = trpcReact.band.create.useMutation({
     onSuccess: (band) => {
-      toast.success(`Band "${band.name}" erstellt`)
+      toast.success(`${TERMS.band.singular} „${band.name}“ angelegt`)
       onCreated(band.id, band.name)
       onClose()
     },
-    onError: (e) => toast.error('Band konnte nicht erstellt werden', { description: e.message })
+    onError: (e) =>
+      toast.error(`${TERMS.band.singular} konnte nicht angelegt werden`, {
+        description: e.message
+      })
   })
 
   const handleSubmit = () => {
@@ -50,7 +54,7 @@ export function BandQuickCreateDialog({
     <>
       <QuickCreateDialog
         isOpen={isOpen}
-        title="Neue Band anlegen"
+        title={`${TERMS.band.Neuen} anlegen`}
         submitLabel="Anlegen"
         submitDisabled={!name.trim() || companyId === null || createBand.isPending}
         onSubmit={handleSubmit}
