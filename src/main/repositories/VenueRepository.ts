@@ -11,7 +11,7 @@ import type {
   UpdateVenueInput,
   VenuePaginationInput
 } from '../api/schemas/venue.schema'
-import { TERMS } from '../api/terms'
+import { venueKinds } from '../api/terms'
 
 @injectable()
 export class VenueRepository {
@@ -232,8 +232,7 @@ export class VenueRepository {
   async update(input: UpdateVenueInput) {
     return await db.transaction((tx) => {
       const existing = tx.select().from(schema.venue).where(eq(schema.venue.id, input.id)).all()
-      if (existing.length === 0)
-        throw new Error(`${TERMS.club.singular} / ${TERMS.festival.singular} nicht gefunden`)
+      if (existing.length === 0) throw new Error(`${venueKinds('singular', ' / ')} nicht gefunden`)
 
       const existingVenue = existing[0]
       let addressId = input.addressId !== undefined ? input.addressId : existingVenue.address_id

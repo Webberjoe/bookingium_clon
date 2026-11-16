@@ -25,8 +25,8 @@ import { confirmAction, confirmDelete } from '@/lib/confirm'
 import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
-import { TERMS, capitalize } from '../../../main/api/terms'
-import { byEdition } from '../../../main/edition/edition'
+import { capitalize, TERMS, venueKinds } from '../../../main/api/terms'
+import { byEdition, isModuleShown } from '../../../main/edition/edition'
 
 // TODO: create an enum or something for this to avoid hard-coded status strings everywhere
 const STATUS_STYLES: Record<string, string> = {
@@ -148,7 +148,7 @@ export function EventPage() {
     },
     {
       accessorKey: 'venueName',
-      header: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+      header: `${venueKinds('singular', ' / ')}`,
       cell: (info) => (info.getValue() as string | null) ?? '-'
     },
     {
@@ -197,17 +197,19 @@ export function EventPage() {
         })}
       >
         {/* #103: shows other agencies booked - read-only, imported from their export */}
-        <Button variant="outline" onClick={() => setView(view === 'agency' ? 'list' : 'agency')}>
-          <Building2 className="h-4 w-4" />{' '}
-          {view === 'agency' ? 'Agenturbuchungen schließen' : 'Agenturbuchungen'}
-        </Button>
+        {isModuleShown('agency') && (
+          <Button variant="outline" onClick={() => setView(view === 'agency' ? 'list' : 'agency')}>
+            <Building2 className="h-4 w-4" />{' '}
+            {view === 'agency' ? 'Agenturbuchungen schließen' : 'Agenturbuchungen'}
+          </Button>
+        )}
         {/* D3: archived events are out of every working view, and findable here */}
         <Button variant="outline" onClick={() => setView(view === 'archive' ? 'list' : 'archive')}>
           <Archive className="h-4 w-4" /> {showArchive ? 'Archiv schließen' : 'Archiv'}
         </Button>
       </ListPageHeader>
 
-      {view === 'agency' ? (
+      {view === 'agency' && isModuleShown('agency') ? (
         <AgencyBookingsView />
       ) : showArchive ? (
         <section aria-label="Archiv" className="space-y-3">

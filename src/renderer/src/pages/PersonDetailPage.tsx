@@ -15,8 +15,8 @@ import { RecordDetail, RecordDetailPage } from '@/components/detail/RecordDetail
 import { RelatedBandsTable, RelatedEventsTable } from '@/components/detail/RelatedTables'
 import { AddressLines, Empty, Fields, InfoCard, RowTable } from '@/components/detail/DetailParts'
 import type { PersonDto } from '../../../main/api/schemas/person.schema'
-import { capitalize, responsibleRole, TERMS } from '../../../main/api/terms'
-import { byEdition } from '../../../main/edition/edition'
+import { capitalize, responsibleRole, TERMS, venueKinds } from '../../../main/api/terms'
+import { byEdition, isModuleShown } from '../../../main/edition/edition'
 
 function personName(person: { firstName: string; lastName: string }) {
   return `${person.firstName} ${person.lastName}`.trim()
@@ -183,19 +183,15 @@ function VenuesTab({ personId }: { personId: number }) {
   return (
     <div className="space-y-8">
       <section>
-        <SectionTitle>
-          {TERMS.club.plural} und {TERMS.festival.plural}
-        </SectionTitle>
+        <SectionTitle>{venueKinds('plural', ' und ')}</SectionTitle>
         <PersonMembershipsPanel personId={personId} type="venue" />
       </section>
       <section>
         <SectionTitle>
-          {TERMS.event.plural} in diesen {TERMS.club.pluralDative} und {TERMS.festival.pluralDative}
+          {TERMS.event.plural} in diesen {venueKinds('pluralDative', ' und ')}
         </SectionTitle>
         {venues.length === 0 ? (
-          <EmptyState>
-            {capitalize(TERMS.club.keinem)} und {TERMS.festival.keinem} zugeordnet.
-          </EmptyState>
+          <EmptyState>{capitalize(venueKinds('keinem', ' und '))} zugeordnet.</EmptyState>
         ) : (
           <div className="space-y-6">
             {venues.map((venue) => (
@@ -393,7 +389,7 @@ export default function PersonDetailPage() {
             },
             {
               id: 'venues',
-              label: `${TERMS.club.plural} / ${TERMS.festival.plural}`,
+              label: `${venueKinds('plural', ' / ')}`,
               count: counts.venues,
               content: <VenuesTab personId={person.id} />
             },
@@ -403,12 +399,16 @@ export default function PersonDetailPage() {
               count: counts.events,
               content: <EventsTab personId={person.id} />
             },
-            {
-              id: 'contracts',
-              label: 'Managementverträge',
-              count: counts.contracts,
-              content: <ContractsTab personId={person.id} />
-            },
+            ...(isModuleShown('management')
+              ? [
+                  {
+                    id: 'contracts',
+                    label: 'Managementverträge',
+                    count: counts.contracts,
+                    content: <ContractsTab personId={person.id} />
+                  }
+                ]
+              : []),
             {
               id: 'invoices',
               label: 'Rechnungen',

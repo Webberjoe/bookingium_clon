@@ -28,7 +28,7 @@ import {
 } from '@/components/map/radiusDisplay'
 import { SwappableEntityCard } from './SwappableEntityCard'
 import { ReadOnlyField } from './ReadOnlyField'
-import { capitalize, TERMS } from '../../../../main/api/terms'
+import { capitalize, TERMS, venueKinds } from '../../../../main/api/terms'
 import { isFieldShown } from '../../../../main/edition/edition'
 export interface OverviewTabProps {
   event: DealMemoDetailDto
@@ -194,7 +194,7 @@ export function OverviewTab({
         />
         <SwappableEntityCard
           icon={<MapPin className="h-3.5 w-3.5" />}
-          title={`${TERMS.club.singular} / ${TERMS.festival.singular}`}
+          title={`${venueKinds('singular', ' / ')}`}
           currentName={event.venueName}
           currentDetail={
             event.venue?.capacity ? `Kapazität: ${event.venue.capacity.toLocaleString()}` : null
@@ -206,7 +206,7 @@ export function OverviewTab({
           isSaving={updateMutation.isPending}
           nullable={true}
           href={event.venueId ? `/venues/${event.venueId}` : undefined}
-          empty={`${capitalize(TERMS.club.kein)} / ${TERMS.festival.singular} zugewiesen`}
+          empty={`${capitalize(venueKinds('kein', ' / ', 'singular'))} zugewiesen`}
         />
       </div>
 

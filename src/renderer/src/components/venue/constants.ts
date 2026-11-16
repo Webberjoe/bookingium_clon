@@ -1,5 +1,6 @@
 import type { VenueKind } from '../../../../main/api/schemas/venue.schema'
-import { TERMS, type Term } from '../../../../main/api/terms'
+import { Term, TERMS } from '../../../../main/api/terms'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 // Venue page tabs; the active one is kept in the URL (?tab=...)
 export const VENUE_TABS = ['overview', 'contacts', 'events', 'documents', 'mails'] as const
@@ -19,13 +20,18 @@ export const VENUE_KIND_TERMS: Record<VenueKind, Term> = {
   festival: TERMS.festival
 }
 
-/** The list a venue belongs to; its detail page lives below it */
+/**
+ * The list a venue belongs to; its detail page lives below it. An edition without a festivals
+ * list (Branchenprofil) keeps every venue in the one list.
+ */
 export function venueListPath(kind: VenueKind): '/clubs' | '/festivals' {
-  return kind === 'festival' ? '/festivals' : '/clubs'
+  return kind === 'festival' && isModuleShown('festivals') ? '/festivals' : '/clubs'
 }
 
 export function venueDetailPath(kind: VenueKind): '/clubs/$venueId' | '/festivals/$venueId' {
-  return kind === 'festival' ? '/festivals/$venueId' : '/clubs/$venueId'
+  return kind === 'festival' && isModuleShown('festivals')
+    ? '/festivals/$venueId'
+    : '/clubs/$venueId'
 }
 
 const VENUE_PATH = /^\/(clubs|festivals|venues)\/([^/]+)$/

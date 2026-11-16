@@ -15,6 +15,7 @@ import {
 import {
   capitalize,
   responsibleRole,
+  venueKinds,
   TERMS,
   TERMS_BY_EDITION,
   type TermKey
@@ -125,6 +126,21 @@ describe('editions', () => {
     setEdition('general')
     expect(responsibleRole().label).toBe('Hauptansprechpartner')
     expect(importFieldLabel('responsiblePerson', 'bands')).toBe('Hauptansprechpartner')
+  })
+
+  it('make clubs and festivals one list of places in the general edition', () => {
+    expect(venueKinds('singular', ' / ')).toBe('Club / Festival')
+    expect(venueKinds('keinem', ' und ')).toBe('keinem Club und keinem Festival')
+    expect(venueKinds('des', ', ', 'genitive')).toBe('des Clubs, Festivals')
+    setEdition('general')
+    expect(venueKinds('singular', ' / ')).toBe('Einsatzort')
+    expect(venueKinds('plural', ' und ')).toBe('Einsatzorte')
+    expect(EXPORT_LIST_LABELS.venues).toBe('Einsatzorte')
+    for (const module of ['festivals', 'contract', 'itinerary', 'agency', 'management'] as const) {
+      expect(isModuleShown(module)).toBe(false)
+      expect(isModuleShown(module, 'music')).toBe(true)
+    }
+    expect(isRouteInEdition(ROUTES.festivals.path)).toBe(false)
   })
 
   it('read an unknown value as the default edition', () => {

@@ -4,7 +4,7 @@ import {
   DOCUMENT_OWNER_TYPES,
   type DocumentOwnerType
 } from '../../../../main/api/schemas/document.schema'
-import { TERMS } from '../../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../../main/api/terms'
 
 /**
  * The records a mail's attachment can be saved to (F9) and a mail can be linked to by
@@ -17,7 +17,7 @@ export const RECORD_LABELS: Record<RecordType, string> = {
   event: TERMS.event.singular,
   band: TERMS.band.singular,
   company: 'Firma',
-  venue: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+  venue: `${venueKinds('singular', ' / ')}`,
   person: 'Person'
 }
 

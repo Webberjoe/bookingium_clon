@@ -8,7 +8,7 @@
 // Pure module: main imports it directly, the renderer by relative path like
 // the schemas.
 
-import { currentEdition, type EditionId } from '../edition/edition'
+import { currentEdition, isModuleShown, type EditionId } from '../edition/edition'
 
 export type Gender = 'm' | 'f' | 'n'
 
@@ -312,4 +312,20 @@ export function responsibleRole(): { label: string; short: string } {
   return currentEdition() === 'music'
     ? { label: 'Technischer Leiter', short: 'TL' }
     : { label: 'Hauptansprechpartner', short: 'Hauptansprechpartner' }
+}
+
+type ArticleForm = Exclude<keyof Term, 'gender'>
+
+/**
+ * Any venue, either kind: both nouns joined while the edition lists festivals on their own
+ * ("Club / Festival", "Clubs und Festivals", "keinem Club und keinem Festival"), the club noun
+ * alone where clubs and festivals are one list ("Einsatzort", "Einsatzorte").
+ */
+export function venueKinds(
+  clubForm: ArticleForm,
+  joiner: string,
+  festivalForm: ArticleForm = clubForm
+): string {
+  const club = TERMS.club[clubForm]
+  return isModuleShown('festivals') ? `${club}${joiner}${TERMS.festival[festivalForm]}` : club
 }

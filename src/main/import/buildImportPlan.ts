@@ -4,7 +4,7 @@ import { createContext } from './plan/context'
 import type { ExistingRecords, ImportPlan } from './plan/drafts'
 import { buildOrganisationRows } from './plan/organisationRows'
 import { buildPersonRows } from './plan/personRows'
-import { TERMS } from '../api/terms'
+import { TERMS, venueKinds } from '../api/terms'
 
 // ========================================
 // Rows → records to create or complete
@@ -22,7 +22,7 @@ function missingColumns(request: ImportRequest): string[] {
       return has('venueName') || has('companyName')
         ? []
         : [
-            `Ordnen Sie eine Spalte „${TERMS.club.singular} / ${TERMS.festival.singular}“ oder „Veranstalter (Firma)“ zu.`
+            `Ordnen Sie eine Spalte „${venueKinds('singular', ' / ')}“ oder „Veranstalter (Firma)“ zu.`
           ]
     case 'companies':
       return has('companyName') ? [] : ['Ordnen Sie die Spalte „Firma“ zu.']

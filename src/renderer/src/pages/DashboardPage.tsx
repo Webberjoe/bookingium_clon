@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils'
 import { formatMoney, invoiceNumberLabel } from '@/lib/invoiceLabels'
 import { FollowUpsCard } from '@/components/follow-ups/FollowUpsCard'
 import { OverdueInvoicesCard } from '@/components/invoice/OverdueInvoicesCard'
-import { TERMS } from '../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../main/api/terms'
 
 const STATUS_STYLES: Record<string, string> = {
   confirmed: 'bg-green-100 text-green-800 border-green-200',
@@ -195,9 +195,7 @@ export default function DashboardPage() {
                   <span className="font-semibold">{stats?.directory.bands ?? 0}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {TERMS.club.plural} / {TERMS.festival.plural}
-                  </span>
+                  <span className="text-muted-foreground">{venueKinds('plural', ' / ')}</span>
                   <span className="font-semibold">{stats?.directory.venues ?? 0}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">

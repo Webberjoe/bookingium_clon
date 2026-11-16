@@ -14,7 +14,20 @@ export const EditionId = z.enum(['music', 'general'])
 export type EditionId = z.infer<typeof EditionId>
 
 /** Pages an edition can leave out of the menu, the search and the Alt+number shortcuts */
-export const EditionModule = z.enum(['hotels', 'map'])
+export const EditionModule = z.enum([
+  'hotels',
+  'map',
+  // Festivals as a list of their own; without, clubs and festivals are one list (Einsatzorte)
+  'festivals',
+  // The concert contract (Auftrittsvertrag): print, mail, settings
+  'contract',
+  // Tagesablauf of an event
+  'itinerary',
+  // Agenturbuchungen: shows other agencies booked
+  'agency',
+  // Management contracts and shares of a band
+  'management'
+])
 export type EditionModule = z.infer<typeof EditionModule>
 
 /**
@@ -56,7 +69,7 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
     id: 'general',
     label: 'Allgemein',
     description: 'Aufträge für Kunden, z. B. Agentur, Veranstaltungstechnik, Handwerk, Beratung.',
-    hiddenModules: ['hotels', 'map'],
+    hiddenModules: ['hotels', 'map', 'festivals', 'contract', 'itinerary', 'agency', 'management'],
     hiddenFields: ['loPro', 'ticketPrices', 'posters', 'representation', 'contractNotes']
   }
 }

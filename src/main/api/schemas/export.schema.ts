@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { liveLabels, TERMS } from '../terms'
+import { liveLabels, TERMS, venueKinds } from '../terms'
 import { VenueKind } from './venue.schema'
 import { SortDirection } from './base.schema'
 
@@ -24,7 +24,7 @@ export const EXPORT_LIST_LABELS = liveLabels<ExportList>(() => ({
   bands: TERMS.band.plural,
   persons: TERMS.person.plural,
   companies: TERMS.company.plural,
-  venues: `${TERMS.club.plural} und ${TERMS.festival.plural}`,
+  venues: `${venueKinds('plural', ' und ')}`,
   hotels: TERMS.hotel.plural,
   events: TERMS.event.plural,
   invoices: TERMS.invoice.plural,

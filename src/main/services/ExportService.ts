@@ -1,8 +1,8 @@
 import { injectable, inject } from 'tsyringe'
-import { responsibleRole, TERMS } from '../api/terms'
+import { responsibleRole, TERMS, venueKinds } from '../api/terms'
 
 // A function: the nouns follow the edition
-const venueHeader = (): string => `${TERMS.club.singular} / ${TERMS.festival.singular}`
+const venueHeader = (): string => `${venueKinds('singular', ' / ')}`
 import { BandService } from './BandService'
 import { BankService } from './BankService'
 import { CompanyService } from './CompanyService'

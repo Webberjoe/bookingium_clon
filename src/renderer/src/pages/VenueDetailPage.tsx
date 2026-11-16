@@ -26,7 +26,7 @@ import {
 } from '@/components/venue/constants'
 import { AddressLines, Empty, EventsTable, Fields, InfoCard } from '@/components/detail/DetailParts'
 import { VENUE_KIND_LABELS, type VenueDto } from '../../../main/api/schemas/venue.schema'
-import { TERMS } from '../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../main/api/terms'
 
 /** Overview: kind, capacity, genres, address, contact, promoter company, notes */
 function OverviewTab({ venue }: { venue: VenueDto }) {
@@ -147,7 +147,7 @@ export default function VenueDetailPage() {
       query={query}
       loading="Wird geladen…"
       notFound={{
-        text: `${TERMS.club.singular} oder ${TERMS.festival.singular} nicht gefunden.`,
+        text: `${venueKinds('singular', ' oder ')} nicht gefunden.`,
         backLabel: `Zurück zu den ${TERMS.club.pluralDative}`,
         onBack: () => navigate({ to: '/clubs' })
       }}

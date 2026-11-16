@@ -26,6 +26,7 @@ import {
   type UpdateVenueInput,
   type VenueDto
 } from '../../../../main/api/schemas/venue.schema'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 const KIND_OPTIONS = VenueKind.options.map((kind) => ({
   value: kind,
@@ -101,9 +102,12 @@ export function VenueForm({
           {(field) => <field.TextField label="Name" required placeholder="Namen eingeben" />}
         </form.AppField>
 
-        <form.AppField name="kind">
-          {(field) => <field.SelectField label="Art" options={KIND_OPTIONS} />}
-        </form.AppField>
+        {/* One list for both kinds where the edition has no festivals list: no choice */}
+        {isModuleShown('festivals') && (
+          <form.AppField name="kind">
+            {(field) => <field.SelectField label="Art" options={KIND_OPTIONS} />}
+          </form.AppField>
+        )}
 
         <form.AppField
           name="capacity"

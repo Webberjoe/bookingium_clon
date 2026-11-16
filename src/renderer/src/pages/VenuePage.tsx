@@ -25,6 +25,7 @@ import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { TERMS } from '../../../main/api/terms'
+import { isModuleShown } from '../../../main/edition/edition'
 
 /** The Clubs list or the Festivals list: the same venue table, one kind each */
 export default function VenuePage({ kind }: { kind: VenueKind }) {
@@ -52,7 +53,8 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
     {
       pageSize: LIST_CHUNK_SIZE,
       search: search || undefined,
-      kind,
+      // One list for both kinds where the edition has no festivals list
+      kind: isModuleShown('festivals') ? kind : undefined,
       ...sortInput
     },
     infiniteListOptions
@@ -151,7 +153,7 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
         searchPlaceholder={`${copy.plural} filtern…`}
         // A click opens the venue page; the pencil keeps the quick-edit sheet
         onRowClick={(venue) =>
-          navigate({ to: venueDetailPath(kind), params: { venueId: String(venue.id) } })
+          navigate({ to: venueDetailPath(venue.kind), params: { venueId: String(venue.id) } })
         }
         isLoading={venues.isLoading}
         error={venues.error}
@@ -159,7 +161,12 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
         total={listTotal(venues.data)}
         actionButton={
           <ListToolbar createLabel={`+ ${copy.Neuer}`} onCreate={formSheet.openCreate}>
-            <ExportButton list="venues" sort={sortInput} search={search} kind={kind} />
+            <ExportButton
+              list="venues"
+              sort={sortInput}
+              search={search}
+              kind={isModuleShown('festivals') ? kind : undefined}
+            />
             <ImportButton target="venues" kind={kind} />
           </ListToolbar>
         }

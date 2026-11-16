@@ -27,7 +27,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { confirmAction } from '@/lib/confirm'
-import { TERMS } from '../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../main/api/terms'
 import { currentEdition } from '../../../main/edition/edition'
 
 type MemberEntityType = 'band' | 'company' | 'venue'
@@ -51,7 +51,7 @@ type MemberRow = {
 function memberEntityLabel(entityType: MemberEntityType): string {
   if (entityType === 'band') return TERMS.band.singular
   if (entityType === 'company') return TERMS.company.singular
-  return `${TERMS.club.singular} / ${TERMS.festival.singular}`
+  return `${venueKinds('singular', ' / ')}`
 }
 
 const MEMBER_NOUNS: Record<MemberEntityType, { one: string; many: string; edit: string }> = {

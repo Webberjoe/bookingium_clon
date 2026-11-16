@@ -26,6 +26,13 @@ test('the edition changes nouns and menu, and back', async () => {
   await expect(menu.getByRole('link', { name: 'Hotels' })).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/edition-music-dashboard.png` }).catch(console.error)
 
+  // A festival, to find it again among the places of the general edition
+  await menu.getByRole('link', { name: 'Festivals' }).click()
+  await page.getByRole('button', { name: '+ Neues Festival' }).click()
+  await page.getByLabel('Name').fill('Edition Testfestival')
+  await page.getByRole('button', { name: 'Anlegen', exact: true }).click()
+  await expect(page.getByRole('cell', { name: 'Edition Testfestival' })).toBeVisible()
+
   await page.getByRole('link', { name: 'Einstellungen' }).first().click()
   await expect(page.getByText('Branche', { exact: true })).toBeVisible()
   await expect(page.getByRole('radio', { name: 'Musik' })).toBeChecked()
@@ -39,6 +46,7 @@ test('the edition changes nouns and menu, and back', async () => {
   await expect(menu.getByRole('link', { name: 'Einsatzorte' })).toBeVisible()
   await expect(menu.getByRole('link', { name: 'Hotels' })).toHaveCount(0)
   await expect(menu.getByRole('link', { name: 'Bands' })).toHaveCount(0)
+  await expect(menu.getByRole('link', { name: 'Festivals' })).toHaveCount(0)
   await expect(page.getByRole('radio', { name: 'Allgemein' })).toBeChecked()
   // No map switch in an edition without the map
   await expect(page.getByText('Karte (experimentell)')).toHaveCount(0)
@@ -50,17 +58,28 @@ test('the edition changes nouns and menu, and back', async () => {
   await expect(page.getByPlaceholder('Kunden filtern…')).toBeVisible()
   await page.screenshot({ path: `${SHOTS}/edition-general-customers.png` }).catch(console.error)
 
+  // Clubs and festivals are one list of places
+  await menu.getByRole('link', { name: 'Einsatzorte' }).click()
+  await expect(page.getByRole('heading', { name: 'Einsatzorte', level: 1 })).toBeVisible()
+  await expect(page.getByRole('cell', { name: 'Edition Testfestival' })).toBeVisible()
+  await expect(page.getByText('3 Einsatzorte')).toBeVisible()
+  await page.screenshot({ path: `${SHOTS}/edition-general-places.png` }).catch(console.error)
+  await menu.getByRole('link', { name: 'Kunden' }).click()
+
   // A customer's page: tabs and tables in the edition's nouns
   await page.getByRole('row').nth(1).click()
   await expect(page.getByRole('tab', { name: /Aufträge/ })).toBeVisible()
   await expect(page.getByRole('tab', { name: /Ansprechpartner/ })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Alle Kunden' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /Managementverträge/ })).toHaveCount(0)
+  await expect(page.getByText('Management (vertreten durch)')).toHaveCount(0)
   await page.screenshot({ path: `${SHOTS}/edition-general-customer.png` }).catch(console.error)
 
   await menu.getByRole('link', { name: 'Aufträge' }).click()
   await expect(page.getByRole('heading', { name: 'Aufträge', level: 1 })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: /Kunde/ })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: /Einsatzort/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Agenturbuchungen' })).toHaveCount(0)
   await page.screenshot({ path: `${SHOTS}/edition-general-orders.png` }).catch(console.error)
 
   // The wizard for a new order
@@ -83,6 +102,8 @@ test('the edition changes nouns and menu, and back', async () => {
   await page.getByRole('row').nth(1).click()
   await expect(page.getByRole('tab', { name: 'Übersicht' })).toBeVisible()
   await expect(page.getByText('Lokale Veranstalter (Local Promoter)')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Vertrag', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('tab', { name: 'Tagesablauf' })).toHaveCount(0)
   await page.getByRole('tab', { name: /Finanzen/ }).click()
   await expect(page.getByText('Honorar (netto)')).toBeVisible()
   await expect(page.getByText('Ticketpreise')).toHaveCount(0)

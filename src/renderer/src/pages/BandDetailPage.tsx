@@ -15,7 +15,8 @@ import { isBandTab } from '@/components/band/constants'
 import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
 import { Empty, EventsTable, InfoCard } from '@/components/detail/DetailParts'
 import type { BandDto } from '../../../main/api/schemas/band.schema'
-import { responsibleRole, TERMS } from '../../../main/api/terms'
+import { responsibleRole, TERMS, venueKinds } from '../../../main/api/terms'
+import { isModuleShown } from '../../../main/edition/edition'
 
 /** Overview: who the band is, who bills and represents it */
 function OverviewTab({ band }: { band: BandDto }) {
@@ -43,9 +44,11 @@ function OverviewTab({ band }: { band: BandDto }) {
   return (
     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
       <InfoCard label={`Firma ${TERMS.band.des}`}>{companyLink(band.companyId, '–')}</InfoCard>
-      <InfoCard label="Management (vertreten durch)">
-        {companyLink(band.managementCompanyId, 'Standardfirma (keine eigene hinterlegt)')}
-      </InfoCard>
+      {isModuleShown('management') && (
+        <InfoCard label="Management (vertreten durch)">
+          {companyLink(band.managementCompanyId, 'Standardfirma (keine eigene hinterlegt)')}
+        </InfoCard>
+      )}
       <InfoCard label={responsibleRole().label}>
         {responsible ? (
           <Link
@@ -83,7 +86,7 @@ function EventsTab({ bandId }: { bandId: number }) {
       empty={`Noch keine ${TERMS.event.plural} für ${TERMS.band.diesen}.`}
       columns={[
         {
-          header: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+          header: `${venueKinds('singular', ' / ')}`,
           cell: (event) => event.venueName ?? '–'
         }
       ]}
@@ -163,12 +166,16 @@ export default function BandDetailPage() {
               count: counts.events,
               content: <EventsTab bandId={band.id} />
             },
-            {
-              id: 'contracts',
-              label: 'Managementverträge',
-              count: counts.contracts,
-              content: <ManagementContractPanel bandId={band.id} />
-            },
+            ...(isModuleShown('management')
+              ? [
+                  {
+                    id: 'contracts',
+                    label: 'Managementverträge',
+                    count: counts.contracts,
+                    content: <ManagementContractPanel bandId={band.id} />
+                  }
+                ]
+              : []),
             {
               id: 'invoices',
               label: 'Rechnungen',

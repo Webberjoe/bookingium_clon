@@ -29,7 +29,7 @@ import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
 import { TERMS } from '../../../main/api/terms'
-import { byEdition } from '../../../main/edition/edition'
+import { byEdition, isModuleShown } from '../../../main/edition/edition'
 
 const STATUS_STYLES: Record<string, string> = {
   confirmed: 'bg-green-100 text-green-800 border-green-200',
@@ -161,7 +161,8 @@ export default function CalendarPage() {
 
   // #103: shows other agencies booked, on the same days - read-only, cancelled ones struck through
   const agencyBookings = trpcReact.externalBooking.listBetween.useQuery(appointmentRange, {
-    keepPreviousData: true
+    keepPreviousData: true,
+    enabled: isModuleShown('agency')
   })
   const agencyData = agencyBookings.data
   const agencyOnDay = useMemo(() => {
@@ -368,8 +369,8 @@ export default function CalendarPage() {
               <p className="text-sm text-muted-foreground">{TERMS.event.plural} werden geladen…</p>
             ) : groupedAgenda.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Keine {TERMS.event.plural}, Agenturbuchungen, Termine oder Wiedervorlagen für diese
-                Auswahl.
+                Keine {TERMS.event.plural},{isModuleShown('agency') && ' Agenturbuchungen,'} Termine
+                oder Wiedervorlagen für diese Auswahl.
               </p>
             ) : (
               <div className="space-y-5">

@@ -2,7 +2,7 @@
 // the search palette. Detail pages add themselves when they show a record and drop
 // themselves when the record is gone. Kept in localStorage, so they survive a restart.
 
-import { TERMS } from '../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../main/api/terms'
 
 export type RecentRecordKind = 'event' | 'band' | 'company' | 'person' | 'venue' | 'invoice'
 
@@ -18,7 +18,7 @@ export const RECENT_RECORD_KIND_LABELS: Record<RecentRecordKind, string> = {
   band: TERMS.band.singular,
   company: 'Firma',
   person: 'Person',
-  venue: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+  venue: `${venueKinds('singular', ' / ')}`,
   invoice: 'Rechnung'
 }
 

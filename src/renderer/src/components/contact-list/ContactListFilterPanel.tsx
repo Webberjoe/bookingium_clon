@@ -22,7 +22,7 @@ import {
   type ContactListFilterOptionsDto,
   type ContactListFilters
 } from '../../../../main/api/schemas/contactList.schema'
-import { TERMS } from '../../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../../main/api/terms'
 
 /** The filters of a filter-based mailing list, beside the table */
 export function ContactListFilterPanel({
@@ -82,8 +82,8 @@ export function ContactListFilterPanel({
           ))}
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">
-          Keine Auswahl: alle. Hauptadresse ist die E-Mail {TERMS.club.des},{' '}
-          {TERMS.festival.genitive} oder Senders; LoPros sind die der {TERMS.event.plural} dort.
+          Keine Auswahl: alle. Hauptadresse ist die E-Mail {venueKinds('des', ', ', 'genitive')}{' '}
+          oder Senders; LoPros sind die der {TERMS.event.plural} dort.
         </p>
       </div>
 
@@ -145,9 +145,7 @@ export function ContactListFilterPanel({
             onChange={(event) => onChange({ capacityMax: parseCapacity(event.target.value) })}
           />
         </div>
-        <p className="text-xs text-muted-foreground">
-          Nur {TERMS.club.plural} und {TERMS.festival.plural}.
-        </p>
+        <p className="text-xs text-muted-foreground">Nur {venueKinds('plural', ' und ')}.</p>
       </div>
 
       <div className="space-y-2">
@@ -161,11 +159,11 @@ export function ContactListFilterPanel({
             label: genre
           }))}
           placeholder="Alle Genres"
-          emptyText={`Keine Genres. Bei ${TERMS.club.pluralDative}, ${TERMS.festival.pluralDative}, Radio/Medien und ${TERMS.band.pluralDative} eintragen.`}
+          emptyText={`Keine Genres. Bei ${venueKinds('pluralDative', ', ')}, Radio/Medien und ${TERMS.band.pluralDative} eintragen.`}
         />
         <p className="text-xs text-muted-foreground">
-          Genres {TERMS.club.des}, {TERMS.festival.genitive} oder Senders und der{' '}
-          {TERMS.band.plural}, die dort gespielt haben.
+          Genres {venueKinds('des', ', ', 'genitive')} oder Senders und der {TERMS.band.plural}, die
+          dort gespielt haben.
         </p>
       </div>
 
@@ -198,9 +196,7 @@ export function ContactListFilterPanel({
           />
         )}
         {filters.booked !== 'all' && (
-          <p className="text-xs text-muted-foreground">
-            Nur {TERMS.club.plural} und {TERMS.festival.plural}.
-          </p>
+          <p className="text-xs text-muted-foreground">Nur {venueKinds('plural', ' und ')}.</p>
         )}
       </div>
 

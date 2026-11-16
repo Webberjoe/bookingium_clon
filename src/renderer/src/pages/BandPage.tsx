@@ -27,6 +27,7 @@ import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { TERMS } from '../../../main/api/terms'
+import { isModuleShown } from '../../../main/edition/edition'
 
 export default function BandPage() {
   const { sorting, setSorting, sortInput } = useListSorting('bands', { id: 'name', desc: false })
@@ -104,11 +105,13 @@ export default function BandPage() {
               label="Mitglieder"
               onClick={() => setMembersEntity({ type: 'band', id: band.id, name: band.name })}
             />
-            <RowActionButton
-              icon={FileSignature}
-              label="Managementvertrag"
-              onClick={() => setContractBand({ id: band.id, name: band.name })}
-            />
+            {isModuleShown('management') && (
+              <RowActionButton
+                icon={FileSignature}
+                label="Managementvertrag"
+                onClick={() => setContractBand({ id: band.id, name: band.name })}
+              />
+            )}
             <RowActionButton
               icon={Pencil}
               label="Bearbeiten"

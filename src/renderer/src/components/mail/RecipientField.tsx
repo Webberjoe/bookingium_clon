@@ -4,7 +4,7 @@ import { trpcReact } from '@/lib/trpc'
 import { cn } from '@/lib/utils'
 import { type Address, addressProblem, isValidEmail, parseAddress } from './composeDraft'
 import { recipientKeyAction } from './composeSend'
-import { TERMS } from '../../../../main/api/terms'
+import { venueKinds } from '../../../../main/api/terms'
 
 function useDebounced<T>(value: T, ms: number): T {
   const [debounced, setDebounced] = useState(value)
@@ -19,7 +19,7 @@ function useDebounced<T>(value: T, ms: number): T {
 const SOURCE_LABELS: Record<'person' | 'company' | 'venue' | 'mail', string> = {
   person: 'Kontakt',
   company: 'Firma',
-  venue: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
+  venue: `${venueKinds('singular', ' / ')}`,
   mail: 'Aus E-Mails'
 }
 

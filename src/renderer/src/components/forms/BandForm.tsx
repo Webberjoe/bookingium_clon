@@ -13,7 +13,7 @@ import type {
 } from '../../../../main/api/schemas/band.schema'
 import type { FormMode } from '@/hooks/useFormSheet'
 import { responsibleRole, TERMS } from '../../../../main/api/terms'
-import { byEdition } from '../../../../main/edition/edition'
+import { byEdition, isModuleShown } from '../../../../main/edition/edition'
 
 interface BandFormProps {
   mode: FormMode
@@ -162,27 +162,29 @@ export function BandForm({
         </form.AppField>
 
         {/* Management company: "vertreten durch" in contracts */}
-        <form.AppField name="managementCompanyId">
-          {(field) => (
-            <field.FieldRow
-              label="Management (vertreten durch)"
-              hint="Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben."
-            >
-              <SearchableSelect
-                id={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                options={companyOptions}
-                noneLabel={`Standard (${defaultCompany.data?.name ?? 'keine Standard-Firma'})`}
-                searchPlaceholder="Firma suchen…"
-                emptyText="Keine Firma gefunden."
-                onCreateNew={(name) => setNewCompany({ field: 'managementCompanyId', name })}
-                createNewLabel="Neue Firma anlegen"
-                disabled={isSubmitting || companies.isLoading}
-              />
-            </field.FieldRow>
-          )}
-        </form.AppField>
+        {isModuleShown('management') && (
+          <form.AppField name="managementCompanyId">
+            {(field) => (
+              <field.FieldRow
+                label="Management (vertreten durch)"
+                hint="Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben."
+              >
+                <SearchableSelect
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  options={companyOptions}
+                  noneLabel={`Standard (${defaultCompany.data?.name ?? 'keine Standard-Firma'})`}
+                  searchPlaceholder="Firma suchen…"
+                  emptyText="Keine Firma gefunden."
+                  onCreateNew={(name) => setNewCompany({ field: 'managementCompanyId', name })}
+                  createNewLabel="Neue Firma anlegen"
+                  disabled={isSubmitting || companies.isLoading}
+                />
+              </field.FieldRow>
+            )}
+          </form.AppField>
+        )}
 
         <form.AppField name="genre">
           {(field) => (

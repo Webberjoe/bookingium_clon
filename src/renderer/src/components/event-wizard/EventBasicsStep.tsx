@@ -8,8 +8,8 @@ import {
   type SetWizardField,
   type WizardFormData
 } from '@/components/event-wizard/wizardState'
-import { TERMS } from '../../../../main/api/terms'
-import { byEdition } from '../../../../main/edition/edition'
+import { TERMS, venueKinds } from '../../../../main/api/terms'
+import { byEdition, isModuleShown } from '../../../../main/edition/edition'
 
 /** Step 1: name, date, band and venue; warns when an agency booked the band that day */
 export function EventBasicsStep({
@@ -35,9 +35,10 @@ export function EventBasicsStep({
   // mounted while the wizard is open.
   const agencyClash = trpcReact.externalBooking.listForBand.useQuery(
     { bandId: form.bandId ?? 0, from: form.date, to: form.date },
-    { enabled: form.bandId !== null && isIsoDate(form.date) }
+    { enabled: isModuleShown('agency') && form.bandId !== null && isIsoDate(form.date) }
   )
-  const agencyClashes = form.bandId !== null ? (agencyClash.data ?? []) : []
+  const agencyClashes =
+    isModuleShown('agency') && form.bandId !== null ? (agencyClash.data ?? []) : []
 
   return (
     <div className="space-y-4">
@@ -99,18 +100,18 @@ export function EventBasicsStep({
 
       <div className="space-y-2">
         <Label>
-          {TERMS.club.singular} / {TERMS.festival.singular}{' '}
+          {venueKinds('singular', ' / ')}{' '}
           <span className="text-muted-foreground text-xs">(optional)</span>
         </Label>
         <EntityCombobox
           items={venueItems}
           value={form.venueId}
           onChange={(id) => set('venueId', id)}
-          placeholder={`${TERMS.club.singular} / ${TERMS.festival.singular} auswählen…`}
-          searchPlaceholder={`${TERMS.club.plural} und ${TERMS.festival.plural} suchen…`}
+          placeholder={`${venueKinds('singular', ' / ')} auswählen…`}
+          searchPlaceholder={`${venueKinds('plural', ' und ')} suchen…`}
           isLoading={venuesLoading}
           onCreateNew={onCreateVenue}
-          createNewLabel={`${TERMS.club.Neuen} / ${TERMS.festival.singular} anlegen`}
+          createNewLabel={`${venueKinds('Neuen', ' / ', 'singular')} anlegen`}
         />
       </div>
     </div>

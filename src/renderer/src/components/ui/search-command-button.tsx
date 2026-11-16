@@ -36,7 +36,7 @@ import { useRecentRecords } from '@/hooks/useRecentRecords'
 import { RECENT_RECORD_KIND_LABELS, type RecentRecordKind } from '@/lib/recentRecords'
 import { SETTINGS_TAB_LABELS, type SettingsTab } from '@/components/settings/constants'
 import type { ListSearch } from '@/hooks/useListSearchActions'
-import { TERMS } from '../../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../../main/api/terms'
 import { byEdition } from '../../../../main/edition/edition'
 
 type StaticRoute = (typeof ROUTES)[keyof typeof ROUTES]['path']
@@ -547,7 +547,7 @@ const SearchButton = () => {
               </CommandGroup>
 
               <CommandGroup
-                heading={`Einträge: Firmen / ${TERMS.band.plural} / ${TERMS.club.plural} / ${TERMS.festival.plural} / Hotels / Rechnungen`}
+                heading={`Einträge: Firmen / ${TERMS.band.plural} / ${venueKinds('plural', ' / ')} / Hotels / Rechnungen`}
               >
                 {companiesQuickList.map((company) => (
                   <CommandItem
@@ -599,9 +599,7 @@ const SearchButton = () => {
                   >
                     <MapPin />
                     <span>{venue.label}</span>
-                    <CommandShortcut>
-                      {TERMS.club.singular} / {TERMS.festival.singular}
-                    </CommandShortcut>
+                    <CommandShortcut>{venueKinds('singular', ' / ')}</CommandShortcut>
                   </CommandItem>
                 ))}
                 {hotelsQuickList.map((hotel) => (

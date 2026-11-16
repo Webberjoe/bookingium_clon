@@ -12,14 +12,19 @@ import type { EmailTemplateKind } from '../../../../main/api/schemas/settings.sc
 import type { DocumentTemplateDto } from '../../../../main/api/schemas/mailTemplate.schema'
 import { INVOICE_EMAIL_PLACEHOLDERS } from '../../../../main/mail/invoiceEmail'
 import { CONTRACT_EMAIL_PLACEHOLDERS } from '../../../../main/mail/contractEmail'
+import { isModuleShown } from '../../../../main/edition/edition'
 
-const TEMPLATE_KINDS: Array<{ value: EmailTemplateKind; label: string }> = [
+const ALL_TEMPLATE_KINDS: Array<{ value: EmailTemplateKind; label: string }> = [
   { value: 'invoice', label: 'Rechnung' },
   { value: 'reminder', label: 'Zahlungserinnerung' },
   { value: 'dunning', label: 'Mahnung' },
-  // #120: concert and management contracts
+  // #120: concert and management contracts (not in an edition without them)
   { value: 'contract', label: 'Vertrag' }
 ]
+
+const TEMPLATE_KINDS = ALL_TEMPLATE_KINDS.filter(
+  (kind) => kind.value !== 'contract' || isModuleShown('contract')
+)
 
 const LANG_LABELS = { de: 'Deutsch', en: 'Englisch' } as const
 

@@ -5,7 +5,7 @@ import {
   RECIPIENT_TYPE_LABELS,
   type ContactListRecipientDto
 } from '../../../../main/api/schemas/contactList.schema'
-import { TERMS } from '../../../../main/api/terms'
+import { venueKinds } from '../../../../main/api/terms'
 
 /**
  * The recipient table's columns. `onRemoveMember` is given for a member list
@@ -32,7 +32,7 @@ export function contactListColumns({
     },
     {
       id: 'sources',
-      header: `${TERMS.club.plural}, ${TERMS.festival.plural}, Medien`,
+      header: `${venueKinds('plural', ', ')}, Medien`,
       cell: ({ row }) => {
         const names = row.original.sources.map((source) =>
           source.role ? `${source.name} (${source.role})` : source.name

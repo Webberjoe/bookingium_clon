@@ -2,7 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { EventsTable, RowTable, type Column, type ListQuery } from '@/components/detail/DetailParts'
 import type { DealMemoListItemDto } from '../../../../main/api/schemas/deal_memo.schema'
 import { VENUE_KIND_LABELS, type VenueDto } from '../../../../main/api/schemas/venue.schema'
-import { TERMS } from '../../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../../main/api/terms'
 
 /**
  * #172: tables of the records linked to a detail page's record, shared by the
@@ -67,11 +67,11 @@ export function RelatedVenuesTable({ label, query, empty, roles }: RelatedTableP
     <RowTable
       label={label}
       query={query}
-      loading={`${TERMS.club.plural} und ${TERMS.festival.plural} werden geladen…`}
+      loading={`${venueKinds('plural', ' und ')} werden geladen…`}
       empty={empty}
       itemLabel={{
-        singular: `${TERMS.club.singular} oder ${TERMS.festival.singular}`,
-        plural: `${TERMS.club.plural} und ${TERMS.festival.plural}`
+        singular: `${venueKinds('singular', ' oder ')}`,
+        plural: `${venueKinds('plural', ' und ')}`
       }}
       columns={[
         {
@@ -117,7 +117,7 @@ export function RelatedEventsTable<T extends DealMemoListItemDto>({
       empty={empty}
       columns={[
         {
-          header: `${TERMS.band.singular} / ${TERMS.club.singular} / ${TERMS.festival.singular}`,
+          header: `${TERMS.band.singular} / ${venueKinds('singular', ' / ')}`,
           cell: (event) => (
             <>
               <div>{event.bandName}</div>

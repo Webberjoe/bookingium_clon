@@ -18,7 +18,7 @@ import { isCompanyTab } from '@/components/company/constants'
 import { AddressLines, Empty, Fields, InfoCard } from '@/components/detail/DetailParts'
 import type { CompanyDto } from '../../../main/api/schemas/company.schema'
 import { COMPANY_KIND_LABELS } from '../../../main/api/schemas/company.schema'
-import { TERMS } from '../../../main/api/terms'
+import { TERMS, venueKinds } from '../../../main/api/terms'
 import { byEdition } from '../../../main/edition/edition'
 
 /** Overview: address, contact, tax and register data, bank, invoicing */
@@ -123,9 +123,9 @@ function VenuesTab({ companyId }: { companyId: number }) {
   const venues = trpcReact.venue.listByCompany.useQuery(companyId)
   return (
     <RelatedVenuesTable
-      label={`${TERMS.club.plural} und ${TERMS.festival.plural} der Firma`}
+      label={`${venueKinds('plural', ' und ')} der Firma`}
       query={venues}
-      empty={`Keine ${TERMS.club.plural} und ${TERMS.festival.plural} mit dieser Firma.`}
+      empty={`Keine ${venueKinds('plural', ' und ')} mit dieser Firma.`}
     />
   )
 }
@@ -225,7 +225,7 @@ export default function CompanyDetailPage() {
             },
             {
               id: 'venues',
-              label: `${TERMS.club.plural} / ${TERMS.festival.plural}`,
+              label: `${venueKinds('plural', ' / ')}`,
               count: counts.venues,
               content: <VenuesTab companyId={company.id} />
             },

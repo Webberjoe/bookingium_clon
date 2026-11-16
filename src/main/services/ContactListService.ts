@@ -1,5 +1,5 @@
 import { injectable, inject } from 'tsyringe'
-import { TERMS } from '../api/terms'
+import { TERMS, venueKinds } from '../api/terms'
 import {
   ContactListRepository,
   type ListMember,
@@ -288,7 +288,7 @@ const csvHeaders = (): string[] => [
   'Vorname',
   'Nachname',
   TERMS.company.singular,
-  `${TERMS.club.singular}/${TERMS.festival.singular}/Medium`,
+  `${venueKinds('singular', '/')}/Medium`,
   'Ort',
   'Land',
   'Art'

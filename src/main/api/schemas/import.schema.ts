@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { liveLabels, responsibleRole, TERMS } from '../terms'
+import { liveLabels, responsibleRole, TERMS, venueKinds } from '../terms'
 import { CompanyKind } from './company.schema'
 import { VenueKind } from './venue.schema'
 
@@ -15,14 +15,14 @@ export const ImportTarget = z.enum(['venues', 'bands', 'companies', 'persons'])
 export type ImportTarget = z.infer<typeof ImportTarget>
 
 export const IMPORT_TARGET_LABELS = liveLabels<ImportTarget>(() => ({
-  venues: `${TERMS.club.plural} / ${TERMS.festival.plural}`,
+  venues: `${venueKinds('plural', ' / ')}`,
   bands: TERMS.band.plural,
   companies: TERMS.company.plural,
   persons: TERMS.person.plural
 }))
 
 export const IMPORT_TARGET_DESCRIPTIONS = liveLabels<ImportTarget>(() => ({
-  venues: `Eine Zeile pro ${TERMS.club.singular} oder ${TERMS.festival.singular}, mit Veranstalter und Ansprechpartnern.`,
+  venues: `Eine Zeile pro ${venueKinds('singular', ' oder ')}, mit Veranstalter und Ansprechpartnern.`,
   bands: `Eine Zeile pro ${TERMS.band.singular}, mit ${TERMS.bandMember.pluralDative}. Die Firma ${TERMS.band.des} muss schon angelegt sein; Zeilen ohne Namen ergänzen ${TERMS.bandMember.plural} ${TERMS.band.des} darüber.`,
   companies: 'Eine Zeile pro Firma, mit Anschrift und Ansprechpartnern.',
   persons: 'Eine Zeile pro Person, mit Kontaktdaten, Anschrift und optional ihrer Firma.'
@@ -63,8 +63,8 @@ export type ImportField = z.infer<typeof ImportField>
 
 const FIELD_LABELS = liveLabels<ImportField>(() => ({
   ignore: 'Nicht importieren',
-  venueName: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
-  venueCity: `Ort ${TERMS.club.des} / ${TERMS.festival.genitive}`,
+  venueName: `${venueKinds('singular', ' / ')}`,
+  venueCity: `Ort ${venueKinds('des', ' / ', 'genitive')}`,
   region: 'Land / Bundesland',
   capacity: 'Kapazität / Zuschauer',
   bandName: TERMS.band.singular,

@@ -4,7 +4,7 @@ import { toast } from '@/lib/toast'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { QuickCreateDialog } from '@/components/quick-create/QuickCreateDialog'
-import { TERMS } from '../../../../main/api/terms'
+import { venueKinds } from '../../../../main/api/terms'
 
 /** A club or festival with its name; the city goes into the notes */
 export function VenueQuickCreateDialog({
@@ -28,10 +28,9 @@ export function VenueQuickCreateDialog({
       onClose()
     },
     onError: (e) =>
-      toast.error(
-        `${TERMS.club.singular} / ${TERMS.festival.singular} konnte nicht angelegt werden`,
-        { description: e.message }
-      )
+      toast.error(`${venueKinds('singular', ' / ')} konnte nicht angelegt werden`, {
+        description: e.message
+      })
   })
 
   const handleSubmit = () => {
@@ -46,7 +45,7 @@ export function VenueQuickCreateDialog({
   return (
     <QuickCreateDialog
       isOpen={isOpen}
-      title={`${TERMS.club.Neuen} / ${TERMS.festival.singular} anlegen`}
+      title={`${venueKinds('Neuen', ' / ', 'singular')} anlegen`}
       submitLabel="Anlegen"
       submitDisabled={!name.trim() || createVenue.isPending}
       onSubmit={handleSubmit}

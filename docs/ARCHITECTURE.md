@@ -389,6 +389,12 @@ current edition on every property access.
   (local promoter, ticket prices, posters, management representation, contract notes);
   `isFieldShown(field)` guards them in the event hub and the wizard, whose LoPro step drops out
   (`WIZARD_STEPS` carries step ids). The columns keep what they hold.
+- **Modules.** `EditionModule`: hotels, map, festivals (without it clubs and festivals are one
+  list: `VenuePage` lists both kinds, `venueListPath` keeps every venue under `/clubs`, the form
+  has no kind choice), contract (the concert contract button and its mail template), itinerary
+  (Tagesablauf tab), agency (Agenturbuchungen: list view, calendar, wizard warning) and
+  management (contracts tab, row action, "vertreten durch"). `venueKinds(form, joiner)` names any
+  venue: "Club / Festival", or the club noun alone without a festivals list.
 - **Wording.** `byEdition({ music, general })` for a text that differs as a whole;
   `responsibleRole()` names the band's responsible person (Technischer Leiter / Hauptansprechpartner).
 

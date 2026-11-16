@@ -19,7 +19,7 @@ import { confirmAction } from '@/lib/confirm'
 import { TabHeader } from '@/components/detail/DetailParts'
 import { CARD_GRID } from '@/components/detail/tabStyles'
 import { countLabel } from '@/components/detail/tableSort'
-import { TERMS, capitalize } from '../../../../main/api/terms'
+import { capitalize, TERMS, venueKinds } from '../../../../main/api/terms'
 
 type MembershipType = 'band' | 'company' | 'venue'
 
@@ -50,11 +50,11 @@ const LABELS: Record<
     empty: 'Keiner Firma zugeordnet.'
   },
   venue: {
-    entity: `${TERMS.club.singular} / ${TERMS.festival.singular}`,
-    one: `${TERMS.club.singular} oder ${TERMS.festival.singular}`,
-    many: `${TERMS.club.plural} und ${TERMS.festival.plural}`,
-    add: `Zu ${TERMS.club.singular} / ${TERMS.festival.singular} hinzufügen`,
-    empty: `${capitalize(TERMS.club.keinem)} und ${TERMS.festival.keinem} zugeordnet.`
+    entity: `${venueKinds('singular', ' / ')}`,
+    one: `${venueKinds('singular', ' oder ')}`,
+    many: `${venueKinds('plural', ' und ')}`,
+    add: `Zu ${venueKinds('singular', ' / ')} hinzufügen`,
+    empty: `${capitalize(venueKinds('keinem', ' und '))} zugeordnet.`
   }
 }
 
@@ -161,7 +161,7 @@ export function PersonMembershipsPanel({
     handlers('Zur Firma hinzugefügt')
   )
   const addVenue = trpcReact.relation.addVenueMember.useMutation(
-    handlers(`Zu ${TERMS.club.singular} / ${TERMS.festival.singular} hinzugefügt`)
+    handlers(`Zu ${venueKinds('singular', ' / ')} hinzugefügt`)
   )
   const updateBand = trpcReact.relation.updateBandMember.useMutation(
     handlers('Zugehörigkeit aktualisiert')

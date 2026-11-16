@@ -26,7 +26,8 @@ import { ItineraryTab } from '@/components/event-hub/ItineraryTab'
 import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
 import { BandDocumentsList } from '@/components/documents/BandDocumentsList'
 import { isEventTab } from '@/components/event-hub/constants'
-import { TERMS, capitalize } from '../../../main/api/terms'
+import { capitalize, TERMS } from '../../../main/api/terms'
+import { isModuleShown } from '../../../main/edition/edition'
 
 export function EventHubPage() {
   const { eventId } = useParams({ strict: false }) as { eventId?: string }
@@ -171,21 +172,23 @@ export function EventHubPage() {
               </>
             ) : (
               <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5"
-                  onClick={() =>
-                    navigate({
-                      to: '/events/$eventId/contract/print',
-                      params: { eventId: String(event.id) }
-                    })
-                  }
-                  title="Auftrittsvertrag drucken / als PDF speichern"
-                >
-                  <FileSignature className="h-3.5 w-3.5" />
-                  Vertrag
-                </Button>
+                {isModuleShown('contract') && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() =>
+                      navigate({
+                        to: '/events/$eventId/contract/print',
+                        params: { eventId: String(event.id) }
+                      })
+                    }
+                    title="Auftrittsvertrag drucken / als PDF speichern"
+                  >
+                    <FileSignature className="h-3.5 w-3.5" />
+                    Vertrag
+                  </Button>
+                )}
                 <FollowUpButton record={{ type: 'event', id: event.id, name: event.name }} />
                 <Button size="sm" variant="outline" onClick={handleEdit} className="gap-1.5">
                   <Pencil className="h-3.5 w-3.5" />
@@ -228,7 +231,7 @@ export function EventHubPage() {
         {/* Tabs wrap onto a second row in narrow windows */}
         <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="overview">Übersicht</TabsTrigger>
-          <TabsTrigger value="itinerary">Tagesablauf</TabsTrigger>
+          {isModuleShown('itinerary') && <TabsTrigger value="itinerary">Tagesablauf</TabsTrigger>}
           <TabsTrigger value="financials">Finanzen</TabsTrigger>
           <TabsTrigger value="documents" className={emptyTabClass(counts.documents)}>
             Dokumente

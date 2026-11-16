@@ -56,16 +56,16 @@ English.
 `terms.ts`) and hides modules; it never changes stored data. The glossary
 below is the music edition.
 
-| Key                 | Musik                   | Allgemein                                                           |
-| ------------------- | ----------------------- | ------------------------------------------------------------------- |
-| `band`              | Band / Bands            | Kunde / Kunden                                                      |
-| `event`             | Event / Events          | Auftrag / Aufträge                                                  |
-| `club`              | Club / Clubs            | Einsatzort / Einsatzorte („Ort“ is the address field)               |
-| `bandMember`        | Mitglied / Mitglieder   | Ansprechpartner                                                     |
-| responsible person  | Technischer Leiter (TL) | Hauptansprechpartner                                                |
-| guarantee           | Garantiezahlung / Gage  | Honorar                                                             |
-| hidden pages        | –                       | Hotels, Karte                                                       |
-| hidden event fields | –                       | LoPro, Ticketpreise, Plakate, Vertreten durch, Sondervereinbarungen |
+| Key                 | Musik                   | Allgemein                                                                                                    |
+| ------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `band`              | Band / Bands            | Kunde / Kunden                                                                                               |
+| `event`             | Event / Events          | Auftrag / Aufträge                                                                                           |
+| `club`              | Club / Clubs            | Einsatzort / Einsatzorte („Ort“ is the address field)                                                        |
+| `bandMember`        | Mitglied / Mitglieder   | Ansprechpartner                                                                                              |
+| responsible person  | Technischer Leiter (TL) | Hauptansprechpartner                                                                                         |
+| guarantee           | Garantiezahlung / Gage  | Honorar                                                                                                      |
+| hidden pages        | –                       | Hotels, Karte, Festivals (one list: Einsatzorte), Agenturbuchungen, Tagesablauf, Vertrag, Managementverträge |
+| hidden event fields | –                       | LoPro, Ticketpreise, Plakate, Vertreten durch, Sondervereinbarungen                                          |
 
 Writing a sentence with a noun from `TERMS`:
 
