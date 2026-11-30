@@ -6,6 +6,7 @@ import { join } from 'path'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { schema } from './schema'
 import { dropSyncTriggers } from '../sync/store'
+import { ensureRentalTables } from '../rental/stay'
 
 let migrationsFolderOverride: string | null = null
 
@@ -214,6 +215,8 @@ export function runMigrations(options: RunMigrationsOptions = {}): void {
     upgradeLegacyDatabase(sqlite, migrationsFolder)
     upgradeDatevPreviewDatabase(sqlite, migrationsFolder)
     migrate(getDb(), { migrationsFolder })
+    // Branchenprofil (clone): the clone's own tables, outside the main app's numbered migrations
+    ensureRentalTables(sqlite)
     const violations = sqlite.pragma('foreign_key_check') as unknown[]
     if (violations.length > 0) {
       throw new Error(`Migration left ${violations.length} foreign key violation(s)`)
@@ -232,6 +235,7 @@ export function migrateOtherDatabase(sqlite: Database.Database): void {
   sqlite.pragma('foreign_keys = OFF')
   try {
     migrate(drizzle(sqlite, { schema }), { migrationsFolder })
+    ensureRentalTables(sqlite)
     const violations = sqlite.pragma('foreign_key_check') as unknown[]
     if (violations.length > 0) {
       throw new Error(`Migration left ${violations.length} foreign key violation(s)`)

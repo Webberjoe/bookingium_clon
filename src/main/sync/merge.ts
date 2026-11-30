@@ -66,6 +66,8 @@ export const MERGE_ORDER: readonly string[] = [
   'event_settlement',
   // #232: advancing, ticket quota and sales reports of a show
   'event_advancing',
+  // Branchenprofil (clone)
+  'rental_stay',
   'event_ticket_quota',
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")

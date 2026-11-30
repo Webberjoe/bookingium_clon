@@ -33,6 +33,9 @@ import { PersonQuickCreateDialog } from '@/components/quick-create/PersonQuickCr
 import { personFromSearch, type PersonPrefill } from '@/components/quick-create/personPrefill'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
 import { t } from '../../../../main/i18n/translate'
+import { currentEdition } from '../../../../main/edition/edition'
+import { StayFields } from '@/components/rental/StayFields'
+import { EMPTY_STAY_FORM, stayInputOf, type StayFormValues } from '@/components/rental/stayForm'
 
 interface CreateEventWizardProps {
   isOpen: boolean
@@ -70,6 +73,10 @@ export function CreateEventWizard({
 }: CreateEventWizardProps) {
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<WizardFormData>(EMPTY_WIZARD_FORM)
+  // Branchenprofil (clone): the stay of a rental booking, stored once the booking exists
+  const [stayForm, setStayForm] = useState<StayFormValues>(EMPTY_STAY_FORM)
+  const rental = currentEdition() === 'rental'
+  const stayResult = rental && stayForm.departure ? stayInputOf(stayForm, form.date) : null
 
   // Prefill each time the wizard opens (state adjustment during render, per "You Might
   // Not Need an Effect"). Starting from "closed" also covers a wizard mounted open.
@@ -100,9 +107,17 @@ export function CreateEventWizard({
   const utils = trpcReact.useUtils()
 
   const nudgeFollowUp = useFollowUpNudge()
+  const saveStay = trpcReact.rental.saveStay.useMutation({
+    onSuccess: () => void utils.rental.invalidate(),
+    onError: (e) =>
+      toast.error(t('Aufenthalt konnte nicht gespeichert werden'), { description: e.message })
+  })
 
   const createMemo = trpcReact.dealMemo.create.useMutation({
     onSuccess: (memo) => {
+      if (stayResult && 'stay' in stayResult) {
+        saveStay.mutate({ dealMemoId: memo.id, stay: stayResult.stay })
+      }
       if (memo.status === 'pending') {
         // Not confirmed yet: offer a reminder to follow up on it
         void nudgeFollowUp(t('Event "{{name}}" erstellt', { name: memo.name }), {
@@ -124,6 +139,7 @@ export function CreateEventWizard({
   const handleClose = () => {
     setStep(1)
     setForm(EMPTY_WIZARD_FORM)
+    setStayForm(EMPTY_STAY_FORM)
     setBandLabel(null)
     setVenueLabel(null)
     setPersonLabel(null)
@@ -132,7 +148,8 @@ export function CreateEventWizard({
 
   const set: SetWizardField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
 
-  const step1Valid = isEventBasicsValid(form)
+  // A started stay must be complete before the booking is created
+  const step1Valid = isEventBasicsValid(form) && !(stayResult && 'error' in stayResult)
 
   const handleSubmit = () => {
     if (!step1Valid) return
@@ -185,7 +202,21 @@ export function CreateEventWizard({
             />
           )}
 
-          {step === 2 && (
+          {step === 2 && rental && (
+            <div className="space-y-2">
+              <StayFields
+                values={stayForm}
+                onChange={setStayForm}
+                arrival={form.date}
+                venueId={form.venueId}
+              />
+              {stayResult && 'error' in stayResult && (
+                <p className="text-sm text-destructive">{stayResult.error}</p>
+              )}
+            </div>
+          )}
+
+          {step === 2 && !rental && (
             <EventLoProStep
               form={form}
               set={set}

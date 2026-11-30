@@ -2,6 +2,7 @@
 
 import type { ComboboxItem } from '@/components/ui/entity-combobox'
 import { t } from '../../../../main/i18n/translate'
+import { currentEdition } from '../../../../main/edition/edition'
 
 export interface WizardFormData {
   // Step 1
@@ -38,7 +39,8 @@ export interface WizardCarry {
 
 export const WIZARD_STEPS = [
   { label: t('Event & Band'), required: true },
-  { label: 'LoPro', required: false },
+  // Branchenprofil (clone): the rental edition asks for the stay instead of the local promoter
+  { label: currentEdition() === 'rental' ? t('Aufenthalt') : 'LoPro', required: false },
   { label: t('Deal-Details'), required: false }
 ]
 

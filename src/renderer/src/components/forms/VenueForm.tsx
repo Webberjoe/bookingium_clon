@@ -32,11 +32,17 @@ import {
   parseCapacityRange
 } from '../../../../main/api/schemas/capacity'
 import { t } from '../../../../main/i18n/translate'
-import { isModuleShown } from '../../../../main/edition/edition'
+import { currentEdition, isModuleShown } from '../../../../main/edition/edition'
 
 const KIND_OPTIONS = VenueKind.options.map((kind) => ({
   value: kind,
-  label: VENUE_KIND_LABELS[kind]
+  // Branchenprofil (clone): a rental unit is a Ferienwohnung or a Zimmer
+  label:
+    currentEdition() === 'rental'
+      ? kind === 'venue'
+        ? t('Ferienwohnung')
+        : t('Zimmer')
+      : VENUE_KIND_LABELS[kind]
 }))
 
 interface VenueFormProps {
@@ -111,7 +117,7 @@ export function VenueForm({
         </form.AppField>
 
         {/* Branchenprofil (clone): without festivals every venue is an Einsatzort */}
-        {isModuleShown('festivals') && (
+        {(isModuleShown('festivals') || currentEdition() === 'rental') && (
           <form.AppField name="kind">
             {(field) => <field.SelectField label={t('Art')} options={KIND_OPTIONS} />}
           </form.AppField>

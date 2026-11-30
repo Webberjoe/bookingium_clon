@@ -100,6 +100,8 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
   management_share: [{ columns: ['invoice_id'] }],
   event_settlement: [{ columns: ['deal_memo_id'] }],
   event_advancing: [{ columns: ['deal_memo_id'] }],
+  // Branchenprofil (clone): one stay per booking
+  rental_stay: [{ columns: ['deal_memo_id'] }],
   event_ticket_quota: [{ columns: ['deal_memo_id'] }],
   ticket_report: [{ columns: ['deal_memo_id', 'report_date'] }],
   event_step_done: [{ columns: ['deal_memo_id', 'step'] }],
