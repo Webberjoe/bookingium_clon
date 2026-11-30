@@ -34,19 +34,20 @@ export function saveCompanyBank(
     bank_name: input.bankName.trim()
   }
   if (!values.account_holder && !values.iban && !values.bic && !values.bank_name) return null
+  const current =
+    currentBankId === null ? null : tx.select().from(bank).where(eq(bank.id, currentBankId)).get()
+  // unchanged (also for a shared row): keep the link, write nothing
+  if (
+    current &&
+    current.account_holder === values.account_holder &&
+    current.iban.replace(/\s+/g, '').toUpperCase() === values.iban &&
+    current.bic.replace(/\s+/g, '').toUpperCase() === values.bic &&
+    current.bank_name === values.bank_name
+  )
+    return current.id
+  const existing = findUnlinkedBank(tx, values, companyId)
+  if (existing !== null) return existing
   if (currentBankId !== null) {
-    const current = tx.select().from(bank).where(eq(bank.id, currentBankId)).get()
-    // unchanged (also for a shared row): keep the link, write nothing
-    if (
-      current &&
-      current.account_holder === values.account_holder &&
-      current.iban.replace(/\s+/g, '').toUpperCase() === values.iban &&
-      current.bic.replace(/\s+/g, '').toUpperCase() === values.bic &&
-      current.bank_name === values.bank_name
-    )
-      return currentBankId
-    const existing = findUnlinkedBank(tx, values, companyId)
-    if (existing !== null) return existing
     const shared = tx
       .select({ id: company.id })
       .from(company)
@@ -58,10 +59,7 @@ export function saveCompanyBank(
       return currentBankId
     }
   }
-  return (
-    findUnlinkedBank(tx, values, companyId) ??
-    tx.insert(bank).values(values).returning({ id: bank.id }).get().id
-  )
+  return tx.insert(bank).values(values).returning({ id: bank.id }).get().id
 }
 
 /** A bank row with exactly these (normalized) details that no other company points at */

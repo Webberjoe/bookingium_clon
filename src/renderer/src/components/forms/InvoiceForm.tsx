@@ -47,6 +47,7 @@ import { useInvoiceLineEditor } from '@/hooks/useInvoiceLineEditor'
 import { TAX_NOTE_PRESETS } from '../../../../main/einvoice/codes'
 import { INVOICE_CURRENCIES } from '../../../../main/invoice/money'
 import { t } from '../../../../main/i18n/translate'
+import { localIsoDate } from '../../../../main/utils/localDate'
 
 type InvoiceFormStep = 'basics' | 'lines' | 'finalize'
 
@@ -113,7 +114,7 @@ export function InvoiceForm({
   const [periodEndDate, setPeriodEndDate] = useState(edited?.periodEndDate ?? '')
   const [periodLabel, setPeriodLabel] = useState(edited?.periodLabel ?? '')
   const [issueDate, setIssueDate] = useState(
-    mode === 'edit' ? (invoice?.issueDate ?? '') : new Date().toISOString().slice(0, 10)
+    mode === 'edit' ? (invoice?.issueDate ?? '') : localIsoDate()
   )
   const [dueDate, setDueDate] = useState(edited?.dueDate ?? '')
   const [status, setStatus] = useState<InvoiceStatus>(edited?.status ?? 'draft')

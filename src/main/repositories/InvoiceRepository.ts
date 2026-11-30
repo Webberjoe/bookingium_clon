@@ -37,6 +37,7 @@ import {
   overdueInvoiceWhere,
   withCancellationLinks
 } from './invoice/queries'
+import { localIsoDate } from '../utils/localDate'
 
 /**
  * Invoices: reading them with their parties, creating, editing and the
@@ -246,7 +247,7 @@ export class InvoiceRepository {
     )
 
     const status = input.status ?? 'draft'
-    const issueDate = input.issueDate ?? new Date().toISOString().slice(0, 10)
+    const issueDate = input.issueDate ?? localIsoDate()
     // Drafts get their number when they are issued
     if (status !== 'draft') assertIssuable(totals.totalGrossCents)
     const fromDatev = input.createdInDatev === true && status !== 'draft'

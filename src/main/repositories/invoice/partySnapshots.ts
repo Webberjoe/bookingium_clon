@@ -235,6 +235,26 @@ export function withCustomerNumberTx(tx: Tx, values: SnapshotValues): SnapshotVa
           ? { table: schema.person, id: values.source_person_id }
           : null
   if (!source) return values
+  // A band numbered before its invoices went to its company hands that number over, so DATEV
+  // keeps one debtor (one number space: the band gives it up)
+  if (values.kind === 'band' && values.source_band_id) {
+    const band = tx
+      .select({ customerNumber: schema.band.customer_number })
+      .from(schema.band)
+      .where(eq(schema.band.id, values.source_band_id))
+      .get()
+    if (band?.customerNumber != null) {
+      tx.update(schema.band)
+        .set({ customer_number: null })
+        .where(eq(schema.band.id, values.source_band_id))
+        .run()
+      tx.update(source.table)
+        .set({ customer_number: band.customerNumber })
+        .where(eq(source.table.id, source.id))
+        .run()
+      return { ...values, customer_number: band.customerNumber }
+    }
+  }
   const number = nextCustomerNumberTx(tx)
   tx.update(source.table)
     .set({ customer_number: number })

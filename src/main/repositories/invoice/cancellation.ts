@@ -3,6 +3,7 @@ import type { Tx } from '../tx'
 import { logStatusTx } from './history'
 import { lineItemsOf } from './lineItems'
 import { claimDatevInvoiceNumber, takeNextInvoiceNumber } from './numbering'
+import { localIsoDate } from '../../utils/localDate'
 
 type InvoiceRow = typeof schema.invoice.$inferSelect
 
@@ -26,10 +27,12 @@ export function createCancellationTx(
   datevCancellationNumber?: number
 ) {
   const lines = lineItemsOf(tx, original.id)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localIsoDate()
   const inDatev = original.created_in_datev
   if (inDatev && !datevCancellationNumber) {
-    throw new Error('Bitte die Nummer der Stornorechnung aus DATEV eintragen.')
+    throw new Error(
+      'Die Rechnung wurde in DATEV erstellt – bitte die Nummer der Stornorechnung aus DATEV eintragen.'
+    )
   }
 
   const [created] = tx

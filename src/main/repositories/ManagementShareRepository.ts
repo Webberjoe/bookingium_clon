@@ -11,6 +11,7 @@ import {
   type CreateManagementShareInput,
   type ManagementShareDto
 } from '../api/schemas/management_contract.schema'
+import { localIsoDate } from '../utils/localDate'
 
 function addDays(isoDate: string, days: number): string {
   const [year, month, day] = isoDate.split('-').map(Number)
@@ -69,7 +70,7 @@ export class ManagementShareRepository {
       if (amount <= 0) throw new Error('Die Beteiligung beträgt 0,00 € – bitte Einnahmen erfassen')
 
       const period = quarterDates(input.year, input.quarter)
-      const issueDate = input.issueDate ?? new Date().toISOString().slice(0, 10)
+      const issueDate = input.issueDate ?? localIsoDate()
       const invoice = this.invoiceRepository.createTx(tx, {
         companyId: contract.management_company_id,
         recipientKind: 'company',

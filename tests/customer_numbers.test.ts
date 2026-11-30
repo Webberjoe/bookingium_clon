@@ -8,6 +8,9 @@ import { InvoiceService } from '../src/main/services/InvoiceService'
 import { SettingsService } from '../src/main/services/SettingsService'
 import { BandService } from '../src/main/services/BandService'
 import { CreateCompanyInput } from '../src/main/api/schemas/company.schema'
+import { eq } from 'drizzle-orm'
+import { db } from '../src/main/db'
+import { schema } from '../src/main/db/schema'
 import { setupTestDb } from './helpers/setup'
 
 setupTestDb()
@@ -110,6 +113,33 @@ describe('Kundennummern', () => {
     )
     const print = await container.resolve(InvoiceService).getInvoicePrintData(issued.id)
     expect(print?.recipientSnapshot?.customer_number).toBe(16000)
+  })
+
+  it('a band numbered earlier hands its number to its company', async () => {
+    const issuer = await company('Issuer Altband GmbH')
+    const gbr = await company('Altband GbR')
+    const band = await container
+      .resolve(BandService)
+      .createBand({ name: 'ALTBAND', genre: '', notes: '', companyId: gbr.id })
+    db.update(schema.band).set({ customer_number: 17007 }).where(eq(schema.band.id, band.id)).run()
+    container.resolve(SettingsService).update({ nextCustomerNumber: 17100 })
+
+    const issued = await container.resolve(InvoiceService).createInvoice({
+      companyId: issuer.id,
+      recipientKind: 'band',
+      recipientBandId: band.id,
+      status: 'issued',
+      issueDate: '2026-11-20',
+      lineItems: line
+    })
+    expect((await container.resolve(CompanyService).getCompanyById(gbr.id))?.customer_number).toBe(
+      17007
+    )
+    const bandRow = db.select().from(schema.band).where(eq(schema.band.id, band.id)).get()
+    expect(bandRow?.customer_number).toBeNull()
+    const print = await container.resolve(InvoiceService).getInvoicePrintData(issued.id)
+    expect(print?.recipientSnapshot?.customer_number).toBe(17007)
+    expect(container.resolve(SettingsService).get().nextCustomerNumber).toBe(17100)
   })
 
   it('skip numbers that are already taken, e.g. imported from DATEV', async () => {

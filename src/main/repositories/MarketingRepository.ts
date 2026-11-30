@@ -23,6 +23,7 @@ import {
   type MarketingStatus,
   type UpdateMarketingItemInput
 } from '../api/schemas/marketing.schema'
+import { localIsoDate } from '../utils/localDate'
 
 type ItemRow = typeof schema.marketing_item.$inferSelect
 type AtlasRow = typeof schema.marketing_atlas.$inferSelect
@@ -284,7 +285,7 @@ export class MarketingRepository {
     const values: Partial<typeof schema.marketing_item.$inferInsert> = {}
     if (input.status !== undefined) {
       values.status = input.status
-      values.status_date = new Date().toISOString().slice(0, 10)
+      values.status_date = localIsoDate()
       // what the team works on is on the working list
       if (input.status !== 'open') values.picked = true
     }
@@ -304,7 +305,7 @@ export class MarketingRepository {
       .update(schema.marketing_item)
       .set({
         status,
-        status_date: new Date().toISOString().slice(0, 10),
+        status_date: localIsoDate(),
         ...(status !== 'open' ? { picked: true } : {}),
         updated_at: sql`datetime('now')`
       })
