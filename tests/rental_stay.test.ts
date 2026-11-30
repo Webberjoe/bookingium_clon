@@ -22,6 +22,8 @@ import {
   staysOverlap
 } from '../src/main/rental/stay'
 import { stayCovers, stayNights, stayWithin } from '../src/renderer/src/components/rental/stayDays'
+import { stayLimitProblems } from '../src/renderer/src/components/rental/stayForm'
+import { unitLimits } from '../src/main/rental/RentalStayService'
 
 setupTestDb()
 
@@ -164,6 +166,7 @@ describe('rental stay', () => {
 describe('rental price list', () => {
   const unit = {
     pricePersonNightCents: 4250,
+    petsAllowed: true,
     petFeeCents: 5000,
     taxAdultNightCents: 330,
     taxChildNightCents: 150,
@@ -269,5 +272,22 @@ describe('rental price list', () => {
     expect(stayCovers('2027-02-06', '2027-02-09', '2027-02-09')).toBe(false)
     expect(stayWithin('2027-01-28', '2027-02-03', '2027-02-01', '2027-02-28')).toBe(true)
     expect(stayWithin('2027-01-28', '2027-02-01', '2027-02-01', '2027-02-28')).toBe(false)
+  })
+
+  it('warns about too many guests and pets where none may come', () => {
+    const family = { adults: 2, childrenAges: [4, 9], pets: 1 }
+    expect(stayLimitProblems(family, { maxGuests: 4, petsAllowed: true })).toEqual([])
+    expect(stayLimitProblems(family, { maxGuests: 3, petsAllowed: false })).toEqual([
+      '4 Gäste, die Unterkunft hat Platz für 3',
+      'In der Unterkunft sind keine Haustiere erlaubt'
+    ])
+    const { sqlite } = getTestDb()
+    const small = Number(
+      sqlite.prepare("INSERT INTO venue (name, capacity) VALUES ('Zimmer Klein', 2)").run()
+        .lastInsertRowid
+    )
+    expect(unitLimits(small)).toEqual({ maxGuests: 2, petsAllowed: true })
+    saveUnit(small, { ...DEFAULT_RENTAL_UNIT, petsAllowed: false })
+    expect(unitLimits(small)).toEqual({ maxGuests: 2, petsAllowed: false })
   })
 })

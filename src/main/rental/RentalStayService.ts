@@ -15,6 +15,7 @@ import {
   SELF_PAID_CHANNELS,
   type RentalConflictDto,
   type RentalQuote,
+  type RentalUnitLimits,
   type RentalStayDto,
   type RentalStayInput,
   type RentalUnitInput
@@ -187,6 +188,7 @@ export function markStay(
 
 type UnitRow = {
   price_person_night_cents: number | null
+  pets_allowed: number
   pet_fee_cents: number | null
   tax_adult_night_cents: number | null
   tax_child_night_cents: number | null
@@ -203,6 +205,7 @@ export function getUnit(venueId: number): RentalUnitInput {
   if (!row) return DEFAULT_RENTAL_UNIT
   return {
     pricePersonNightCents: row.price_person_night_cents,
+    petsAllowed: row.pets_allowed !== 0,
     petFeeCents: row.pet_fee_cents,
     taxAdultNightCents: row.tax_adult_night_cents,
     taxChildNightCents: row.tax_child_night_cents,
@@ -218,6 +221,7 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
   const values = {
     venue_id: venueId,
     price_person_night_cents: unit.pricePersonNightCents,
+    pets_allowed: unit.petsAllowed ? 1 : 0,
     pet_fee_cents: unit.petFeeCents,
     tax_adult_night_cents: unit.taxAdultNightCents,
     tax_child_night_cents: unit.taxChildNightCents,
@@ -229,7 +233,7 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
   const updated = sqlite
     .prepare(
       `UPDATE rental_unit SET price_person_night_cents = @price_person_night_cents,
-       pet_fee_cents = @pet_fee_cents, tax_adult_night_cents = @tax_adult_night_cents,
+       pets_allowed = @pets_allowed, pet_fee_cents = @pet_fee_cents, tax_adult_night_cents = @tax_adult_night_cents,
        tax_child_night_cents = @tax_child_night_cents, tax_child_from_age = @tax_child_from_age,
        channels = @channels, payment_days_before = @payment_days_before
        WHERE venue_id = @venue_id`
@@ -238,15 +242,23 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
   if (updated.changes === 0) {
     sqlite
       .prepare(
-        `INSERT INTO rental_unit (id, venue_id, price_person_night_cents, pet_fee_cents,
-         tax_adult_night_cents, tax_child_night_cents, tax_child_from_age, channels,
-         payment_days_before) VALUES (@id, @venue_id, @price_person_night_cents, @pet_fee_cents,
-         @tax_adult_night_cents, @tax_child_night_cents, @tax_child_from_age, @channels,
-         @payment_days_before)`
+        `INSERT INTO rental_unit (id, venue_id, price_person_night_cents, pets_allowed,
+         pet_fee_cents, tax_adult_night_cents, tax_child_night_cents, tax_child_from_age,
+         channels, payment_days_before) VALUES (@id, @venue_id, @price_person_night_cents,
+         @pets_allowed, @pet_fee_cents, @tax_adult_night_cents, @tax_child_night_cents,
+         @tax_child_from_age, @channels, @payment_days_before)`
       )
       .run({ ...values, id: nextRowId() })
   }
   return getUnit(venueId)
+}
+
+/** The unit's size (the venue's capacity) and whether pets may come */
+export function unitLimits(venueId: number): RentalUnitLimits {
+  const venue = getSqlite().prepare('SELECT capacity FROM venue WHERE id = ?').get(venueId) as
+    | { capacity: number | null }
+    | undefined
+  return { maxGuests: venue?.capacity ?? null, petsAllowed: getUnit(venueId).petsAllowed }
 }
 
 /** The price of a booking's stay by its unit's price list; null without a stay */

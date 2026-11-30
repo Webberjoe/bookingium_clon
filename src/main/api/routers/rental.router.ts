@@ -10,7 +10,8 @@ import {
   markStay,
   quoteOf,
   saveStay,
-  saveUnit
+  saveUnit,
+  unitLimits
 } from '../../rental/RentalStayService'
 
 // Branchenprofil (clone): the stay of a booking and the price list of a unit in the rental
@@ -58,6 +59,9 @@ export const rentalRouter = t.router({
       })
     )
     .query(({ input }) => findConflicts(input)),
+
+  /** The unit's size and whether pets may come, for the warnings of the stay form */
+  unitLimits: t.procedure.input(Id).query(({ input }) => unitLimits(input)),
 
   /** The price list of a unit (defaults while none is stored) */
   getUnit: t.procedure.input(Id).query(({ input }) => getUnit(input)),

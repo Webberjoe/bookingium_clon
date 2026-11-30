@@ -27,7 +27,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { AgencyBookingsView } from '@/components/agency/AgencyBookingsView'
-import { currentEdition, isModuleShown } from '../../../main/edition/edition'
+import { currentEdition, isFieldShown, isModuleShown } from '../../../main/edition/edition'
 import { toast } from '@/lib/toast'
 import { cn, formatShortDate } from '@/lib/utils'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
@@ -198,11 +198,16 @@ export function EventPage() {
       header: t('Ort'),
       cell: (info) => (info.getValue() as string | null) || '-'
     },
-    {
-      accessorKey: 'tour',
-      header: t('Tour'),
-      cell: (info) => (info.getValue() as string) || '-'
-    },
+    // Branchenprofil (clone): no project in the rental edition
+    ...(isFieldShown('project')
+      ? [
+          {
+            accessorKey: 'tour',
+            header: t('Tour'),
+            cell: (info) => (info.getValue() as string) || '-'
+          } satisfies ColumnDef<DealMemoListItemDto>
+        ]
+      : []),
     {
       accessorKey: 'status',
       header: t('Status'),

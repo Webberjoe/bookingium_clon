@@ -8,11 +8,13 @@ import { TabSection } from '@/components/detail/CompactParts'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatShortDate } from '@/lib/utils'
-import { ConflictNotice, StayFields } from './StayFields'
+import { ConflictNotice, StayFields, StayWarning } from './StayFields'
+import { NightStrip } from './NightStrip'
 import {
   CHANNEL_LABELS,
   guestsText,
   stayFormOf,
+  stayLimitProblems,
   stayInputOf,
   type StayFormValues
 } from './stayForm'
@@ -38,6 +40,7 @@ export function StayPanel({
   const [problem, setProblem] = useState<string | null>(null)
 
   const quote = trpcReact.rental.quote.useQuery(dealMemoId)
+  const limits = trpcReact.rental.unitLimits.useQuery(venueId ?? 0, { enabled: venueId !== null })
   const mark = trpcReact.rental.markStay.useMutation({
     onSettled: () => {
       void utils.rental.invalidate()
@@ -112,6 +115,11 @@ export function StayPanel({
                     ? t('1 Nacht')
                     : t('{{count}} Nächte', { count: data?.nights ?? 1 })}
                 </span>
+                {data && (
+                  <div className="mt-1.5">
+                    <NightStrip arrival={arrival} departure={data.departure} />
+                  </div>
+                )}
               </dd>
               {data && (
                 <>
@@ -195,6 +203,7 @@ export function StayPanel({
               ))}
             </div>
           )}
+          {data && limits.data && <StayWarning problems={stayLimitProblems(data, limits.data)} />}
           {venueId !== null && (
             <ConflictNotice
               venueId={venueId}

@@ -1,7 +1,12 @@
 // Branchenprofil (clone), rental edition: the stay fields as the form holds them (text) and the
 // stored shape (main/rental/stay.ts). Pure, shared by the wizard and the booking page.
 
-import type { RentalChannel, RentalStayDto, RentalStayInput } from '../../../../main/rental/stay'
+import type {
+  RentalChannel,
+  RentalStayDto,
+  RentalStayInput,
+  RentalUnitLimits
+} from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
 export type StayFormValues = {
@@ -98,4 +103,25 @@ export function guestsText(stay: Pick<RentalStayDto, 'adults' | 'childrenAges' |
     parts.push(stay.pets === 1 ? t('1 Haustier') : t('{{count}} Haustiere', { count: stay.pets }))
   }
   return parts.join(', ')
+}
+
+/** Where a stay does not fit its unit (too many guests, pets where none may come); empty if it does */
+export function stayLimitProblems(
+  stay: Pick<RentalStayInput, 'adults' | 'childrenAges' | 'pets'>,
+  limits: RentalUnitLimits
+): string[] {
+  const problems: string[] = []
+  const persons = stay.adults + stay.childrenAges.length
+  if (limits.maxGuests !== null && persons > limits.maxGuests) {
+    problems.push(
+      t('{{persons}} Gäste, die Unterkunft hat Platz für {{max}}', {
+        persons,
+        max: limits.maxGuests
+      })
+    )
+  }
+  if (stay.pets > 0 && !limits.petsAllowed) {
+    problems.push(t('In der Unterkunft sind keine Haustiere erlaubt'))
+  }
+  return problems
 }

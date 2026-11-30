@@ -33,15 +33,18 @@ export const EditionModule = z.enum([
   // A band's marketing plan and its agreements (Bandübernahme, Verlag)
   'marketing',
   // Advancing a show with the venue (tab, status tile, open point)
-  'advancing'
+  'advancing',
+  // The settlement of a show with the promoter (ticket sales, costs, splits)
+  'settlement'
 ])
 export type EditionModule = z.infer<typeof EditionModule>
 
 /**
  * Fields of an event (deal memo) an edition can leave out of forms and pages; the columns stay
- * and keep what they hold. ticketPrices: VVK/AK and ticket sales. posters: Plakate.
+ * and keep what they hold. ticketPrices: VVK/AK and ticket sales. posters: Plakate. project: the
+ * tour field (Projekt in general). bandProfile: genre and founding year of a band.
  */
-export const EditionField = z.enum(['ticketPrices', 'posters'])
+export const EditionField = z.enum(['ticketPrices', 'posters', 'project', 'bandProfile'])
 export type EditionField = z.infer<typeof EditionField>
 
 export type EditionInfo = {
@@ -71,7 +74,7 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'marketing',
       'advancing'
     ],
-    hiddenFields: ['ticketPrices', 'posters']
+    hiddenFields: ['ticketPrices', 'posters', 'bandProfile']
   },
   // Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft für einen Zeitraum
   rental: {
@@ -87,9 +90,10 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'tours',
       'releases',
       'marketing',
-      'advancing'
+      'advancing',
+      'settlement'
     ],
-    hiddenFields: ['ticketPrices', 'posters']
+    hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile']
   }
 }
 

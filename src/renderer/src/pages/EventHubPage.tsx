@@ -350,9 +350,11 @@ export function EventHubPage() {
               <TicketsTab eventId={event.id} />
             </TabSection>
           )}
-          <TabSection id="section-settlement" title={t('Abrechnung')}>
-            <SettlementTab eventId={event.id} />
-          </TabSection>
+          {isModuleShown('settlement') && (
+            <TabSection id="section-settlement" title={t('Abrechnung')}>
+              <SettlementTab eventId={event.id} />
+            </TabSection>
+          )}
         </TabsContent>
 
         <TabsContent value="documents" className="space-y-8">

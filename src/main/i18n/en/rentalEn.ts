@@ -58,7 +58,6 @@ export const rentalEn: Record<string, string> = {
   'Preise bitte als Betrag in Euro, z. B. 42,50.': 'Prices as an amount in euros, e.g. 42.50.',
   'Kinder ab Alter: bitte 0 bis 17.': 'Children from age: 0 to 17, please.',
   'Zahlung fällig: bitte eine Zahl von Tagen.': 'Payment due: a number of days, please.',
-  keiner: 'none',
   'Preise gespeichert': 'Prices saved',
   'Preise konnten nicht gespeichert werden': 'Prices could not be saved',
   'Preise und Kanäle': 'Prices and channels',
@@ -72,12 +71,20 @@ export const rentalEn: Record<string, string> = {
   'Angeboten auf': 'Offered on',
   'Pro Person und Nacht': 'Per person and night',
   Haustier: 'Pet',
-  '{{adult}} Erwachsene, {{child}} Kinder ab {{age}} Jahren, pro Nacht':
-    '{{adult}} adults, {{child}} children from {{age}}, per night',
-  'nicht eingetragen': 'not entered',
+  '{{adult}} Erwachsene, {{child}} Kinder ab {{age}} Jahren':
+    '{{adult}} adults, {{child}} children from {{age}}',
   Zahlung: 'Payment',
-  '{{days}} Tage vor Anreise (direkt, Website, Tourismusportal)':
-    '{{days}} days before arrival (direct, website, tourism portal)',
+  '{{persons}} Gäste, die Unterkunft hat Platz für {{max}}':
+    '{{persons}} guests, the property has room for {{max}}',
+  'In der Unterkunft sind keine Haustiere erlaubt': 'No pets allowed in this property',
+  'Haustiere erlaubt': 'Pets allowed',
+  'Noch keine Preisliste. Bis dahin wird der Preis jeder Buchung von Hand eingetragen.':
+    'No price list yet. Until then, each booking gets its price by hand.',
+  'nicht erlaubt': 'not allowed',
+  erlaubt: 'allowed',
+  '{{amount}} pro Aufenthalt': '{{amount}} per stay',
+  'Kurbeitrag pro Nacht': 'Tourist tax per night',
+  '{{days}} Tage vor Anreise': '{{days}} days before arrival',
 
   // Was ist neu (lib/whatsNewClone.ts)
   'Bookingium Branchen ist jetzt eine eigene App neben Bookingium, mit eigenem Datenordner. Beide lassen sich nebeneinander installieren, keine ersetzt die andere.':

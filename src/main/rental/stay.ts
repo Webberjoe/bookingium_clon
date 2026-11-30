@@ -51,6 +51,8 @@ const Cents = z.number().int().min(0).max(100_000_000).nullable()
 export const RentalUnitInput = z.object({
   /** Price per person and night; null = no price list, the booking's price is entered by hand */
   pricePersonNightCents: Cents,
+  /** Pets allowed at all; a booking with pets in a unit without gets a warning */
+  petsAllowed: z.boolean(),
   /** Per pet and stay */
   petFeeCents: Cents,
   /** Kurbeitrag per adult and night */
@@ -67,6 +69,7 @@ export type RentalUnitInput = z.infer<typeof RentalUnitInput>
 
 export const DEFAULT_RENTAL_UNIT: RentalUnitInput = {
   pricePersonNightCents: null,
+  petsAllowed: true,
   petFeeCents: null,
   taxAdultNightCents: null,
   taxChildNightCents: null,
@@ -74,6 +77,9 @@ export const DEFAULT_RENTAL_UNIT: RentalUnitInput = {
   channels: [],
   paymentDaysBefore: 7
 }
+
+/** What the stay form checks a booking against: the unit's size and whether pets may come */
+export type RentalUnitLimits = { maxGuests: number | null; petsAllowed: boolean }
 
 /** Channels where the guest pays the house, not the channel: they get a payment due date */
 export const SELF_PAID_CHANNELS: readonly RentalChannel[] = ['direct', 'website', 'feratel']
@@ -172,6 +178,7 @@ CREATE TABLE IF NOT EXISTS rental_unit (
   id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   venue_id INTEGER NOT NULL REFERENCES venue(id) ON DELETE CASCADE,
   price_person_night_cents INTEGER CHECK (price_person_night_cents >= 0),
+  pets_allowed INTEGER NOT NULL DEFAULT 1,
   pet_fee_cents INTEGER CHECK (pet_fee_cents >= 0),
   tax_adult_night_cents INTEGER CHECK (tax_adult_night_cents >= 0),
   tax_child_night_cents INTEGER CHECK (tax_child_night_cents >= 0),

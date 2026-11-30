@@ -9,7 +9,7 @@ import {
   type CalendarFilter
 } from './calendarFilter'
 import { t } from '../../../../main/i18n/translate'
-import { isModuleShown } from '../../../../main/edition/edition'
+import { isFieldShown, isModuleShown } from '../../../../main/edition/edition'
 
 /** The calendar page's filter row: calendars, bands, tours */
 export function CalendarFilterBar({
@@ -64,16 +64,18 @@ export function CalendarFilterBar({
           placeholder={t('Alle Bands')}
           searchPlaceholder={t('Band suchen…')}
         />
-        <MultiSelect
-          aria-label={t('Touren anzeigen')}
-          className="w-56"
-          value={filter.tours}
-          onChange={(selected) => onChange({ ...filter, tours: selected })}
-          options={tourOptions}
-          placeholder={t('Alle Touren')}
-          searchPlaceholder={t('Tour suchen…')}
-          emptyText={t('Noch keine Tour bei einem Event eingetragen.')}
-        />
+        {isFieldShown('project') && (
+          <MultiSelect
+            aria-label={t('Touren anzeigen')}
+            className="w-56"
+            value={filter.tours}
+            onChange={(selected) => onChange({ ...filter, tours: selected })}
+            options={tourOptions}
+            placeholder={t('Alle Touren')}
+            searchPlaceholder={t('Tour suchen…')}
+            emptyText={t('Noch keine Tour bei einem Event eingetragen.')}
+          />
+        )}
         {isFiltered(filter) && (
           <Button variant="ghost" size="sm" onClick={() => onChange(EMPTY_CALENDAR_FILTER)}>
             <X className="h-4 w-4" />

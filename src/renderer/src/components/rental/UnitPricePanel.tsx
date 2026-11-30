@@ -3,6 +3,7 @@ import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { TabSection } from '@/components/detail/CompactParts'
 import { trpcReact } from '@/lib/trpc'
@@ -10,11 +11,17 @@ import { toast } from '@/lib/toast'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { CHANNEL_LABELS } from './stayForm'
 import { unitFormOf, unitInputOf, type UnitFormValues } from './unitForm'
-import { RentalChannel } from '../../../../main/rental/stay'
+import { RentalChannel, type RentalUnitInput } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
-const money = (cents: number | null): string =>
-  cents === null ? t('keiner') : formatMoney(cents / 100, 'EUR')
+const money = (cents: number): string => formatMoney(cents / 100, 'EUR')
+
+/** Whether anything beyond the defaults is stored */
+const hasPriceList = (unit: RentalUnitInput): boolean =>
+  unit.pricePersonNightCents !== null ||
+  unit.taxAdultNightCents !== null ||
+  unit.channels.length > 0 ||
+  !unit.petsAllowed
 
 /**
  * Branchenprofil (clone), rental edition: a unit's price list on its page - price per person and
@@ -47,7 +54,11 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
   }
 
   const data = unit.data
-  const field = (key: keyof Omit<UnitFormValues, 'channels'>, label: string, hint?: string) =>
+  const field = (
+    key: keyof Omit<UnitFormValues, 'channels' | 'petsAllowed'>,
+    label: string,
+    hint?: string
+  ) =>
     editing && (
       <div className="space-y-2">
         <Label htmlFor={`unit-${key}`}>{label}</Label>
@@ -71,7 +82,14 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
               t('Preis pro Person und Nacht (€, inkl. MwSt.)'),
               t('z. B. 42,50')
             )}
-            {field('petFee', t('Haustier pro Aufenthalt (€)'))}
+            <label className="flex items-center gap-2 self-end pb-2 text-sm">
+              <Switch
+                checked={editing.petsAllowed}
+                onCheckedChange={(petsAllowed) => setEditing({ ...editing, petsAllowed })}
+              />
+              {t('Haustiere erlaubt')}
+            </label>
+            {editing.petsAllowed && field('petFee', t('Haustier pro Aufenthalt (€)'))}
             {field('taxAdultNight', t('Kurbeitrag Erwachsene pro Nacht (€)'))}
             {field('taxChildNight', t('Kurbeitrag Kinder pro Nacht (€)'))}
             {field('taxChildFromAge', t('Kurbeitrag für Kinder ab Alter'))}
@@ -114,34 +132,49 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
         </div>
       ) : (
         <div className="flex flex-wrap items-start justify-between gap-3">
-          {data && (
+          {data && !hasPriceList(data) && (
+            <p className="max-w-md text-sm text-muted-foreground">
+              {t(
+                'Noch keine Preisliste. Bis dahin wird der Preis jeder Buchung von Hand eingetragen.'
+              )}
+            </p>
+          )}
+          {data && hasPriceList(data) && (
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
-              <dt className="text-muted-foreground">{t('Pro Person und Nacht')}</dt>
-              <dd className="tabular-nums">{money(data.pricePersonNightCents)}</dd>
+              {data.pricePersonNightCents !== null && (
+                <>
+                  <dt className="text-muted-foreground">{t('Pro Person und Nacht')}</dt>
+                  <dd className="tabular-nums">{money(data.pricePersonNightCents)}</dd>
+                </>
+              )}
               <dt className="text-muted-foreground">{t('Haustier')}</dt>
-              <dd className="tabular-nums">{money(data.petFeeCents)}</dd>
-              <dt className="text-muted-foreground">{t('Kurbeitrag')}</dt>
               <dd className="tabular-nums">
-                {data.taxAdultNightCents === null
-                  ? t('keiner')
-                  : t('{{adult}} Erwachsene, {{child}} Kinder ab {{age}} Jahren, pro Nacht', {
+                {!data.petsAllowed
+                  ? t('nicht erlaubt')
+                  : data.petFeeCents === null
+                    ? t('erlaubt')
+                    : t('{{amount}} pro Aufenthalt', { amount: money(data.petFeeCents) })}
+              </dd>
+              {data.taxAdultNightCents !== null && (
+                <>
+                  <dt className="text-muted-foreground">{t('Kurbeitrag pro Nacht')}</dt>
+                  <dd className="tabular-nums">
+                    {t('{{adult}} Erwachsene, {{child}} Kinder ab {{age}} Jahren', {
                       adult: money(data.taxAdultNightCents),
                       child: money(data.taxChildNightCents ?? 0),
                       age: data.taxChildFromAge
                     })}
-              </dd>
-              <dt className="text-muted-foreground">{t('Angeboten auf')}</dt>
-              <dd>
-                {data.channels.length === 0
-                  ? t('nicht eingetragen')
-                  : data.channels.map((channel) => CHANNEL_LABELS[channel]).join(', ')}
-              </dd>
+                  </dd>
+                </>
+              )}
+              {data.channels.length > 0 && (
+                <>
+                  <dt className="text-muted-foreground">{t('Angeboten auf')}</dt>
+                  <dd>{data.channels.map((channel) => CHANNEL_LABELS[channel]).join(', ')}</dd>
+                </>
+              )}
               <dt className="text-muted-foreground">{t('Zahlung')}</dt>
-              <dd>
-                {t('{{days}} Tage vor Anreise (direkt, Website, Tourismusportal)', {
-                  days: data.paymentDaysBefore
-                })}
-              </dd>
+              <dd>{t('{{days}} Tage vor Anreise', { days: data.paymentDaysBefore })}</dd>
             </dl>
           )}
           <Button

@@ -7,6 +7,7 @@ import { t } from '../../../../main/i18n/translate'
 
 export type UnitFormValues = {
   pricePersonNight: string
+  petsAllowed: boolean
   petFee: string
   taxAdultNight: string
   taxChildNight: string
@@ -21,6 +22,7 @@ const euros = (cents: number | null): string =>
 export function unitFormOf(unit: RentalUnitInput): UnitFormValues {
   return {
     pricePersonNight: euros(unit.pricePersonNightCents),
+    petsAllowed: unit.petsAllowed,
     petFee: euros(unit.petFeeCents),
     taxAdultNight: euros(unit.taxAdultNightCents),
     taxChildNight: euros(unit.taxChildNightCents),
@@ -65,6 +67,7 @@ export function unitInputOf(values: UnitFormValues): { unit: RentalUnitInput } |
   return {
     unit: {
       pricePersonNightCents,
+      petsAllowed: values.petsAllowed,
       petFeeCents,
       taxAdultNightCents,
       taxChildNightCents,

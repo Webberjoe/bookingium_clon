@@ -106,6 +106,8 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
           }
         ]}
       />
+      {/* Branchenprofil (clone): what a unit costs comes right after what it is */}
+      {currentEdition() === 'rental' && <UnitPricePanel venueId={venue.id} />}
       <LinkList
         title={t('Nächste Events')}
         items={eventItems(upcoming(events.data), (event) => event.bandName)}
@@ -119,7 +121,6 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
           </button>
         }
       />
-      {currentEdition() === 'rental' && <UnitPricePanel venueId={venue.id} />}
       <VenueMarketingCard venueId={venue.id} />
       <TabSection id="section-contacts" title={t('Ansprechpartner')}>
         <MembersPanel entityType="venue" entityId={venue.id} />

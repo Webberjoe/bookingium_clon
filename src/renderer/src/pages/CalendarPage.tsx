@@ -357,8 +357,10 @@ export default function CalendarPage() {
                 hasSubscribed: (date) => subscribedOnDay.has(format(date, 'yyyy-MM-dd'))
               }}
               modifiersClassNames={{
-                hasEvent:
-                  'font-semibold underline decoration-primary decoration-2 underline-offset-4',
+                // Branchenprofil (clone): a stay's nights read as one band, without gaps
+                hasEvent: isRental
+                  ? 'rounded-none bg-primary/10 font-medium'
+                  : 'font-semibold underline decoration-primary decoration-2 underline-offset-4',
                 // A small amber dot in the corner: a follow-up is due that day
                 hasFollowUp:
                   'relative after:pointer-events-none after:absolute after:right-1.5 after:top-1.5 after:size-1.5 after:rounded-full after:bg-amber-500',

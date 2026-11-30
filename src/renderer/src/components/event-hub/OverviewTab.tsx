@@ -34,7 +34,7 @@ import { ReadOnlyField } from './ReadOnlyField'
 import { formatCapacity } from '../../../../main/api/schemas/capacity'
 import { MarketingActions } from '@/components/band/marketing/MarketingActions'
 import { t } from '../../../../main/i18n/translate'
-import { currentEdition } from '../../../../main/edition/edition'
+import { currentEdition, isFieldShown } from '../../../../main/edition/edition'
 export interface OverviewTabProps {
   event: DealMemoDetailDto
   isEditing: boolean
@@ -320,22 +320,24 @@ export function OverviewTab({
                 </Select>
               </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="eventTour">{t('Tour')}</Label>
-                <Input
-                  id="eventTour"
-                  list="event-tours"
-                  value={tour}
-                  onChange={(e) => setTour(e.target.value)}
-                  placeholder={t('z. B. Frühjahr 2027')}
-                  maxLength={200}
-                />
-                <datalist id="event-tours">
-                  {(tours.data ?? []).map((name) => (
-                    <option key={name} value={name} />
-                  ))}
-                </datalist>
-              </div>
+              {isFieldShown('project') && (
+                <div className="space-y-2">
+                  <Label htmlFor="eventTour">{t('Tour')}</Label>
+                  <Input
+                    id="eventTour"
+                    list="event-tours"
+                    value={tour}
+                    onChange={(e) => setTour(e.target.value)}
+                    placeholder={t('z. B. Frühjahr 2027')}
+                    maxLength={200}
+                  />
+                  <datalist id="event-tours">
+                    {(tours.data ?? []).map((name) => (
+                      <option key={name} value={name} />
+                    ))}
+                  </datalist>
+                </div>
+              )}
 
               {mapPreview.enabled && inheritedRadius && (
                 <div className="space-y-2">
@@ -380,11 +382,13 @@ export function OverviewTab({
               value={notes}
               placeholder={t('Keine Anmerkungen')}
             />
-            <ReadOnlyField
-              label={t('Tour')}
-              value={tour}
-              placeholder={t('Keiner Tour zugeordnet')}
-            />
+            {isFieldShown('project') && (
+              <ReadOnlyField
+                label={t('Tour')}
+                value={tour}
+                placeholder={t('Keiner Tour zugeordnet')}
+              />
+            )}
             {mapPreview.enabled && inheritedRadius && (
               <ReadOnlyField
                 label={t('Gebietsschutz')}
