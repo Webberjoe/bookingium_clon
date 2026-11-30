@@ -1,5 +1,20 @@
 import { injectable } from 'tsyringe'
-import { and, asc, desc, eq, like, or, sql, type SQL } from 'drizzle-orm'
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  isNotNull,
+  like,
+  lte,
+  ne,
+  or,
+  sql,
+  type SQL
+} from 'drizzle-orm'
 import { listOrder, listPage } from './listQuery'
 import { notArchived, onlyArchived } from './archiveFilter'
 import { withGenres } from './genres'
@@ -7,19 +22,28 @@ import { db } from '../db'
 import { schema } from '../db/schema'
 import { sqlTimestamp } from '../db/timestamps'
 import { toCents, toNullableCents } from '../einvoice/amounts'
-import type { CreateDealMemoInput, UpdateDealMemoInput } from '../api/schemas/deal_memo.schema'
+import type {
+  CreateDealMemoInput,
+  DealMemoStatus,
+  SetDealMemoStatusesInput,
+  UpdateDealMemoInput
+} from '../api/schemas/deal_memo.schema'
 import type { PaginationInput } from '../api/schemas/base.schema'
 
 @injectable()
 export class DealMemoRepository {
-  async getAllPaginated(pagination: PaginationInput) {
-    const { search } = pagination
+  async getAllPaginated(pagination: PaginationInput & { tour?: string }) {
+    const { search, tour } = pagination
     const { page, pageSize, offset } = listPage(pagination)
 
     // D3: an archived event is out of the working list; the archive view asks for it
-    const whereClause = search
-      ? and(notArchived(), like(schema.deal_memo.name, `%${search}%`))
-      : notArchived()
+    const whereClause = and(
+      notArchived(),
+      search
+        ? or(like(schema.deal_memo.name, `%${search}%`), like(schema.deal_memo.tour, `%${search}%`))
+        : undefined,
+      tour !== undefined ? eq(schema.deal_memo.tour, tour) : undefined
+    )
 
     const countResult = await db
       .select({ count: sql<number>`count(*)` })
@@ -33,6 +57,7 @@ export class DealMemoRepository {
       .from(schema.deal_memo)
       .leftJoin(schema.band, eq(schema.deal_memo.band_id, schema.band.id))
       .leftJoin(schema.venue, eq(schema.deal_memo.venue_id, schema.venue.id))
+      .leftJoin(schema.address, eq(schema.venue.address_id, schema.address.id))
       .where(whereClause)
       .orderBy(
         ...listOrder(
@@ -42,7 +67,9 @@ export class DealMemoRepository {
             date: [schema.deal_memo.date],
             bandName: [schema.band.name],
             venueName: [schema.venue.name],
-            status: [schema.deal_memo.status]
+            venueCity: [schema.address.city, schema.venue.name],
+            status: [schema.deal_memo.status],
+            tour: [schema.deal_memo.tour, schema.deal_memo.date]
           },
           { key: 'date', dir: 'asc' },
           schema.deal_memo.id
@@ -54,7 +81,8 @@ export class DealMemoRepository {
     const items = rows.map((row) => ({
       ...row.deal_memo,
       band: row.band,
-      venue: row.venue
+      venue: row.venue,
+      venueCity: row.address?.city ?? null
     }))
 
     return {
@@ -73,9 +101,30 @@ export class DealMemoRepository {
       .from(schema.deal_memo)
       .leftJoin(schema.band, eq(schema.deal_memo.band_id, schema.band.id))
       .leftJoin(schema.venue, eq(schema.deal_memo.venue_id, schema.venue.id))
+      .leftJoin(schema.address, eq(schema.venue.address_id, schema.address.id))
       .where(where ? and(notArchived(), where) : notArchived())
       .orderBy(desc(schema.deal_memo.date), desc(schema.deal_memo.id))
-    return rows.map((row) => ({ ...row.deal_memo, band: row.band, venue: row.venue }))
+    return rows.map((row) => ({
+      ...row.deal_memo,
+      band: row.band,
+      venue: row.venue,
+      venueCity: row.address?.city ?? null
+    }))
+  }
+
+  /** Events from `from` to `to` (yyyy-MM-dd, both included), for the calendar: all of them */
+  async listBetween(from: string, to: string) {
+    return this.listWhere(and(gte(schema.deal_memo.date, from), lte(schema.deal_memo.date, to)))
+  }
+
+  /** The tours events name, sorted; archived events count too (a tour may be over) */
+  async listTours(): Promise<string[]> {
+    const rows = await db
+      .selectDistinct({ tour: schema.deal_memo.tour })
+      .from(schema.deal_memo)
+      .where(ne(schema.deal_memo.tour, ''))
+      .orderBy(asc(schema.deal_memo.tour))
+    return rows.map((row) => row.tour)
   }
 
   /** A band's events, newest first */
@@ -159,6 +208,7 @@ export class DealMemoRepository {
         ticket_price_vvk_cents: toNullableCents(input.ticketPriceVvk ?? null),
         ticket_price_ak_cents: toNullableCents(input.ticketPriceAk ?? null),
         notes: input.notes ?? '',
+        tour: input.tour ?? '',
         posters: '',
         amount_of_people: 0,
         room_information: '',
@@ -208,6 +258,10 @@ export class DealMemoRepository {
       values.guarantee_cents = toNullableCents(input.guaranteeAmount ?? null)
     if ('guaranteeVatRate' in input) values.guarantee_vat_rate = input.guaranteeVatRate ?? null
     if ('contractNotes' in input) values.contract_notes = input.contractNotes ?? ''
+    if ('contractSentAt' in input) values.contract_sent_at = input.contractSentAt ?? null
+    if ('contractReturnedAt' in input)
+      values.contract_returned_at = input.contractReturnedAt ?? null
+    if ('tour' in input) values.tour = input.tour ?? ''
     if ('radiusKm' in input) values.radius_km = input.radiusKm ?? null
     if ('radiusWeeksBefore' in input) values.radius_weeks_before = input.radiusWeeksBefore ?? null
     if ('radiusWeeksAfter' in input) values.radius_weeks_after = input.radiusWeeksAfter ?? null
@@ -233,7 +287,8 @@ export class DealMemoRepository {
                 deal_memo_id: input.id,
                 position: index + 1,
                 amount_cents: toCents(deposit.amount),
-                due_date: deposit.dueDate
+                due_date: deposit.dueDate,
+                paid_at: deposit.paidAt ?? null
               }))
             )
             .run()
@@ -257,6 +312,52 @@ export class DealMemoRepository {
     return result[0] ?? null
   }
 
+  /**
+   * #200: sets each event's status in one transaction and returns the statuses they had, for
+   * the events that exist and actually change (so undoing touches nothing else)
+   */
+  setStatuses(changes: SetDealMemoStatusesInput['changes']) {
+    return db.transaction((tx) => {
+      const before: Array<{ id: number; status: DealMemoStatus }> = []
+      for (const change of changes) {
+        const row = tx
+          .select({ status: schema.deal_memo.status })
+          .from(schema.deal_memo)
+          .where(eq(schema.deal_memo.id, change.id))
+          .get()
+        if (!row || row.status === change.status) continue
+        tx.update(schema.deal_memo)
+          .set({ status: change.status, updated_at: sqlTimestamp() })
+          .where(eq(schema.deal_memo.id, change.id))
+          .run()
+        before.push({ id: change.id, status: row.status as DealMemoStatus })
+      }
+      return before
+    })
+  }
+
+  /** #200: archives the events not archived yet; returns their ids, for undoing */
+  archiveMany(ids: number[]) {
+    return db
+      .update(schema.deal_memo)
+      .set({ archived_at: sqlTimestamp() })
+      .where(and(inArray(schema.deal_memo.id, ids), isNull(schema.deal_memo.archived_at)))
+      .returning({ id: schema.deal_memo.id })
+      .all()
+      .map((row) => row.id)
+  }
+
+  /** #200: brings the archived ones of these events back; returns their ids */
+  restoreMany(ids: number[]) {
+    return db
+      .update(schema.deal_memo)
+      .set({ archived_at: null })
+      .where(and(inArray(schema.deal_memo.id, ids), isNotNull(schema.deal_memo.archived_at)))
+      .returning({ id: schema.deal_memo.id })
+      .all()
+      .map((row) => row.id)
+  }
+
   /** D3: brings an archived event back into the working view */
   async restore(id: number) {
     const result = await db
@@ -274,9 +375,15 @@ export class DealMemoRepository {
       .from(schema.deal_memo)
       .leftJoin(schema.band, eq(schema.deal_memo.band_id, schema.band.id))
       .leftJoin(schema.venue, eq(schema.deal_memo.venue_id, schema.venue.id))
+      .leftJoin(schema.address, eq(schema.venue.address_id, schema.address.id))
       .where(onlyArchived())
       .orderBy(desc(schema.deal_memo.archived_at), desc(schema.deal_memo.id))
-    return rows.map((row) => ({ ...row.deal_memo, band: row.band, venue: row.venue }))
+    return rows.map((row) => ({
+      ...row.deal_memo,
+      band: row.band,
+      venue: row.venue,
+      venueCity: row.address?.city ?? null
+    }))
   }
 
   /** D3: whether an invoice still points at this event, which blocks a hard delete */

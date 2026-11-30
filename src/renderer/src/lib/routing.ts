@@ -1,31 +1,51 @@
 import {
+  BriefcaseBusiness,
   Building2,
+  CalendarCheck,
   CalendarDays,
+  Disc3,
   FileText,
   Guitar,
+  Handshake,
   Hotel,
+  House,
   Inbox,
   Landmark,
   LayoutDashboard,
+  Luggage,
   Mails,
   Map as MapIcon,
   MapPin,
   Music2,
+  Plane,
+  ClipboardList,
+  Receipt,
   Settings,
   Tent,
   Users,
   type LucideIcon
 } from 'lucide-react'
 import { TERMS } from '../../../main/api/terms'
+import { t } from '../../../main/i18n/translate'
+import { currentEdition, type EditionModule, isModuleShown } from '../../../main/edition/edition'
+
+/** Branchenprofil (clone): the icons of the pages whose noun changes with the edition */
+const EDITION_ICONS = {
+  music: { events: Music2, bands: Guitar, clubs: MapPin },
+  general: { events: BriefcaseBusiness, bands: Handshake, clubs: MapPin },
+  rental: { events: CalendarCheck, bands: Luggage, clubs: House }
+}[currentEdition()]
 
 /**
- * A route information object containing the path, title, group and icon.
+ * A route information object containing the path, title, group and icon, and its Alt+digit
+ * shortcut if it has one.
  */
 export type RouteInfo = {
   path: string
   title: string
   group: string
   icon: LucideIcon
+  shortcut?: string
 }
 
 /**
@@ -37,40 +57,118 @@ export type GroupedRoute = {
 }
 
 /**
- * The application's top-level pages. The order here is the menu order (and
- * the order of the Alt+number shortcuts); the icons are shared by the menu
- * and the search palette.
+ * The application's top-level pages in menu order, grouped by what they are for: planning
+ * the shows, the money, the contacts, communication, administration. The Alt+digit shortcuts
+ * are given per page (the ten used most), so reordering the menu moves none of them.
+ * The icons are shared by the menu and the search palette.
  */
 export const ROUTES = {
-  dashboard: { path: '/', title: 'Dashboard', group: 'Planung', icon: LayoutDashboard },
-  calendar: { path: '/calendar', title: 'Kalender', group: 'Planung', icon: CalendarDays },
-  events: { path: '/events', title: TERMS.event.plural, group: 'Planung', icon: Music2 },
-  invoices: { path: '/invoices', title: TERMS.invoice.plural, group: 'Planung', icon: FileText },
-  bands: { path: '/band', title: TERMS.band.plural, group: 'Kontakte', icon: Guitar },
-  persons: { path: '/persons', title: TERMS.person.plural, group: 'Kontakte', icon: Users },
+  dashboard: {
+    path: '/',
+    title: t('Dashboard'),
+    group: t('Planung'),
+    icon: LayoutDashboard,
+    shortcut: '1'
+  },
+  calendar: {
+    path: '/calendar',
+    title: t('Kalender'),
+    group: t('Planung'),
+    icon: CalendarDays,
+    shortcut: '2'
+  },
+  events: {
+    path: '/events',
+    title: TERMS.event.plural,
+    group: t('Planung'),
+    icon: EDITION_ICONS.events,
+    shortcut: '3'
+  },
+  // #232: advancing and ticket sales of a tour's shows
+  tours: {
+    path: '/tours',
+    title: t('Touren'),
+    group: t('Planung'),
+    icon: ClipboardList,
+    shortcut: '4'
+  },
+  // #289: the label copies of the releases
+  releases: { path: '/releases', title: t('Releases'), group: t('Planung'), icon: Disc3 },
+  // Shown only while its switch in the settings is on (#102)
+  map: { path: '/map', title: t('Karte'), group: t('Planung'), icon: MapIcon },
+  invoices: {
+    path: '/invoices',
+    title: TERMS.invoice.plural,
+    group: t('Finanzen'),
+    icon: FileText,
+    shortcut: '5'
+  },
+  // #225
+  receipts: { path: '/receipts', title: t('Belege'), group: t('Finanzen'), icon: Receipt },
+  trips: { path: '/trips', title: t('Reisekosten'), group: t('Finanzen'), icon: Plane },
+  bands: {
+    path: '/band',
+    title: TERMS.band.plural,
+    group: t('Kontakte'),
+    icon: EDITION_ICONS.bands,
+    shortcut: '6'
+  },
+  persons: {
+    path: '/persons',
+    title: TERMS.person.plural,
+    group: t('Kontakte'),
+    icon: Users,
+    shortcut: '7'
+  },
   companies: {
     path: '/companies',
     title: TERMS.company.plural,
-    group: 'Kontakte',
-    icon: Building2
+    group: t('Kontakte'),
+    icon: Building2,
+    shortcut: '8'
   },
   // Both are venues in the database (venue.kind); the detail page lives under the list of its kind
-  clubs: { path: '/clubs', title: TERMS.club.plural, group: 'Kontakte', icon: MapPin },
-  festivals: { path: '/festivals', title: TERMS.festival.plural, group: 'Kontakte', icon: Tent },
-  hotels: { path: '/hotels', title: TERMS.hotel.plural, group: 'Kontakte', icon: Hotel },
+  clubs: {
+    path: '/clubs',
+    title: TERMS.club.plural,
+    group: t('Kontakte'),
+    icon: EDITION_ICONS.clubs,
+    shortcut: '9'
+  },
+  festivals: { path: '/festivals', title: TERMS.festival.plural, group: t('Kontakte'), icon: Tent },
+  hotels: { path: '/hotels', title: TERMS.hotel.plural, group: t('Kontakte'), icon: Hotel },
+  mail: {
+    path: '/mail',
+    title: t('E-Mail'),
+    group: t('Kommunikation'),
+    icon: Inbox,
+    shortcut: '0'
+  },
+  // Mailing lists: who gets a mailing, next to the mail it goes out with
   contactLists: {
     path: '/contact-lists',
     title: TERMS.contactList.plural,
-    group: 'Kontakte',
+    group: t('Kommunikation'),
     icon: Mails
   },
-  // The menu groups it under Planung; listed here, after the first ten, so the experimental
-  // page takes no Alt+number shortcut away from the pages before it (#102)
-  map: { path: '/map', title: 'Karte', group: 'Planung', icon: MapIcon },
-  mail: { path: '/mail', title: 'E-Mail', group: 'Kommunikation', icon: Inbox },
-  banks: { path: '/banks', title: TERMS.bank.plural, group: 'Verwaltung', icon: Landmark },
-  settings: { path: '/settings', title: 'Einstellungen', group: 'Verwaltung', icon: Settings }
+  banks: { path: '/banks', title: TERMS.bank.plural, group: t('Verwaltung'), icon: Landmark },
+  settings: { path: '/settings', title: t('Einstellungen'), group: t('Verwaltung'), icon: Settings }
 } as const satisfies Record<string, RouteInfo>
+
+/** Branchenprofil (clone): pages that belong to a module an edition can leave out */
+const ROUTE_MODULES: Partial<Record<string, EditionModule>> = {
+  [ROUTES.hotels.path]: 'hotels',
+  [ROUTES.map.path]: 'map',
+  [ROUTES.festivals.path]: 'festivals',
+  [ROUTES.tours.path]: 'tours',
+  [ROUTES.releases.path]: 'releases'
+}
+
+/** Whether a page is part of the current edition; fixed per page load, so fine at module scope */
+export const isRouteInEdition = (path: string): boolean => {
+  const module = ROUTE_MODULES[path]
+  return module === undefined || isModuleShown(module)
+}
 
 /**
  * Groups the routes by their group property.
@@ -96,11 +194,14 @@ export const getGroupedRoutes = (
 }
 
 /**
- * Alt+digit shortcuts, assigned in menu order: Alt+1 ... Alt+9, then Alt+0.
+ * Alt+digit shortcuts in key order: Alt+1 ... Alt+9, then Alt+0.
  */
-export const ROUTE_SHORTCUTS: Array<{ key: string; route: RouteInfo }> = Object.values(ROUTES)
-  .slice(0, 10)
-  .map((route, index) => ({ key: String((index + 1) % 10), route }))
+export const ROUTE_SHORTCUTS: Array<{ key: string; route: RouteInfo }> = (
+  Object.values(ROUTES) as RouteInfo[]
+)
+  .filter((route) => route.shortcut !== undefined && isRouteInEdition(route.path))
+  .map((route) => ({ key: route.shortcut!, route }))
+  .sort((a, b) => (a.key === '0' ? 10 : Number(a.key)) - (b.key === '0' ? 10 : Number(b.key)))
 
 export const getRouteShortcut = (path: string): string | undefined =>
   ROUTE_SHORTCUTS.find((shortcut) => shortcut.route.path === path)?.key

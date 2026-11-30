@@ -15,37 +15,51 @@ import {
 } from '@/components/ui/select'
 import {
   InvoiceDocument,
-  INVOICE_TEMPLATES,
-  type InvoiceTemplate
+  INVOICE_LAYOUTS,
+  type InvoiceLayout
 } from '@/components/invoice/InvoiceDocument'
+import { ForeignRecipientHint } from '@/components/invoice/ForeignRecipientHint'
+import {
+  DocumentLanguageSelect,
+  TOOLBAR_SELECT_CLASS,
+  type DocumentLang
+} from '@/components/print/DocumentLanguageSelect'
 import type { InvoicePrintDto, ReminderKind } from '../../../main/api/schemas/invoice.schema'
+import { suggestDocumentLang } from '../../../main/invoice/taxSummary'
 import { EInvoiceStatus } from '@/components/invoice/EInvoiceStatus'
+import { InvoiceDatevButton } from '@/components/invoice/InvoiceDatevButton'
+import { useStaffAccess } from '@/hooks/useStaffAccess'
 import { InvoiceEmailButton } from '@/components/invoice/InvoiceEmailButton'
+import { t } from '../../../main/i18n/translate'
 
-// Display labels for the template dropdown (DB/template values stay untouched)
-const TEMPLATE_LABELS: Record<InvoiceTemplate, string> = {
-  standard: 'Standard',
-  'agency-de': 'Agentur (Deutsch)',
-  'agency-en': 'Agentur (Englisch)'
-}
-
-// Suggests a template from the recipient's country snapshot
-function suggestTemplate(data: InvoicePrintDto | undefined): InvoiceTemplate {
-  if (!data) return 'standard'
-  if (data.recipient?.country?.toLowerCase().includes('germany')) return 'agency-de'
-  if (data.recipient?.country && !data.recipient.country.toLowerCase().includes('germany')) {
-    return 'agency-en'
+// The words of the PDF's file name, in the document's language
+const FILE_NAME_WORDS: Record<
+  DocumentLang,
+  { invoice: string; cancellation: string; draft: string; share: string; cancelled: string }
+> = {
+  de: {
+    invoice: 'Rechnung',
+    cancellation: 'Stornorechnung',
+    draft: 'Entwurf',
+    share: 'Managementbeteiligung',
+    cancelled: 'storniert'
+  },
+  en: {
+    invoice: 'Invoice',
+    cancellation: 'Cancellation invoice',
+    draft: 'Draft',
+    share: 'Management share',
+    cancelled: 'cancelled'
   }
-  return 'standard'
 }
 
 /** Saves the bare XRechnung XML (upload portals of public-sector buyers) */
 async function saveXRechnung(invoiceId: number, fileName: string) {
   const result = await window.api.saveEInvoiceXml(invoiceId, `${fileName}.xml`)
   if (!result.success) {
-    toast.error('XRechnung konnte nicht gespeichert werden', { description: result.error })
+    toast.error(t('XRechnung konnte nicht gespeichert werden'), { description: result.error })
   } else if (!result.canceled && result.filePath) {
-    toast.success('XRechnung gespeichert', { description: result.filePath })
+    toast.success(t('XRechnung gespeichert'), { description: result.filePath })
   }
 }
 
@@ -54,6 +68,7 @@ export default function InvoicePrintPage() {
   // Opened to send a Zahlungserinnerung or Mahnung (from the invoice page or Dashboard)
   const { email: reminder } = useSearch({ strict: false }) as { email?: ReminderKind }
   const navigate = useNavigate()
+  const { locked: staffLocked } = useStaffAccess()
   const router = useRouter()
   const canGoBack = useCanGoBack()
   const id = Number(invoiceId)
@@ -68,16 +83,19 @@ export default function InvoicePrintPage() {
   })
   const settings = trpcReact.settings.get.useQuery()
 
-  // Default template once data arrives; the user can override afterwards via
-  // the dropdown (state adjustment during render, per "You Might Not Need an
-  // Effect")
-  const [suggestedTemplate, setSuggestedTemplate] = useState<InvoiceTemplate>('standard')
+  // Layout and language are picked here and never stored. The layout starts as the
+  // Geschäftsbrief; the language follows the recipient's country (English abroad, except
+  // German-speaking countries) until one is picked (state adjustment during render, per
+  // "You Might Not Need an Effect")
+  const [layout, setLayout] = useState<InvoiceLayout>('letter')
+  const [suggestedLang, setSuggestedLang] = useState<DocumentLang>('de')
   const [suggestedFor, setSuggestedFor] = useState<InvoicePrintDto | undefined>(undefined)
   if (data && suggestedFor !== data) {
     setSuggestedFor(data)
-    setSuggestedTemplate(suggestTemplate(data))
+    setSuggestedLang(suggestDocumentLang(data))
   }
-  const [template, setTemplate] = useState<InvoiceTemplate>(suggestedTemplate)
+  const [pickedLang, setLang] = useState<DocumentLang | null>(null)
+  const lang = pickedLang ?? suggestedLang
 
   // Logo resolution is async IPC, so clearing on path change happens during
   // render, loading stays in an effect
@@ -103,7 +121,7 @@ export default function InvoicePrintPage() {
   if (printQuery.isLoading) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground">
-        Rechnung wird geladen…
+        {t('Rechnung wird geladen…')}
       </div>
     )
   }
@@ -111,9 +129,9 @@ export default function InvoicePrintPage() {
   if (printQuery.isError || !data) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4">
-        <p className="text-muted-foreground">Rechnung nicht gefunden.</p>
+        <p className="text-muted-foreground">{t('Rechnung nicht gefunden.')}</p>
         <Button variant="outline" onClick={() => navigate({ to: '/invoices' })}>
-          <ArrowLeft className="h-4 w-4" /> Zurück zu den Rechnungen
+          <ArrowLeft className="h-4 w-4" /> {t('Zurück zu den Rechnungen')}
         </Button>
       </div>
     )
@@ -121,13 +139,15 @@ export default function InvoicePrintPage() {
 
   // e.g. "Rechnung_1040_Soundwave Records", "Rechnung_Entwurf_Soundwave Records",
   // "Rechnung_2026783_The New Roses_Managementbeteiligung 4. Quartal 2025"
+  // English documents get an English file name ("Invoice_1040_Soundwave Records")
   const { invoice } = data
+  const words = FILE_NAME_WORDS[lang]
   const fileName = buildFileName([
-    invoice.kind === 'cancellation' ? 'Stornorechnung' : 'Rechnung',
-    invoice.invoiceNumber ?? 'Entwurf',
+    invoice.kind === 'cancellation' ? words.cancellation : words.invoice,
+    invoice.invoiceNumber ?? words.draft,
     data.managementShare?.bandName || data.recipient?.legalName || invoice.recipientName,
-    data.managementShare ? `Managementbeteiligung ${invoice.periodLabel}` : null,
-    invoice.status === 'cancelled' ? 'storniert' : null
+    data.managementShare ? `${words.share} ${invoice.periodLabel}` : null,
+    invoice.status === 'cancelled' ? words.cancelled : null
   ])
 
   return (
@@ -140,25 +160,28 @@ export default function InvoicePrintPage() {
           variant="outline"
           onClick={() => (canGoBack ? router.history.back() : navigate({ to: '/invoices' }))}
         >
-          <ArrowLeft className="h-4 w-4" /> Zurück
+          <ArrowLeft className="h-4 w-4" /> {t('Zurück')}
         </Button>
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <Select value={template} onValueChange={(value) => setTemplate(value as InvoiceTemplate)}>
-            {/* Looks like the outline buttons next to it */}
-            <SelectTrigger className="h-8 w-[190px] rounded-lg border-border bg-background font-medium shadow-none hover:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50">
-              <SelectValue placeholder="Vorlage" />
+          <Select value={layout} onValueChange={(value) => setLayout(value as InvoiceLayout)}>
+            <SelectTrigger
+              className={`w-[160px] ${TOOLBAR_SELECT_CLASS}`}
+              aria-label={t('Vorlage')}
+            >
+              <SelectValue placeholder={t('Vorlage')} />
             </SelectTrigger>
             <SelectContent>
-              {INVOICE_TEMPLATES.map((t) => (
-                <SelectItem key={t.value} value={t.value}>
-                  {TEMPLATE_LABELS[t.value]}
+              {INVOICE_LAYOUTS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          <DocumentLanguageSelect value={lang} onChange={setLang} />
           {eInvoice.data?.xrechnung && eInvoice.data.state === 'ready' && (
             <Button variant="outline" onClick={() => void saveXRechnung(invoice.id, fileName)}>
-              <FileCode className="h-4 w-4" /> XRechnung (XML)
+              <FileCode className="h-4 w-4" /> {t('XRechnung (XML)')}
             </Button>
           )}
           {/* Drafts have no number yet and are not sent */}
@@ -166,8 +189,20 @@ export default function InvoicePrintPage() {
             <InvoiceEmailButton
               invoiceId={invoice.id}
               fileName={fileName}
-              lang={template === 'agency-en' ? 'en' : 'de'}
+              lang={lang}
               kind={reminder}
+            />
+          )}
+          {invoice.status !== 'draft' && invoice.createdInDatev && (
+            <span className="inline-flex items-center gap-1 rounded-md border px-2.5 py-1 text-sm text-muted-foreground">
+              {t('In DATEV erstellt')}
+            </span>
+          )}
+          {invoice.status !== 'draft' && !invoice.createdInDatev && !staffLocked && (
+            <InvoiceDatevButton
+              invoiceId={invoice.id}
+              companyId={invoice.companyId}
+              fileName={fileName}
             />
           )}
           <PrintActions fileName={fileName} invoiceId={invoice.id} />
@@ -180,9 +215,19 @@ export default function InvoicePrintPage() {
         </div>
       )}
 
+      <div className="mx-auto mb-4 w-[210mm] empty:hidden print:hidden">
+        <ForeignRecipientHint
+          data={data}
+          lang={lang}
+          suggestedLang={suggestedLang}
+          onUseLang={setLang}
+        />
+      </div>
+
       <InvoiceDocument
         data={data}
-        template={template}
+        layout={layout}
+        lang={lang}
         logoUrl={logoUrl}
         paymentQr={settings.data?.paymentQr ?? true}
       />

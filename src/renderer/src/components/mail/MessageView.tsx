@@ -11,6 +11,11 @@ import { CreateContactSheet } from '@/components/mail/CreateContactSheet'
 import { EventFromMail } from '@/components/mail/EventFromMail'
 import { InvitationFromMail, type InvitationToTake } from '@/components/mail/InvitationFromMail'
 import { LinkMailDialog } from '@/components/mail/LinkMailDialog'
+import { EInvoiceCompanyDialog } from '@/components/company/EInvoiceCompanyDialog'
+import type { EInvoicePartySource } from '../../../../main/api/schemas/einvoice_party.schema'
+import { ReceiptDialog } from '@/components/receipts/ReceiptDialog'
+import { useLabelCopyImport } from '@/components/release/useLabelCopyImport'
+import type { ReceiptSource } from '../../../../main/api/schemas/receipt.schema'
 import type { MessageDetail } from '../../../../main/mailclient/core/types'
 import { parseInvitation } from '../../../../main/calendar/invitation'
 import { withWholeMessage } from './completion'
@@ -20,6 +25,8 @@ import { MessageActions } from './MessageActions'
 import { MessageAttachments } from './MessageAttachments'
 import { MessageBody } from './MessageBody'
 import { MessageHeaderFields } from './MessageHeaderFields'
+import { MailShowsBar } from './MailShowsBar'
+import { t } from '../../../../main/i18n/translate'
 
 /**
  * Reading pane. HTML mail is already sanitized by the core and shown in a
@@ -34,6 +41,8 @@ export function MessageView({
   onToggleFlag,
   onDelete,
   onArchive,
+  onSpam,
+  onNotSpam,
   onMarkUnread,
   onCompose,
   onWriteTo,
@@ -46,10 +55,13 @@ export function MessageView({
   onToggleFlag: (id: number, flagged: boolean) => void
   onDelete: (id: number) => void
   onArchive?: (id: number) => void
+  /** #214 */
+  onSpam?: (id: number) => void
+  onNotSpam?: (id: number) => void
   /** Marks the open mail unread again */
   onMarkUnread?: (id: number) => void
   /** Opens the editor with a reply or forward of this mail (writable accounts only) */
-  onCompose?: (message: MessageDetail, kind: 'reply' | 'replyAll' | 'forward') => void
+  onCompose?: (message: MessageDetail, kind: 'reply' | 'replyAll' | 'forward' | 'editAsNew') => void
   /** F2: opens a NEW mail to one header address (writable accounts only) */
   onWriteTo?: (address: { name: string; email: string }) => void
   /** #122: opens an event made from this mail; the separate mail window has no app pages */
@@ -67,6 +79,12 @@ export function MessageView({
   // C5: the attachment the "save as document" dialog is open for
   // F10: the dialog takes one attachment or all of them
   const [toDocument, setToDocument] = useState<{ partId: string; filename: string }[] | null>(null)
+  // #222: the attachment "Firma aus E-Rechnung" reads
+  const [toCompany, setToCompany] = useState<EInvoicePartySource | null>(null)
+  // #225: the attachment "Als Beleg speichern" stores
+  const [toReceipt, setToReceipt] = useState<ReceiptSource | null>(null)
+  // #289: "Als Labelcopy einlesen" reads the attachment into a release; the mail stays open
+  const labelCopy = useLabelCopyImport({ openRelease: false })
   // "Zuordnen…" and "Kontakt anlegen": both change the app's data, never the mailbox, so
   // they work on read-only accounts too
   const [linking, setLinking] = useState(false)
@@ -99,7 +117,7 @@ export function MessageView({
   if (detail.isError || !detail.data) {
     return (
       <p className="p-6 text-sm text-destructive">
-        Die E-Mail konnte nicht geladen werden.
+        {t('Die E-Mail konnte nicht geladen werden.')}
         {detail.error instanceof Error && ` ${detail.error.message}`}
       </p>
     )
@@ -113,7 +131,7 @@ export function MessageView({
     try {
       setWithImages(await mailApi.loadRemoteImages(message.id, message.remoteImages, accountId))
     } catch (error) {
-      toast.error('Bilder konnten nicht geladen werden', {
+      toast.error(t('Bilder konnten nicht geladen werden'), {
         description: error instanceof Error ? error.message : undefined
       })
     } finally {
@@ -160,9 +178,9 @@ export function MessageView({
       const result = await whole(() =>
         trpcVanilla.mail.attachments.open.mutate(attachmentInput(partId))
       )
-      if (result.saved) toast.success('Anhang gespeichert', { description: result.name })
+      if (result.saved) toast.success(t('Anhang gespeichert'), { description: result.name })
     } catch (error) {
-      toast.error('Anhang konnte nicht geöffnet werden', {
+      toast.error(t('Anhang konnte nicht geöffnet werden'), {
         description: error instanceof Error ? error.message : undefined
       })
     }
@@ -172,17 +190,17 @@ export function MessageView({
   const saveAllAttachments = () =>
     whole(async (done) => {
       for (const a of done.attachments.filter((a) => !a.isInline)) await saveFile(a.partId)
-    }).catch(failed('Anhänge konnten nicht geladen werden'))
+    }).catch(failed(t('Anhänge konnten nicht geladen werden')))
 
   const saveAttachmentAs = (partId: string) =>
-    whole(() => saveFile(partId)).catch(failed('Anhang konnte nicht gespeichert werden'))
+    whole(() => saveFile(partId)).catch(failed(t('Anhang konnte nicht gespeichert werden')))
 
   const saveFile = async (partId: string) => {
     try {
       const result = await trpcVanilla.mail.attachments.saveAs.mutate(attachmentInput(partId))
-      if (result.saved) toast.success('Anhang gespeichert', { description: result.name })
+      if (result.saved) toast.success(t('Anhang gespeichert'), { description: result.name })
     } catch (error) {
-      toast.error('Anhang konnte nicht gespeichert werden', {
+      toast.error(t('Anhang konnte nicht gespeichert werden'), {
         description: error instanceof Error ? error.message : undefined
       })
     }
@@ -192,11 +210,39 @@ export function MessageView({
   const toDocuments = (pick: (done: MessageDetail) => MessageDetail['attachments']) =>
     whole((done) =>
       setToDocument(pick(done).map((a) => ({ partId: a.partId, filename: a.filename })))
-    ).catch(failed('Anhang konnte nicht geladen werden'))
+    ).catch(failed(t('Anhang konnte nicht geladen werden')))
+
+  /** #222: main reads the attachment, so the message is downloaded before the dialog opens */
+  const companyFromAttachment = (partId: string) =>
+    whole(() => setToCompany({ kind: 'attachment', ...attachmentInput(partId) })).catch(
+      failed(t('Anhang konnte nicht geladen werden'))
+    )
+
+  /** #225: the same for "Als Beleg speichern"; the receipt keeps the mail's Message-ID */
+  const receiptFromAttachment = (partId: string) =>
+    whole(() =>
+      setToReceipt({
+        kind: 'attachment',
+        ...attachmentInput(partId),
+        storeMessageId: message.messageId ?? null
+      })
+    ).catch(failed(t('Anhang konnte nicht geladen werden')))
+
+  /** #289: the attachment as a label copy; the stored copy keeps the mail's Message-ID */
+  const labelCopyFromAttachment = (partId: string) =>
+    whole(() =>
+      labelCopy.read({
+        kind: 'attachment',
+        ...attachmentInput(partId),
+        storeMessageId: message.messageId ?? null
+      })
+    ).catch(failed(t('Anhang konnte nicht geladen werden')))
 
   /** A forward carries the files: offline it stops here, never a forward without them */
   const forward = (compose: NonNullable<typeof onCompose>) =>
-    whole((done) => compose(done, 'forward')).catch(failed('Anhänge konnten nicht geladen werden'))
+    whole((done) => compose(done, 'forward')).catch(
+      failed(t('Anhänge konnten nicht geladen werden'))
+    )
 
   /** #71: reads the invitation part and opens the appointment dialog with it */
   const takeInvitation = async (partId: string) => {
@@ -204,7 +250,7 @@ export function MessageView({
       const bytes = await whole(() => mailApi.getAttachment(message.id, partId, accountId))
       const parsed = parseInvitation(calendarText(bytes))
       if (!parsed.ok) {
-        toast.error('Einladung kann nicht übernommen werden', { description: parsed.error })
+        toast.error(t('Einladung kann nicht übernommen werden'), { description: parsed.error })
         return
       }
       const existing = parsed.invitation.uid
@@ -212,7 +258,7 @@ export function MessageView({
         : null
       setTakingInvitation({ invitation: withTitle(parsed.invitation, message.subject), existing })
     } catch (error) {
-      toast.error('Einladung konnte nicht gelesen werden', {
+      toast.error(t('Einladung konnte nicht gelesen werden'), {
         description: error instanceof Error ? error.message : undefined
       })
     }
@@ -228,7 +274,7 @@ export function MessageView({
         'message/rfc822'
       )
     } catch (error) {
-      toast.error('E-Mail konnte nicht gespeichert werden', {
+      toast.error(t('E-Mail konnte nicht gespeichert werden'), {
         description: error instanceof Error ? error.message : undefined
       })
     }
@@ -241,7 +287,7 @@ export function MessageView({
             subject into a column a few letters wide */}
         <div className="flex flex-col-reverse gap-2 @xl:flex-row @xl:items-start">
           <h2 className="min-w-0 flex-1 text-lg font-semibold break-words">
-            {message.subject || '(Kein Betreff)'}
+            {message.subject || t('(Kein Betreff)')}
           </h2>
           <MessageActions
             message={message}
@@ -253,6 +299,8 @@ export function MessageView({
             onToggleFlag={onToggleFlag}
             onMarkUnread={onMarkUnread}
             onArchive={onArchive}
+            onSpam={onSpam}
+            onNotSpam={onNotSpam}
             onDelete={onDelete}
             onLink={() => setLinking(true)}
             onCreateEvent={() => setCreatingEvent(true)}
@@ -264,6 +312,8 @@ export function MessageView({
 
         <MessageHeaderFields message={message} onWriteTo={onWriteTo} />
 
+        <MailShowsBar accountId={accountId} message={message} />
+
         <MessageAttachments
           message={message}
           downloading={downloading}
@@ -271,12 +321,19 @@ export function MessageView({
           saveAttachmentAs={saveAttachmentAs}
           saveAllAttachments={saveAllAttachments}
           toDocuments={toDocuments}
+          toCompany={companyFromAttachment}
+          toReceipt={receiptFromAttachment}
+          toLabelCopy={labelCopyFromAttachment}
+          accountId={accountId}
         />
 
         {downloading && (
           <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-sm">
             <Spinner className="shrink-0" aria-hidden />
-            <span role="status">Nachricht wird geladen ({formatSize(message.sizeBytes)})…</span>
+            <span role="status">
+              {t('Nachricht wird geladen (')}
+              {formatSize(message.sizeBytes)})…
+            </span>
           </div>
         )}
 
@@ -285,7 +342,9 @@ export function MessageView({
             <ImageOff className="size-4 shrink-0 text-muted-foreground" />
             <span className="flex-1">
               {message.remoteImageCount}{' '}
-              {message.remoteImageCount === 1 ? 'externes Bild wurde' : 'externe Bilder wurden'}{' '}
+              {message.remoteImageCount === 1
+                ? t('externes Bild wurde')
+                : t('externe Bilder wurden')}{' '}
               blockiert.
             </span>
             <Button
@@ -296,9 +355,12 @@ export function MessageView({
             >
               {loadingImages
                 ? imageProgress
-                  ? `Lädt… ${imageProgress.done} von ${imageProgress.total}`
-                  : 'Wird geladen…'
-                : 'Bilder laden'}
+                  ? t('Lädt… {{done}} von {{total}}', {
+                      done: imageProgress.done,
+                      total: imageProgress.total
+                    })
+                  : t('Wird geladen…')
+                : t('Bilder laden')}
             </Button>
           </div>
         )}
@@ -306,6 +368,25 @@ export function MessageView({
 
       <MessageBody message={message} />
 
+      {toCompany && (
+        <EInvoiceCompanyDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setToCompany(null)
+          }}
+          source={toCompany}
+        />
+      )}
+      {labelCopy.dialog}
+      {toReceipt && (
+        <ReceiptDialog
+          open
+          onOpenChange={(open) => {
+            if (!open) setToReceipt(null)
+          }}
+          source={toReceipt}
+        />
+      )}
       {toDocument && (
         <AttachmentToDocumentDialog
           open

@@ -26,6 +26,7 @@ import { ImportFileStep } from './ImportFileStep'
 import { ImportMappingStep } from './ImportMappingStep'
 import { ImportPreviewStep } from './ImportPreviewStep'
 import { ImportDoneStep } from './ImportDoneStep'
+import { t } from '../../../../main/i18n/translate'
 
 type Step = 'file' | 'mapping' | 'preview' | 'done'
 
@@ -36,6 +37,8 @@ interface ImportDialogProps {
   target?: ImportTarget
   /** Clubs or festivals, when opened from one of those lists (else detected); still changeable */
   kind?: VenueKind
+  /** #262: every record of the list is shared with this employee (Einstellungen › Mitarbeiter) */
+  shareWith?: { id: number; name: string }
 }
 
 /**
@@ -49,7 +52,8 @@ export function ImportDialog({
   open,
   onOpenChange,
   target: fixedTarget,
-  kind: fixedKind
+  kind: fixedKind,
+  shareWith
 }: ImportDialogProps) {
   const utils = trpcReact.useUtils()
   const [step, setStep] = useState<Step>('file')
@@ -61,6 +65,8 @@ export function ImportDialog({
   const [companyKind, setCompanyKind] = useState<CompanyKind>('company')
   const [genres, setGenres] = useState('')
   const [defaultCountry, setDefaultCountry] = useState('')
+  // #248: values of the file replace different stored ones
+  const [overwrite, setOverwrite] = useState(false)
   const [excluded, setExcluded] = useState<Set<number>>(new Set())
   const [result, setResult] = useState<ImportResult | null>(null)
   // #154: the records that take an address of the file go into a member list
@@ -103,18 +109,18 @@ export function ImportDialog({
     setExcluded(new Set())
   }
 
-  const pickFile = async (): Promise<void> => {
+  const pickFile = async (droppedPath?: string): Promise<void> => {
     setPicking(true)
     try {
-      const response = await window.api.pickImportFile()
+      const response = await window.api.pickImportFile(droppedPath)
       if (!response.success) {
-        toast.error('Datei konnte nicht gelesen werden', { description: response.error })
+        toast.error(t('Datei konnte nicht gelesen werden'), { description: response.error })
         return
       }
       if (response.canceled || !response.file) return
       if (!response.file.table) {
-        toast.error('Keine Daten gefunden', {
-          description: 'Die Datei enthält keine Kopfzeile mit Datenzeilen darunter.'
+        toast.error(t('Keine Daten gefunden'), {
+          description: t('Die Datei enthält keine Kopfzeile mit Datenzeilen darunter.')
         })
         return
       }
@@ -132,10 +138,11 @@ export function ImportDialog({
         headers: table.headers,
         rows: table.rows,
         mapping,
-        options: { kind, companyKind, genres, defaultCountry },
+        options: { kind, companyKind, genres, defaultCountry, overwrite },
         excludedRows: [...excluded],
-        // Set on commit only: the preview does not depend on it
-        contactList: null
+        // Set on commit only: the preview does not depend on them
+        contactList: null,
+        shareWith: null
       }
     : null
 
@@ -162,9 +169,10 @@ export function ImportDialog({
       void utils.relation.invalidate()
       void utils.search.invalidate()
       void utils.contactList.invalidate()
+      if (shareWith) void utils.staff.invalidate()
     },
     onError: (error) => {
-      toast.error('Import fehlgeschlagen', { description: error.message })
+      toast.error(t('Import fehlgeschlagen'), { description: error.message })
     }
   })
 
@@ -204,14 +212,26 @@ export function ImportDialog({
     >
       <DialogContent className="flex h-[calc(100vh-4rem)] w-[calc(100vw-2rem)] max-w-5xl flex-col">
         <DialogHeader>
-          <DialogTitle>Daten importieren</DialogTitle>
+          <DialogTitle>
+            {shareWith
+              ? t('Kontakte für {{name}} freigeben', { name: shareWith.name })
+              : t('Daten importieren')}
+          </DialogTitle>
           <DialogDescription>
+            {shareWith &&
+              step !== 'done' &&
+              t(
+                'Alle Kontakte der Liste werden für {{name}} freigegeben. Vorhandene erkennt Bookingium am Namen und werden nicht doppelt angelegt, fehlende kommen neu in die Kontakte der Firma.',
+                { name: shareWith.name }
+              )}{' '}
             {step === 'file' &&
-              'Eine CSV-Liste mit Clubs, Festivals, Bands, Firmen oder Personen übernehmen.'}
+              t('Eine CSV-Liste mit Clubs, Festivals, Bands, Firmen oder Personen übernehmen.')}
             {step === 'mapping' && IMPORT_TARGET_DESCRIPTIONS[target]}
             {step === 'preview' &&
-              'Vorhandene Einträge (gleicher Name) werden nur ergänzt, nie überschrieben. Zeilen abwählen, um sie auszulassen.'}
-            {step === 'done' && 'Der Import ist abgeschlossen.'}
+              t(
+                'Vorhandene Einträge (gleicher Name) werden nur ergänzt, nie überschrieben. Zeilen abwählen, um sie auszulassen.'
+              )}
+            {step === 'done' && t('Der Import ist abgeschlossen.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -248,6 +268,8 @@ export function ImportDialog({
             onToggleRow={toggleRow}
             saveAsList={saveAsList}
             onSaveAsListChange={setSaveAsList}
+            overwrite={overwrite}
+            onOverwriteChange={setOverwrite}
             listTarget={listTarget}
             onListTargetChange={setListTarget}
             listName={listName}
@@ -257,16 +279,29 @@ export function ImportDialog({
         )}
 
         {step === 'done' && result && (
-          <ImportDoneStep target={target} kind={kind} companyKind={companyKind} result={result} />
+          <>
+            <ImportDoneStep target={target} kind={kind} companyKind={companyKind} result={result} />
+            {shareWith && result.shared !== undefined && (
+              <p className="text-sm">
+                {t(
+                  '{{count}} Kontakte für {{name}} freigegeben. Sie kommen mit dem nächsten Abgleich auf seinen Computer.',
+                  {
+                    count: result.shared,
+                    name: shareWith.name
+                  }
+                )}
+              </p>
+            )}
+          </>
         )}
 
         <DialogFooter className="gap-2 sm:justify-between">
           {step === 'mapping' && (
             <>
               <Button variant="outline" onClick={reset}>
-                <ArrowLeft className="h-4 w-4" /> Andere Datei
+                <ArrowLeft className="h-4 w-4" /> {t('Andere Datei')}
               </Button>
-              <Button onClick={() => setStep('preview')}>Weiter zur Vorschau</Button>
+              <Button onClick={() => setStep('preview')}>{t('Weiter zur Vorschau')}</Button>
             </>
           )}
           {step === 'preview' && (
@@ -276,7 +311,7 @@ export function ImportDialog({
                 onClick={() => setStep('mapping')}
                 disabled={commit.isPending}
               >
-                <ArrowLeft className="h-4 w-4" /> Zuordnung
+                <ArrowLeft className="h-4 w-4" /> {t('Zuordnung')}
               </Button>
               <Button
                 onClick={() =>
@@ -288,7 +323,8 @@ export function ImportDialog({
                           id: listTarget === 'new' ? null : Number(listTarget),
                           name: listName.trim()
                         }
-                      : null
+                      : null,
+                    shareWith: shareWith?.id ?? null
                   })
                 }
                 disabled={
@@ -300,13 +336,15 @@ export function ImportDialog({
                   commit.isPending
                 }
               >
-                {commit.isPending ? 'Importiert…' : `${importableRows} Zeilen importieren`}
+                {commit.isPending
+                  ? t('Importiert…')
+                  : t('{{importableRows}} Zeilen importieren', { importableRows })}
               </Button>
             </>
           )}
           {step === 'done' && (
             <Button className="sm:ml-auto" onClick={close}>
-              Schließen
+              {t('Schließen')}
             </Button>
           )}
         </DialogFooter>

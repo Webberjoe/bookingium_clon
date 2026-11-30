@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { TimestampFields, createPaginatedResponse } from './base.schema'
 import { CURRENCY_CODE_PATTERN } from '../../invoice/money'
+import { DatevUploadEmails } from './datev.schema'
 
 /** ISO 4217 code ("EUR"); a typed "eur " is taken as EUR */
 export const CurrencyCode = z
@@ -35,6 +36,13 @@ export type InvoiceKind = z.infer<typeof InvoiceKind>
 
 // What "Per E-Mail senden" created: the invoice itself, a Zahlungserinnerung
 // or a Mahnung about it
+/**
+ * How a company's invoice numbers are built: `plain` counts on (1040, 1041, ...), `year`
+ * puts the issue year in front of the running number (2026813, padded to the set digits)
+ */
+export const InvoiceNumberFormat = z.enum(['plain', 'year'])
+export type InvoiceNumberFormat = z.infer<typeof InvoiceNumberFormat>
+
 export const InvoiceEmailKind = z.enum(['invoice', 'reminder', 'dunning'])
 export type InvoiceEmailKind = z.infer<typeof InvoiceEmailKind>
 /** Zahlungserinnerung (the first) or Mahnung (every one after it) */
@@ -125,6 +133,8 @@ export const InvoicePartySnapshotDto = z.object({
   id: z.number(),
   kind: z.string(),
   legalName: z.string(),
+  /** The recipient's Kundennummer when the invoice was issued, null for none */
+  customerNumber: z.number().nullable(),
   street: z.string(),
   streetNumber: z.string(),
   zipCode: z.string(),
@@ -232,6 +242,8 @@ export const InvoiceDto = InvoiceListItemDto.extend({
   reverseChargeNote: z.string(),
   buyerReference: z.string(),
   xrechnung: z.boolean(),
+  /** #246: written in DATEV, never handed over from here */
+  createdInDatev: z.boolean(),
   // Stornorechnung: the invoice it cancels
   cancelsInvoiceId: z.number().nullable(),
   cancelsInvoiceIssueDate: z.string().nullable(),
@@ -268,7 +280,16 @@ export const CompanyInvoiceSettingsDto = z
   .object({
     id: z.number(),
     companyId: z.number(),
-    nextInvoiceNumber: z.number()
+    nextInvoiceNumber: z.number(),
+    numberFormat: InvoiceNumberFormat,
+    numberDigits: z.number(),
+    numberYearlyReset: z.boolean(),
+    /** The issue year of the last number taken, null before the first */
+    numberYear: z.number().nullable(),
+    /** DATEV Upload Mail address of the company's DATEV client for Rechnungsausgang, '' for none */
+    datevUploadEmail: z.string(),
+    /** Its upload address per DATEV category, '' for none */
+    datevUploadEmails: DatevUploadEmails
   })
   .extend(TimestampFields.shape)
 
@@ -284,6 +305,15 @@ export const UpsertCompanyInvoiceSettingsInput = z.object({
 
 export type UpsertCompanyInvoiceSettingsInput = z.infer<typeof UpsertCompanyInvoiceSettingsInput>
 
+/** How a company's invoice numbers are built (Einstellungen › Rechnungen) */
+export const SetInvoiceNumberingInput = z.object({
+  companyId: z.number().int().positive(),
+  format: InvoiceNumberFormat,
+  digits: z.number().int().min(1).max(9),
+  yearlyReset: z.boolean()
+})
+export type SetInvoiceNumberingInput = z.infer<typeof SetInvoiceNumberingInput>
+
 export const InvoiceLineItemInput = z.object({
   description: z.string().min(1),
   quantity: z.number().positive().optional().default(1),
@@ -294,6 +324,29 @@ export const InvoiceLineItemInput = z.object({
 })
 
 export type InvoiceLineItemInput = z.infer<typeof InvoiceLineItemInput>
+
+/**
+ * #246: an invoice already written in DATEV. Issued with DATEV's number instead of the next one
+ * of the counter (which then continues above it, see takeNextInvoiceNumber), and never offered
+ * for a hand-over to DATEV.
+ */
+const DatevCreatedFields = {
+  createdInDatev: z.boolean().optional(),
+  datevInvoiceNumber: z
+    .number()
+    .int('Die Rechnungsnummer muss eine ganze Zahl sein')
+    .positive('Die Rechnungsnummer muss größer als 0 sein')
+    .nullable()
+    .optional()
+}
+
+/** #246: mark an issued invoice as written in DATEV, optionally with DATEV's number */
+export const SetInvoiceCreatedInDatevInput = z.object({
+  id: z.number(),
+  createdInDatev: z.boolean(),
+  invoiceNumber: DatevCreatedFields.datevInvoiceNumber
+})
+export type SetInvoiceCreatedInDatevInput = z.infer<typeof SetInvoiceCreatedInDatevInput>
 
 export const CreateInvoiceInput = z.object({
   dealMemoId: z.number().nullable().optional(),
@@ -316,7 +369,8 @@ export const CreateInvoiceInput = z.object({
   reverseChargeNote: z.string().optional().default(''),
   buyerReference: z.string().optional().default(''),
   xrechnung: z.boolean().optional().default(false),
-  notes: z.string().optional().default('')
+  notes: z.string().optional().default(''),
+  ...DatevCreatedFields
 })
 
 export type CreateInvoiceInput = z.infer<typeof CreateInvoiceInput>
@@ -349,14 +403,17 @@ export const UpdateInvoiceInput = z.object({
   reverseChargeNote: z.string().optional(),
   buyerReference: z.string().optional(),
   xrechnung: z.boolean().optional(),
-  notes: z.string().optional()
+  notes: z.string().optional(),
+  ...DatevCreatedFields
 })
 
 export type UpdateInvoiceInput = z.infer<typeof UpdateInvoiceInput>
 
 export const SetInvoiceStatusInput = z.object({
   id: z.number(),
-  status: InvoiceStatus
+  status: InvoiceStatus,
+  // Storno of an invoice written in DATEV: the Stornorechnung's number from DATEV
+  datevCancellationNumber: z.number().int().positive().optional()
 })
 
 export type SetInvoiceStatusInput = z.infer<typeof SetInvoiceStatusInput>

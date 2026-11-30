@@ -121,6 +121,7 @@ data/bookingum.db                         SQLite database (WAL)
 storage/documents/<type>/<id>-<name>/     Documents of events, bands,
                                           companies, venues, persons
 storage/logos/<companyId>/                Company logos and signatures
+storage/receipts/<YYYY-MM>/               Receipts (Belege, #225), by receipt date
 logs/errors.log (+ errors.1/2.log)        Local error log, JSONL, ~1 MB each
 mail/accounts.json                        Mail accounts (passwords via safeStorage)
 mail/data/<accountId>/                    Mail store (SQLite + FTS5) and .eml files
@@ -390,13 +391,17 @@ utils: utils.x, noun, label, deleteInput, onSaved })`: the form gets
     `RecordDetailPage` (loading, error, not found) around `RecordDetail`
     (`components/detail/RecordDetailPage.tsx`): back link, header with
     follow-up, Bearbeiten and Löschen, the follow-ups, and a `tabs` list of
-    `{ id, label, count?, className?, content }`. The first tab is the default;
-    Dokumente and, with a mail account, E-Mails are appended by the shell. Adding
-    a tab is one entry there plus its id in `components/x/constants.ts`. The
-    page itself keeps its overview, its tab components and the edit sheet (passed
-    as children). It uses the same `useRecordMutations` with
-    `onDeleted: () => navigate({ to: '/x' })`; `RecordDetail` calls `onDelete`
-    after `DeleteRecordButton` has asked. The invoice page is not built on the
+    `{ id, label, count?, className?, hideWhenEmpty?, content }`. The first tab is the
+    default; a list tab with `hideWhenEmpty` is left out while it has no rows. Dokumente
+    (with a mail account "Dokumente & E-Mails": the mails below the documents) is
+    appended by the shell. Keep the tabs few: the overview holds the master data
+    (`FactSheet`), short relation lists (`LinkList`) and member panels
+    (`components/detail/CompactParts.tsx`); a former tab id goes into the page's
+    `aliases` so old links open the tab that holds it now. Adding a tab is one entry
+    there plus its id in `components/x/constants.ts`. The page itself keeps its
+    overview, its tab components and the edit sheet (passed as children). It uses the
+    same `useRecordMutations` with `onDeleted: () => navigate({ to: '/x' })`;
+    `RecordDetail` calls `onDelete` after the "…" menu's Löschen has asked. The invoice page is not built on the
     shell: it has no tabs, no edit sheet, and its own actions. Lists of linked records come
     from `listBy*` procedures taking the id (e.g. `dealMemo.listByPerson`,
     `invoice.listByPerson`, `band.listByResponsiblePerson`); the person page
@@ -461,6 +466,39 @@ utils: utils.x, noun, label, deleteInput, onSaved })`: the form gets
   `tests/e2e/__screenshots__/` — inspect the PDF, not just the screenshot.
 - Issuing a draft re-takes both snapshots, so an invoice freezes the
   parties as they are when it gets its number.
+- **Invoice layouts** (`INVOICE_LAYOUTS` in `InvoiceDocument.tsx`, chosen
+  next to the print buttons): „Geschäftsbrief“ (`LetterInvoiceTemplate.tsx`,
+  the layout of an accounting-software letter: logo top right, sender line
+  and info block, items with unit price and VAT rate, „Summe / x % USt. auf
+  EUR … / Endbetrag“ from `letterFormat.ts`, legal data in four footer
+  columns), „Standard“ and „Agentur“. Its footer flows after the content like
+  every template's (no pinned page footer, see `PagedDocument`).
+- **Document language** is separate from the layout and from the UI
+  language: every layout prints in German and English (each template keeps
+  its words in a `Record<Lang, …>` dictionary; shared parts and
+  `taxSummary.ts` take `lang`). Neither is stored: the print page picks the
+  language with `DocumentLanguageSelect` (`components/print/`), starting
+  from `suggestDocumentLang` (English for a recipient outside the
+  German-speaking countries). Watermark, file name and the email the
+  document is sent with follow the document language. Documents for third
+  parties never go through the UI translation.
+- **Invoices abroad**: `foreignRecipientHint` (`taxSummary.ts`) and
+  `ForeignRecipientHint.tsx` on the print page point out the tax code that
+  usually fits (EU business with VAT ID: reverse charge; outside the EU:
+  not taxable) and warn when reverse charge lacks the buyer's VAT ID. They
+  never change the invoice; the tax advisor decides.
+- **Contract language**: both contract print pages have the same DE/EN
+  switch, and the contract email and file name follow it. Each contract
+  has an English version (`ContractDocumentEn.tsx`,
+  `ManagementContractDocumentEn.tsx`) worded from the user's legally
+  reviewed English templates, with nothing that names the templates'
+  authors. The management agreement keeps the German one's sections and
+  numbering (`managementContractParts.tsx`); the concert contract follows
+  the English concert template's layout (deal sheet, then general terms)
+  with the same data. Passages without a template counterpart are
+  translated from the German contract; `docs/CONTRACT_TRANSLATIONS.md`
+  lists them for legal review. A change to a German clause needs a look at
+  the English version.
 - **Concert contract sections** (`contract/contractSections.ts`): the
   numbers come from `contractSectionNumbers`, never from literals. An
   optional section is left out entirely and every later one moves up, so
@@ -603,6 +641,71 @@ Otherwise the PDF is saved as printed and the toast says what is missing.
   purpose: there is no JS veraPDF, and a JS rebuild of KoSIT would drift
   from the official rules.
 
+## DATEV (Upload Mail)
+
+Going live (moving invoices and customers over from DATEV): `docs/DATEV_GO_LIVE.md`.
+
+The agency keeps its books in DATEV Unternehmen online (DUO). Every document (Beleg) has to get
+there, so an invoice is handed over from its print page: „An DATEV übergeben“ mails the PDF
+the page prints (with the embedded e-invoice when complete) to the **DATEV Upload Mail**
+address of the issuing company's DATEV client. DUO files each mailed PDF as one document, so
+every mail carries exactly one.
+
+- **Addresses per issuing company and category**: DUO gives each client (Mandant) one upload
+  address per document category and files a document by the address it arrives at. The
+  categories (`DatevCategory`, labels `DATEV_CATEGORY_LABELS`) are Rechnungsausgang
+  (`company_invoice_settings.datev_upload_email`), Rechnungseingang, Kasse, Sonstige and
+  Kreditkartenbelege (`datev_upload_email_<category>`, mapped in `DATEV_EMAIL_COLUMNS`), set
+  in Einstellungen › Rechnungen › DATEV (`DatevCard`, `datev.setUploadEmail`). The print page
+  picks the category next to the button, Rechnungsausgang by default; only categories with an
+  address can be picked, and `datev_transfer.category` records where each hand-over went. The sending address (Einstellungen › E-Mail › „Senden von“)
+  must be confirmed in DUO's Upload Mail settings once; DUO ignores mail from other senders.
+- **The send** (`ipc/documentMail.ts` `invoice:datev`, pure part `mail/datevSend.ts`): no
+  compose window - the mail is bookkeeping, not a letter. Drafts are refused (no number, not a
+  document yet); issued, paid, cancelled invoices and Stornorechnungen go.
+- **Exactly once** (`datev_transfer`): a row is written as `pending` before the send and set to
+  `sent` once the server confirmed it - by the send itself or, after an unclear send, by the
+  core's startup probe or „Prüfen“ (`confirmDatevSendFromOp` in `app/mailServices.ts`). A send
+  refused before the server took it deletes the row. The invoice's emails (`invoice_email`)
+  are untouched: a DATEV hand-over is not a mail to the customer and must not count as a
+  Zahlungserinnerung (`nextReminderKind`).
+- **UI**: the print page button shows a check once handed over and asks before a second
+  hand-over (it would be a second Beleg in DUO); the invoice page's Verlauf lists each
+  hand-over (`invoiceHistory`).
+- **Nothing left out**: the Dashboard card „Noch nicht an DATEV übergeben“ (`DatevPendingCard`,
+  `datev.listNotHandedOver`) lists issued invoices and Stornorechnungen of companies with a
+  DATEV address that have no hand-over yet, oldest first, each leading to its print page.
+- **Numbers in step with DATEV**: one place issues a company's invoice numbers. When invoices
+  move over from DATEV, Einstellungen › Rechnungen › Rechnungsnummerierung continues DATEV's
+  last number; the format is plain (1040) or the issue year in front of a padded running number
+  (`year`, 2026813), optionally restarting at 1 each year (`invoice/numbering.ts` `takeNumber`,
+  columns on `company_invoice_settings`). `takeNextInvoiceNumber` refuses an issue date before
+  the company's last issued invoice (`assertChronological`), so numbers and dates reach DATEV in
+  one order. Corrections stay a Storno with the next number; drafts never hold a number.
+- **Kundennummern made in Bookingium**: `customer_number` on company, band and person (one
+  number space, unique per table, `repositories/customerNumbers.ts` refuses one already taken
+  elsewhere). A recipient without one gets the next free number with its first issued invoice
+  (`withCustomerNumberTx` in `invoice/partySnapshots.ts`, from `AppSettings.nextCustomerNumber`,
+  default 10000 = DATEV's first debtor account, skipping numbers already taken); the snapshot
+  freezes it and the Geschäftsbrief prints it. Numbers from DATEV are entered on the company or
+  imported at go-live, and the setting then continues after them.
+- **Receipts (Belege, #225)**: incoming invoices, credit card, cash and other receipts are
+  rows of `receipt` (page Belege, `receipt.router.ts`, `ReceiptService`). Files come from
+  drag & drop, the picker (several at once, taken one after another) or „Als Beleg
+  speichern…“ on a mail attachment; main reads them (`api/sourceFiles.ts`), the renderer
+  only names the source. Photos (JPG, PNG) become a one-page PDF (`receipts/receiptFiles.ts`),
+  e-invoice XML is kept as XML; an e-invoice fills date, amount, number and supplier
+  (`readSellerParty`). `file_name` is the name DATEV is shown and can be changed; the stored
+  file never moves. A receipt belongs to the default company unless another is picked, stored
+  at creation. „An DATEV übergeben“ mails it to the company's address for its category with the
+  same ledger: `datev_transfer` holds exactly one of `invoice_id` / `receipt_id`. The Dashboard
+  card „Belege noch nicht an DATEV übergeben“ lists receipts of companies with an address for
+  their category and no hand-over. The Reisekostenabrechnung is a second step of #225.
+- **Neutral on purpose**: the table and the send are named after DATEV, not after invoices. The DATEV API
+  (`accounting:documents`) can replace the mail later behind the same ledger.
+- **Tests**: `tests/datev.test.ts` (mail, bookkeeping, address), `tests/e2e/invoice-email.spec.ts`
+  (no address, no account), `tests/e2e/mail-client.spec.ts` (the real send, needs the sandbox).
+
 ## Import
 
 `main/import/` is pure: `readImportFile` reads the sheet and suggests the
@@ -638,6 +741,56 @@ already exist (matched by name) only get their empty fields filled.
   add nobody; a record already on the list is skipped (unique index), so a
   second import of the same file adds only the new ones. A filter list
   can't take members, and the whole import is rolled back then.
+
+## Releases and label copies (#289)
+
+A release (`release`) comes out as products (`release_product`, each with its
+own UPC and catalogue number) that share tracks (`release_track`, one ISRC
+each) through `release_product_track` (position, disc, side). Credits of the
+whole release and performers of a track are `release_contributor`
+(`track_id` null for the release), the work behind a track is
+`release_work_share`. `release.band_id` is `SET NULL`: deleting a band keeps
+its releases. A release owns documents (`owner_type = 'release'`) but is no
+`LINKABLE_RECORD_TYPES` record: no follow-ups, appointments, mail links or
+document links. The label is `release.label_company_id` (a company, `SET
+NULL`) next to `release.label`, the label as printed; the DTO's `labelShown`
+is the printed label or else the company's name, like `artist` for the band.
+The company page lists its releases in a "Releases" tab. A label copy links
+the company found by the file's label name (`companyIdByName`: exact, else
+the same name without legal forms like "Handels GmbH", only if one fits) when
+the release has none, and budget measures take it as their partner.
+
+Label copies are read by pure parsers in `main/release/import/`:
+`excelTemplate.ts` (a label's workbook, sheets recognised by content: general
+info, one sheet per product with its tracklist, singles, colour variants,
+lyrics, budget) and `openplayPdf.ts` (the distributor's PDF report via
+`einvoice/pdfText`). Some templates keep the tracklist on the info sheet with
+other blocks below it (band pages, one link per row): a tracklist row needs a
+number, an ISRC or a duration, and a labelled row without them ends the list.
+A tracklist with nothing that makes it a product (no format, codes or
+packaging) only gives the tracks. Columns of the line-up, guest and writer
+tables come from their title row; writers in one cell are split on `/ , ;`
+with "(50%)" read as their share; lyrics columns are found by "Track 1" or by
+the track titles. Both produce a `ParsedLabelCopy`; `plan.ts` compares it
+with a release and merges it. `ReleaseImportService` finds the release by its
+codes (UPC, catalogue number, ISRC), builds the preview and applies it:
+
+- empty fields are filled; a differing head field only changes when the user
+  ticks it, differing tracks/products only with "abweichende Angaben
+  übernehmen"; performers, writers and tracklists are taken when the release
+  has none;
+- the original file is filed at the release as `label_copy` (once). The copy
+  comes from a picked file or a mail attachment (`LabelCopyOrigin`, read in
+  main through `api/sourceFiles.ts`; "Als Labelcopy einlesen…" on an Excel or
+  PDF attachment), and an attachment's document keeps the mail's Message-ID;
+- budget lines with an amount (or marked done) become marketing measures with
+  `release_id`, `payer = 'label'` and the label company as partner. The
+  marketing totals count only `payer = 'us'` as our cost, the rest as
+  "extern bezahlt".
+
+Durations: labels type "2:47" into hh:mm cells (2 h 47 min). `xlsx.ts` reads
+time formats as times, and `parseTrackDuration` takes a value longer than any
+track as one unit down (minutes:seconds), with a warning in the preview.
 
 ## Agency bookings (Agenturbuchungen, #103)
 
@@ -675,9 +828,63 @@ or all of an agency). They go away with their band (`ON DELETE CASCADE`).
   links to them: there is no detail page.
 - **Map.** `MapService` passes the active ones (not cancelled) to
   `buildMapData` as event rows with `agency` set and `venue_id: null`. They
-  draw as `type: 'agency'` markers (teal) with the kind's default radius
-  clause, block or endanger venues, and collide with the what-if booking
-  like own events; blocks and conflicts carry `agency`.
+  draw as `type: 'agency'` markers (teal) with the radius clause their
+  export gave (Gebietsschutz km / Wochen davor / danach columns), else the
+  kind's default; they block or endanger venues, and collide with the
+  what-if booking and with the band's own shows like own events; blocks and
+  conflicts carry `agency`.
+
+## Tour import (Tourdaten)
+
+Events › "Tourdaten importieren" (`TourImportDialog`, `tourImport` router,
+`TourImportService`, `TourImportRepository`): a tour sheet becomes own events.
+The file comes through `import:pickFile` like every list import; the pure
+`import/tourDates.ts` plans.
+
+- **Excel.** Every import reads `.xlsx` (first sheet) besides CSV:
+  `import/xlsx.ts` unpacks the parts with Node's zlib, no spreadsheet
+  library. Shared and inline strings, numbers (decimal comma, no float
+  noise), date-formatted cells as DD.MM.YYYY (built-in and custom date
+  formats, Excel's 1900 leap-year quirk), zero-padded formats ("00000",
+  postcodes) keep their zeros. Rows keep their sheet row numbers.
+- **One row, one event,** found again by band and date (a band plays one
+  show a day): the next version of the sheet updates instead of
+  duplicating, and only mapped columns with a value change an existing
+  event. Columns: date, band (must exist, like the agency import), event
+  name (else "Band – Club"), club/festival, address, kind, status, tour,
+  deal, fee, ticket prices, show time, radius clause (km, weeks
+  before/after), notes. Amounts take "1.500 €", "1500,50", "1,500.50".
+- **Venues** are matched by name, and by city when both sides know it; an
+  unknown one is created once per name and city (with its address), unless
+  the dialog's switch is off - then the place goes into the event's notes.
+- **Tour.** `deal_memo.tour` ('' for none, migration 0046): from a Tour
+  column, else the dialog's tour. Editable in the event's Übersicht, a
+  column and a filter in the event list (`getAllPaginated({ tour })`), and a
+  map filter. `tourImport.tours` lists the tours events name.
+- Columns, tour and defaults are remembered per header layout
+  (`tourImport:<sha1>` in `app_setting`). Writing schedules the calendar
+  file update.
+
+## Map: radius clauses
+
+`map/markers.ts` (pure) builds what the map page draws from `MapService`'s
+rows; `map/radius.ts` holds the clause rules (event, else venue, else the
+kind's default per field; Einstellungen › Allgemein).
+
+- **Filters:** kind, band, tour, date range; "Anfrage prüfen" is the
+  what-if booking of a venue on a date.
+- **Rings:** around each show its clause (dashed for open offers);
+  "Umkreis um alle Orte" adds a thin dotted ring of their clause around
+  every club and festival (`radiusKm` on venue markers).
+- **Overlaps** (`showConflicts`): two shows of the same band collide when
+  one lies inside the other's ring while its date falls in the other's
+  window; cancelled and unlocated shows are out. Every pair of a band is
+  checked (windows differ in size). Shows carry `conflicts`; the popup, the
+  status card and the list name them.
+- **"Shows im Gebietsschutz"** below the map (`ShowTable`, pure sorting in
+  `showRows.ts`): every shown event and agency booking with band, kind,
+  tour, km and window, overlaps; sortable by each column, a row centres the
+  map on its show.
 
 ## Mailing lists (Verteiler)
 
@@ -855,6 +1062,37 @@ is on (`appointment`, `appointment` router, `AppointmentService`).
   UID, so a second take-over opens the stored appointment and saving
   updates it. A cancellation leaves an imported appointment alone.
 - **Not yet:** recurring appointments.
+
+### Subscribed calendars and the public address (#53)
+
+- **Other calendars in Bookingium:** "Einstellungen › Kalender › Abonnierte
+  Kalender" takes an ICS address (https or webcal: Google's secret iCal
+  address, an iCloud public calendar, an Outlook published calendar).
+  `calendar_subscription` (name, url, color, enabled) is synced; what was
+  fetched lives in `calendar_subscription_cache` (in `LOCAL_TABLES`), so each
+  computer fetches for itself and keeps the last good feed offline.
+  `CalendarSubscriptionService` (singleton) fetches on start, every 30
+  minutes and on demand through `FeedFetcher` (tests swap its `fetch`); a
+  subscription that arrived through sync is fetched the first time the
+  calendar asks. Adding fetches first and refuses an address that is not a
+  calendar. The pure `calendar/subscribed.ts` parses with `ical.js` and
+  expands a range (`entriesBetween`): RRULE/RDATE minus EXDATE, moved or
+  changed occurrences (RECURRENCE-ID), times converted to the system zone
+  (VTIMEZONE in the feed, else `resolveZone` as for invitations), floating
+  times as written, all-day DTEND exclusive. The calendar page shows the
+  entries read-only (violet line on the day, own section in the agenda and
+  the day panel); they never go into Bookingium's own file.
+- **Bookingium in other apps:** calendar apps fetch subscriptions from
+  their own servers (Google, Outlook.com) or the device, so the file needs a
+  public web address; a local HTTP server would only reach this computer,
+  and there is no Bookingium cloud. The file goes into a OneDrive or Dropbox
+  folder and is shared "anyone with the link"; `calendar/shareLink.ts` turns
+  the share link into the direct download address (OneDrive personal via the
+  shares API, SharePoint `download=1`, Dropbox `dl=1`, Google Drive
+  `uc?export=download`), and `CalendarFeedService.checkShareLink` fetches it
+  and checks PRODID, entry count and write time (DTSTAMP) against the last
+  write here. The link is kept per computer (`calendarFeedShareUrl`, in
+  `LOCAL_SETTING_KEYS`) and dropped when the file changes.
 
 ## Mail client
 

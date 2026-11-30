@@ -1,13 +1,17 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { ArrowLeft, Pencil } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, Combine, Pencil, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageErrorState } from '@/components/load-states'
-import { DeleteRecordButton } from '@/components/detail/DeleteRecordButton'
+import { MergeDialog } from '@/components/detail/MergeDialog'
+import { MoreActions } from '@/components/detail/MoreActions'
+import { Tip } from '@/components/Tip'
+import { confirmDelete } from '@/lib/confirm'
 import { TabCount } from '@/components/detail/DetailParts'
-import { emptyTabClass } from '@/components/detail/tabStyles'
 import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
+import { RelatedDocumentsSection } from '@/components/documents/RelatedDocumentsSection'
 import { MailHistoryPanel } from '@/components/mail/MailHistoryPanel'
 import { FollowUpButton, RecordFollowUps } from '@/components/follow-ups/RecordFollowUps'
 import { useDetailTab } from '@/hooks/useDetailTab'
@@ -16,7 +20,12 @@ import type { RecentRecordKind } from '@/lib/recentRecords'
 import { useHasMailAccount } from '@/hooks/useHasMailAccount'
 import { deleteQuestion } from '@/lib/recordCopy'
 import { isNotFound, type QueryError } from '@/lib/queryErrors'
-import type { DocumentOwnerType } from '../../../../main/api/schemas/document.schema'
+import {
+  isLinkableRecordType,
+  type DocumentOwnerType
+} from '../../../../main/api/schemas/document.schema'
+import { t } from '../../../../main/i18n/translate'
+import { StaffShareButton } from '@/components/staff/StaffShareButton'
 
 /**
  * #172: the skeleton every record detail page shares (band, company, person, venue).
@@ -103,6 +112,8 @@ export interface DetailTab<TTab extends string = string> {
   count?: number
   /** Width of the tab content, e.g. `max-w-2xl` for a card list */
   className?: string
+  /** A list tab without rows is left out (until it is the open one) */
+  hideWhenEmpty?: boolean
   content: ReactNode
 }
 
@@ -114,6 +125,7 @@ export function RecordDetail<TTab extends string>({
   onDelete,
   deleting,
   isTab,
+  aliases,
   tabs,
   documents,
   children
@@ -128,6 +140,8 @@ export function RecordDetail<TTab extends string>({
   deleting: boolean
   /** The route's tab guard (`components/<obj>/constants.ts`); the first tab is the default */
   isTab: (value: unknown) => value is TTab
+  /** Former tabs that are now a section of another one (`useDetailTab`) */
+  aliases?: Partial<Record<string, TTab>>
   /** The page's own tabs, without Dokumente and E-Mails */
   tabs: DetailTab<TTab>[]
   /** The Dokumente tab: its count, the panel's title and anything shown below the panel */
@@ -138,33 +152,45 @@ export function RecordDetail<TTab extends string>({
   const navigate = useNavigate()
   const hasMailAccount = useHasMailAccount()
   const fallback = tabs[0].id
-  const activeTab = useDetailTab(isTab, fallback)
-  const followUpRecord = { type: record.type, id: record.id, name: record.name }
+  const activeTab = useDetailTab(isTab, fallback, {
+    mails: 'documents' as TTab,
+    ...aliases
+  })
+  const [merging, setMerging] = useState(false)
+  const canMerge =
+    record.type === 'company' ||
+    record.type === 'person' ||
+    record.type === 'venue' ||
+    record.type === 'band'
+  // #289: a release keeps documents, but has no follow-ups, mails or linked documents
+  const recordType = record.type
+  const followUpRecord = isLinkableRecordType(recordType)
+    ? { type: recordType, id: record.id, name: record.name }
+    : null
   useRecentRecordVisit({ kind: record.type as RecentRecordKind, label: record.name })
 
+  // Documents and mails are one tab: both are what was exchanged about the record
   const allTabs: DetailTab[] = [
-    ...tabs,
+    ...tabs.filter((tab) => !(tab.hideWhenEmpty && tab.count === 0 && tab.id !== activeTab)),
     {
       id: 'documents',
-      label: 'Dokumente',
+      label: hasMailAccount && followUpRecord ? t('Dokumente & E-Mails') : t('Dokumente'),
       count: documents.count,
       className: 'space-y-8',
       content: (
         <>
           <DocumentsPanel ownerType={record.type} ownerId={record.id} title={documents.title} />
+          {followUpRecord && <RelatedDocumentsSection kind={followUpRecord.type} id={record.id} />}
           {documents.extra}
+          {hasMailAccount && followUpRecord && (
+            <section className="space-y-3">
+              <h2 className="text-base font-semibold">E-Mails</h2>
+              <MailHistoryPanel entityType={followUpRecord.type} entityId={record.id} />
+            </section>
+          )}
         </>
       )
-    },
-    ...(hasMailAccount
-      ? [
-          {
-            id: 'mails',
-            label: 'E-Mails',
-            content: <MailHistoryPanel entityType={record.type} entityId={record.id} />
-          }
-        ]
-      : [])
+    }
   ]
 
   return (
@@ -186,21 +212,46 @@ export function RecordDetail<TTab extends string>({
             {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
           </div>
           <div className="mt-1 flex shrink-0 items-center gap-2">
-            <FollowUpButton record={followUpRecord} />
+            {/* #262: a band shared with employees passes on its booking work */}
+            {(record.type === 'band' ||
+              record.type === 'person' ||
+              record.type === 'company' ||
+              record.type === 'venue') && (
+              <StaffShareButton entity={record.type} entityId={record.id} />
+            )}
+            {followUpRecord && <FollowUpButton record={followUpRecord} />}
             <Button size="sm" variant="outline" className="gap-1.5" onClick={onEdit}>
               <Pencil className="h-3.5 w-3.5" />
-              Bearbeiten
+              {t('Bearbeiten')}
             </Button>
-            <DeleteRecordButton
-              confirmTitle={deleteQuestion(record.name)}
-              pending={deleting}
-              onDelete={onDelete}
+            <MoreActions
+              actions={[
+                ...(canMerge
+                  ? [
+                      {
+                        label: t('Zusammenführen…'),
+                        icon: <Combine className="h-3.5 w-3.5" />,
+                        onSelect: () => setMerging(true)
+                      }
+                    ]
+                  : []),
+                {
+                  label: t('Löschen…'),
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  destructive: true,
+                  disabled: deleting,
+                  onSelect: () =>
+                    void confirmDelete(deleteQuestion(record.name)).then((ok) => ok && onDelete())
+                }
+              ]}
             />
           </div>
         </div>
       </div>
 
-      <RecordFollowUps record={followUpRecord} />
+      {followUpRecord && <RecordFollowUps record={followUpRecord} />}
+      {/* the tip explains follow-ups and merging, which a release does not have */}
+      {followUpRecord && <Tip id="recordActions" className="mb-4" />}
 
       <Tabs
         value={activeTab}
@@ -218,7 +269,7 @@ export function RecordDetail<TTab extends string>({
         {/* Tabs wrap onto a second row in narrow windows */}
         <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
           {allTabs.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id} className={emptyTabClass(tab.count)}>
+            <TabsTrigger key={tab.id} value={tab.id}>
               {tab.label}
               <TabCount count={tab.count} />
             </TabsTrigger>
@@ -232,6 +283,14 @@ export function RecordDetail<TTab extends string>({
         ))}
       </Tabs>
 
+      {merging && canMerge && (
+        <MergeDialog
+          kind={record.type as 'company' | 'person' | 'venue' | 'band'}
+          id={record.id}
+          name={record.name}
+          onClose={() => setMerging(false)}
+        />
+      )}
       {children}
     </div>
   )

@@ -1,4 +1,5 @@
 import type { DraftInput, MessageDetail, SavedDraft } from '../../../../main/mailclient/core/types'
+import { t, uiLocale } from '../../../../main/i18n/translate'
 
 export type Address = { name: string; email: string }
 
@@ -52,8 +53,8 @@ function sender(message: MessageDetail): string {
 function formatDate(message: MessageDetail): string {
   const iso = message.date ?? message.internalDate
   return iso
-    ? new Date(iso).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' })
-    : 'unbekanntem Datum'
+    ? new Date(iso).toLocaleString(uiLocale(), { dateStyle: 'medium', timeStyle: 'short' })
+    : t('unbekanntem Datum')
 }
 
 function prefixed(subject: string, prefix: string, known: RegExp): string {
@@ -108,11 +109,11 @@ export function forwardCompose(message: MessageDetail): ComposeState {
     list.map((a) => (a.name ? `${a.name} <${a.email}>` : a.email)).join(', ')
   const header = [
     FORWARD_HEADER,
-    `Von: ${field([{ name: message.fromName, email: message.fromEmail }])}`,
-    `Datum: ${formatDate(message)}`,
-    `Betreff: ${message.subject}`,
-    `An: ${field(message.to)}`,
-    ...(message.cc.length ? [`Cc: ${field(message.cc)}`] : [])
+    t('Von: {{field}}', { field: field([{ name: message.fromName, email: message.fromEmail }]) }),
+    t('Datum: {{formatDate}}', { formatDate: formatDate(message) }),
+    t('Betreff: {{subject}}', { subject: message.subject }),
+    t('An: {{field}}', { field: field(message.to) }),
+    ...(message.cc.length ? [t('Cc: {{field}}', { field: field(message.cc) })] : [])
   ].join('\n')
   return {
     ...emptyCompose(),
@@ -121,12 +122,32 @@ export function forwardCompose(message: MessageDetail): ComposeState {
     forwardsFrom: message.id,
     forwardedNames: message.attachments
       .filter((a) => !a.isInline || !a.contentId)
-      .map((a) => a.filename || 'Anhang')
+      .map((a) => a.filename || t('Anhang'))
+  }
+}
+
+/**
+ * #240: "Als neue Nachricht bearbeiten" (Thunderbird's "Als neu bearbeiten", Outlook's "Erneut
+ * senden"): recipients, subject, text and attachments of a mail in a fresh editor
+ */
+export function editAsNewCompose(message: MessageDetail): ComposeState {
+  return {
+    ...emptyCompose(),
+    to: message.to.map((a) => ({ name: a.name, email: a.email })),
+    cc: message.cc.map((a) => ({ name: a.name, email: a.email })),
+    subject: message.subject,
+    bodyText: plainText(message).replace(/\s+$/, '') + '\n',
+    forwardsFrom: message.attachments.some((a) => !a.isInline || !a.contentId)
+      ? message.id
+      : undefined,
+    forwardedNames: message.attachments
+      .filter((a) => !a.isInline || !a.contentId)
+      .map((a) => a.filename || t('Anhang'))
   }
 }
 
 /** Marks the start of a forwarded mail's header block (B8: the signature goes above it) */
-const FORWARD_HEADER = '---------- Weitergeleitete Nachricht ----------'
+const FORWARD_HEADER = t('---------- Weitergeleitete Nachricht ----------')
 
 /**
  * B8: the signature goes between the new text and the quote, and only once. * The editor keeps the body as plain text, so a signature is appended as text.
@@ -139,12 +160,18 @@ export function withSignature(state: ComposeState, signature: string | undefined
   // Above the quote: everything from the first quoted line or the forwarded header
   // stays below the signature
   const lines = state.bodyText.split('\n')
-  const quoteAt = lines.findIndex((line) => line.startsWith('>') || line.startsWith(FORWARD_HEADER))
+  let quoteAt = lines.findIndex((line) => line.startsWith('>') || line.startsWith(FORWARD_HEADER))
+  // #305: a reply's "Am … schrieb …:" line belongs to the quote, so the signature goes above it
+  if (quoteAt > 0 && lines[quoteAt].startsWith('>') && lines[quoteAt - 1].trim() !== '') {
+    quoteAt -= 1
+  }
+  // #305: the text above the quote is ONE string. It used to be spread (`...text`), which put
+  // every character of the reply header on a line of its own.
   const body =
     quoteAt < 0
       ? `${state.bodyText.replace(/\s+$/, '')}\n\n${text}\n`
       : [
-          ...lines.slice(0, quoteAt).join('\n').replace(/\s+$/, ''),
+          lines.slice(0, quoteAt).join('\n').replace(/\s+$/, ''),
           '',
           text,
           '',

@@ -1,10 +1,11 @@
 import { ipcMain } from 'electron'
+import { randomUUID } from 'crypto'
 import { basename } from 'path'
 import { container } from 'tsyringe'
 import { InvoiceMapper } from '../api/mappers/invoice.mapper'
 import type { FollowUpRecord } from '../api/schemas/followUp.schema'
 import type { InvoiceEmailKind } from '../api/schemas/invoice.schema'
-import type { AppSettings, EmailTemplate, EmailTemplateKind } from '../api/schemas/settings.schema'
+import type { EmailTemplate, EmailTemplateKind } from '../api/schemas/settings.schema'
 import { createAppWindow } from '../app/windows'
 import type { ComposeDraft, ComposeResult } from '../mail/composeWindow'
 import {
@@ -14,16 +15,23 @@ import {
   type ContractDocument,
   type ContractEmailData
 } from '../mail/contractEmail'
+import { datevMail, datevRefusal, sendDatevMail } from '../mail/datevSend'
+import { DATEV_CATEGORY_LABELS, DatevCategory } from '../api/schemas/datev.schema'
 import { saveEmailPdf } from '../mail/emailPdf'
 import { invoiceEmail, type Lang } from '../mail/invoiceEmail'
-import { invoiceComposes, invoiceSendAccount, type DocumentCompose } from '../mail/invoiceSend'
-import { listMailAccounts, type MailAccountDto } from '../mailclient/accounts'
+import { invoiceComposes, type DocumentCompose } from '../mail/invoiceSend'
+import { mailClient } from '../mailclient/MailClientService'
+import { DatevService } from '../services/DatevService'
+import { AccessService } from '../services/AccessService'
 import { ContractService } from '../services/ContractService'
+import { DealMemoService } from '../services/DealMemoService'
+import { localIsoDate } from '../services/OpenItemsService'
 import { InvoiceService } from '../services/InvoiceService'
 import { MailTemplateService } from '../services/MailTemplateService'
 import { ManagementContractService } from '../services/ManagementContractService'
 import { SettingsService } from '../services/SettingsService'
 import { failure } from './handlerUtils'
+import { documentSender } from '../mail/documentSender'
 import { documentPdf } from './print'
 
 /**
@@ -42,7 +50,7 @@ import { documentPdf } from './print'
  * is gone when the window closes. Not an IPC channel: only invoice:email and
  * contract:email (#120) open it.
  */
-function openComposeWindow(input: {
+export function openComposeWindow(input: {
   draft: ComposeDraft
   compose: DocumentCompose
   /** #121: where a "Wiedervorlage ohne Antwort" of this mail is filed */
@@ -56,7 +64,7 @@ function openComposeWindow(input: {
     // base64 of the UTF-8 JSON: the JSON has characters that would break the URL fragment
     draft: Buffer.from(JSON.stringify(input.draft), 'utf8').toString('base64'),
     // the name only, for the attachment chip - the window never learns the path
-    attachment: input.compose.fileName,
+    attachment: 'fileName' in input.compose ? input.compose.fileName : '',
     record: `${input.record.type}:${input.record.id}`
   })
   return new Promise<ComposeResult>((resolve) => {
@@ -72,23 +80,6 @@ function openComposeWindow(input: {
 /** #136: the fixed text of Einstellungen › E-Mail › E-Mail-Vorlagen, edited or default */
 function mailTemplateText(kind: EmailTemplateKind, lang: 'de' | 'en'): EmailTemplate {
   return container.resolve(MailTemplateService).documentTemplate(kind, lang)
-}
-
-/**
- * I7 (MR-12): the account invoices and contracts go out from, chosen in the settings; checked
- * before anything is written or opened. #136: bookingum's own editor is the only way they
- * are sent, so without an account there is nothing to open. `setup`: the renderer offers
- * Einstellungen › E-Mail.
- */
-function documentSender(
-  settings: AppSettings
-): { account: MailAccountDto } | { error: string; setup: true } {
-  const accounts = listMailAccounts()
-  if (accounts.length === 0) {
-    return { error: 'Zum Senden zuerst ein E-Mail-Konto hinzufügen.', setup: true }
-  }
-  const sender = invoiceSendAccount(settings.invoiceMailAccountId, accounts)
-  return 'error' in sender ? { ...sender, setup: true } : sender
 }
 
 export function registerDocumentMailIpc(): void {
@@ -147,9 +138,81 @@ export function registerDocumentMailIpc(): void {
   )
 
   /**
+   * "An DATEV übergeben" of the invoice print page: the window's PDF (with e-invoice) mailed to
+   * the DATEV Upload Mail address of the issuing company, from the invoice sending account.
+   * No compose window - DATEV reads the attachment, not the letter (mail/datevSend.ts).
+   */
+  ipcMain.handle(
+    'invoice:datev',
+    async (
+      event,
+      {
+        invoiceId,
+        fileName,
+        category = 'outgoing'
+      }: { invoiceId: number; fileName: string; category?: DatevCategory }
+    ) => {
+      try {
+        // #262: DATEV is company-internal, closed in staff access
+        if (!container.resolve(AccessService).isAdmin()) {
+          return {
+            success: false,
+            error: 'Die DATEV-Übergabe ist im Mitarbeiterzugang gesperrt.'
+          }
+        }
+        if (!DatevCategory.safeParse(category).success) {
+          return { success: false, error: 'Unbekannte DATEV-Belegkategorie' }
+        }
+        const entity = await container.resolve(InvoiceService).getInvoicePrintData(invoiceId)
+        if (!entity) return { success: false, error: 'Rechnung nicht gefunden' }
+        const data = InvoiceMapper.toPrintDto(
+          entity,
+          entity.issuerSnapshot ?? null,
+          entity.recipientSnapshot ?? null
+        )
+        const refusal = datevRefusal(data.invoice)
+        if (refusal) return { success: false, error: refusal }
+        const datev = container.resolve(DatevService)
+        const to = await datev.uploadEmailOf(data.invoice.companyId, category)
+        if (!to) {
+          return {
+            success: false,
+            error: `Für ${data.invoice.companyName} ist keine DATEV-Adresse für „${DATEV_CATEGORY_LABELS[category]}“ hinterlegt.`,
+            setup: 'datev' as const
+          }
+        }
+        const sender = documentSender(container.resolve(SettingsService).get())
+        if ('error' in sender) return { success: false, ...sender }
+        const name = fileName.replace(/\.pdf$/i, '')
+        const { pdf, eInvoice } = await documentPdf(event.sender, name, invoiceId)
+        const sent = await sendDatevMail(
+          {
+            ledger: datev,
+            send: (mail, accountId) =>
+              mailClient.call('sendMail', [mail, null, accountId]) as Promise<{
+                messageId: string
+              }>
+          },
+          {
+            invoiceId,
+            category,
+            accountId: sender.account.id,
+            mail: datevMail({ data, to, fileName: `${name}.pdf`, pdf, sendKey: randomUUID() })
+          }
+        )
+        return { success: true, to, category, messageId: sent.messageId, eInvoice }
+      } catch (error) {
+        console.error('Error handing an invoice to DATEV:', error)
+        return failure(error)
+      }
+    }
+  )
+
+  /**
    * #120: a contract print page's mail, from the "Vertrag" template, opened in the compose
    * window like an invoice's. The recipient comes from the stored contract, not the renderer.
-   * Nothing is recorded on the contract: it has no email history.
+   * The contract has no email history; a sent concert contract only sets its event's
+   * contract_sent_at (#201).
    */
   ipcMain.handle(
     'contract:email',
@@ -193,6 +256,12 @@ export function registerDocumentMailIpc(): void {
           },
           record
         })
+        // #201: a concert contract that really went out waits to come back signed
+        if (composed.sent && contract === 'concert') {
+          await container
+            .resolve(DealMemoService)
+            .updateDealMemo({ id, contractSentAt: localIsoDate() })
+        }
         return { success: true, sent: composed.sent }
       } catch (error) {
         console.error('Error creating contract email:', error)

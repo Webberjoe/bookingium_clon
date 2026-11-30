@@ -21,6 +21,7 @@ import {
   isEventBasicsValid,
   openedForm,
   wizardPayload,
+  type WizardCarry,
   withCreatedItem,
   type SetWizardField,
   type WizardFormData,
@@ -31,6 +32,7 @@ import { VenueQuickCreateDialog } from '@/components/quick-create/VenueQuickCrea
 import { PersonQuickCreateDialog } from '@/components/quick-create/PersonQuickCreateDialog'
 import { personFromSearch, type PersonPrefill } from '@/components/quick-create/personPrefill'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
+import { t } from '../../../../main/i18n/translate'
 
 interface CreateEventWizardProps {
   isOpen: boolean
@@ -44,6 +46,10 @@ interface CreateEventWizardProps {
   newPersonPrefill?: PersonPrefill
   /** Replaces the dialog's description */
   description?: string
+  /** Replaces the dialog's title */
+  title?: string
+  /** #199: fields of a duplicated event the steps do not show, created as they are */
+  carry?: WizardCarry
 }
 
 /**
@@ -58,7 +64,9 @@ export function CreateEventWizard({
   initialDate,
   prefill,
   newPersonPrefill,
-  description
+  description,
+  title = t('Neues Event anlegen'),
+  carry
 }: CreateEventWizardProps) {
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<WizardFormData>(EMPTY_WIZARD_FORM)
@@ -97,18 +105,20 @@ export function CreateEventWizard({
     onSuccess: (memo) => {
       if (memo.status === 'pending') {
         // Not confirmed yet: offer a reminder to follow up on it
-        void nudgeFollowUp(`Event "${memo.name}" erstellt`, {
+        void nudgeFollowUp(t('Event "{{name}}" erstellt', { name: memo.name }), {
           record: { type: 'event', id: memo.id, name: memo.name },
-          note: 'Zusage einholen'
+          note: t('Zusage einholen')
         })
       } else {
-        toast.success('Event erstellt', { description: `"${form.name}" wurde hinzugefügt.` })
+        toast.success(t('Event erstellt'), {
+          description: t('"{{name}}" wurde hinzugefügt.', { name: form.name })
+        })
       }
       utils.dealMemo.getAllPaginated.invalidate()
       handleClose()
       onSuccess(memo as unknown as DealMemoListItemDto)
     },
-    onError: (e) => toast.error('Event konnte nicht erstellt werden', { description: e.message })
+    onError: (e) => toast.error(t('Event konnte nicht erstellt werden'), { description: e.message })
   })
 
   const handleClose = () => {
@@ -126,7 +136,7 @@ export function CreateEventWizard({
 
   const handleSubmit = () => {
     if (!step1Valid) return
-    createMemo.mutate(wizardPayload(form))
+    createMemo.mutate(wizardPayload(form, carry))
   }
 
   const bandItems = withCreatedItem(
@@ -151,10 +161,12 @@ export function CreateEventWizard({
       <Dialog open={isOpen} onOpenChange={handleClose}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Neues Event anlegen</DialogTitle>
+            <DialogTitle>{title}</DialogTitle>
             <DialogDescription>
               {description ??
-                'Erforderliche Felder ausfüllen. Optionale Schritte können später ergänzt werden.'}
+                t(
+                  'Erforderliche Felder ausfüllen. Optionale Schritte können später ergänzt werden.'
+                )}
             </DialogDescription>
           </DialogHeader>
 
@@ -196,7 +208,7 @@ export function CreateEventWizard({
             <div className="flex gap-2">
               {step > 1 && (
                 <Button type="button" variant="ghost" onClick={() => setStep(step - 1)}>
-                  Zurück
+                  {t('Zurück')}
                 </Button>
               )}
             </div>
@@ -205,7 +217,7 @@ export function CreateEventWizard({
                 <>
                   {step > 1 && (
                     <Button type="button" variant="outline" onClick={() => setStep(step + 1)}>
-                      Überspringen
+                      {t('Überspringen')}
                     </Button>
                   )}
                   <Button
@@ -213,7 +225,7 @@ export function CreateEventWizard({
                     onClick={() => setStep(step + 1)}
                     disabled={step === 1 && !step1Valid}
                   >
-                    Weiter
+                    {t('Weiter')}
                   </Button>
                 </>
               )}
@@ -223,7 +235,7 @@ export function CreateEventWizard({
                   onClick={handleSubmit}
                   disabled={!step1Valid || createMemo.isPending}
                 >
-                  {createMemo.isPending ? 'Wird erstellt…' : 'Event anlegen'}
+                  {createMemo.isPending ? t('Wird erstellt…') : t('Event anlegen')}
                 </Button>
               )}
               {step === 1 && step1Valid && (
@@ -233,7 +245,7 @@ export function CreateEventWizard({
                   onClick={handleSubmit}
                   disabled={createMemo.isPending}
                 >
-                  {createMemo.isPending ? 'Wird erstellt…' : 'Schnell anlegen'}
+                  {createMemo.isPending ? t('Wird erstellt…') : t('Schnell anlegen')}
                 </Button>
               )}
             </div>

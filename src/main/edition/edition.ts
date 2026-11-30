@@ -1,0 +1,115 @@
+// Branchenprofil ("Branche"): which industry the app is set up for. An edition only changes what
+// the UI names and shows - the wording (edition/dictionary.ts through t(), the nouns in
+// api/terms.ts) and the modules - never the data model, so switching back shows everything again.
+// Pure module: main imports it directly, the renderer by relative path.
+//
+// Kept per computer like the UI language (app/edition.ts). The renderer sets it once per window
+// load in i18nSetup.ts, before any page module runs, and a change reloads the window, so
+// module-scope labels (ROUTES titles, label maps) are built with the right edition.
+
+import { z } from 'zod'
+
+export const EditionId = z.enum(['music', 'general', 'rental'])
+export type EditionId = z.infer<typeof EditionId>
+
+/** Parts of the app an edition can leave out; their data stays */
+export const EditionModule = z.enum([
+  'hotels',
+  'map',
+  // Festivals as a list of their own; without, clubs and festivals are one list (Einsatzorte)
+  'festivals',
+  // The concert contract (Auftrittsvertrag): print, mail
+  'contract',
+  // Tagesablauf of an event
+  'itinerary',
+  // Agenturbuchungen: shows other agencies booked, and their import
+  'agency',
+  // Management contracts and shares of a band
+  'management',
+  // Tours, tour dates import, show folders, the booking archive import
+  'tours',
+  // Releases and label copies
+  'releases',
+  // A band's marketing plan and its agreements (Bandübernahme, Verlag)
+  'marketing'
+])
+export type EditionModule = z.infer<typeof EditionModule>
+
+/**
+ * Fields of an event (deal memo) an edition can leave out of forms and pages; the columns stay
+ * and keep what they hold. ticketPrices: VVK/AK and ticket sales. posters: Plakate.
+ */
+export const EditionField = z.enum(['ticketPrices', 'posters'])
+export type EditionField = z.infer<typeof EditionField>
+
+export type EditionInfo = {
+  id: EditionId
+  hiddenModules: readonly EditionModule[]
+  hiddenFields: readonly EditionField[]
+}
+
+export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
+  music: {
+    id: 'music',
+    hiddenModules: [],
+    hiddenFields: []
+  },
+  general: {
+    id: 'general',
+    hiddenModules: [
+      'hotels',
+      'map',
+      'festivals',
+      'contract',
+      'itinerary',
+      'agency',
+      'management',
+      'tours',
+      'releases',
+      'marketing'
+    ],
+    hiddenFields: ['ticketPrices', 'posters']
+  },
+  // Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft für einen Zeitraum
+  rental: {
+    id: 'rental',
+    hiddenModules: [
+      'hotels',
+      'map',
+      'festivals',
+      'contract',
+      'itinerary',
+      'agency',
+      'management',
+      'tours',
+      'releases',
+      'marketing'
+    ],
+    hiddenFields: ['ticketPrices', 'posters']
+  }
+}
+
+export const DEFAULT_EDITION: EditionId = 'music'
+
+export function isEdition(value: unknown): value is EditionId {
+  return EditionId.safeParse(value).success
+}
+
+let current: EditionId = DEFAULT_EDITION
+
+export function currentEdition(): EditionId {
+  return current
+}
+
+/** Main: at startup and when the choice changes. Renderer: in i18nSetup.ts. Tests. */
+export function setEdition(edition: EditionId): void {
+  current = edition
+}
+
+export function isModuleShown(module: EditionModule, edition: EditionId = current): boolean {
+  return !EDITIONS[edition].hiddenModules.includes(module)
+}
+
+export function isFieldShown(field: EditionField, edition: EditionId = current): boolean {
+  return !EDITIONS[edition].hiddenFields.includes(field)
+}

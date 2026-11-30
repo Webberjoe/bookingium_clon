@@ -18,7 +18,11 @@ export const DealMemoListItemDto = z.object({
   bandId: z.number(),
   bandName: z.string(),
   venueId: z.number().nullable(),
-  venueName: z.string().nullable()
+  venueName: z.string().nullable(),
+  // The venue's city (Ort); null when unknown or not loaded (detail view)
+  venueCity: z.string().nullable().default(null),
+  // The tour it belongs to, '' for none
+  tour: z.string()
 })
 
 export type DealMemoListItemDto = z.infer<typeof DealMemoListItemDto>
@@ -32,7 +36,9 @@ export type PaginatedDealMemoResponse = z.infer<typeof PaginatedDealMemoResponse
 /** One prepayment ("Vorkasse") on the fee: net euros, a null due date = on signing */
 export const DealMemoDeposit = z.object({
   amount: z.number().positive(),
-  dueDate: z.iso.date().nullable()
+  dueDate: z.iso.date().nullable(),
+  // #201: when it was paid; null or absent = still open
+  paidAt: z.iso.date().nullable().optional()
 })
 export type DealMemoDeposit = z.infer<typeof DealMemoDeposit>
 
@@ -52,6 +58,9 @@ export const DealMemoDto = DealMemoListItemDto.extend({
   // the list procedures leave it empty
   deposits: z.array(DealMemoDeposit),
   contractNotes: z.string(),
+  // #201: contract sent / back signed (dates), null = not yet
+  contractSentAt: z.string().nullable(),
+  contractReturnedAt: z.string().nullable(),
   loProPersonId: z.number().nullable(),
   loProCompanyId: z.number().nullable(),
   invoiceCompanyId: z.number().nullable(),
@@ -81,6 +90,7 @@ export const DealMemoDetailDto = DealMemoDto.extend({
       id: z.number(),
       name: z.string(),
       capacity: z.number().nullable(),
+      capacityMin: z.number().nullable(),
       // The event's radius clause falls back to these, then to the kind's default
       kind: VenueKind
     })
@@ -125,7 +135,8 @@ export const CreateDealMemoInput = z.object({
   guaranteeAmount: z.number().nullable().optional(),
   guaranteeVatRate: z.number().nullable().optional(),
   contractNotes: z.string().optional(),
-  notes: z.string().optional().default('')
+  notes: z.string().optional().default(''),
+  tour: z.string().trim().max(200).optional()
 })
 
 export type CreateDealMemoInput = z.infer<typeof CreateDealMemoInput>
@@ -146,8 +157,29 @@ export const UpdateDealMemoInput = CreateDealMemoInput.partial()
     guaranteeVatRate: z.number().nullable().optional(),
     // Replaces all prepayments of the event; [] clears them, absent keeps them
     deposits: z.array(DealMemoDeposit).optional(),
-    contractNotes: z.string().optional()
+    contractNotes: z.string().optional(),
+    contractSentAt: z.iso.date().nullable().optional(),
+    contractReturnedAt: z.iso.date().nullable().optional()
   })
   .extend(RadiusOverrideInput.shape)
 
 export type UpdateDealMemoInput = z.infer<typeof UpdateDealMemoInput>
+
+/** #200: events picked in the list, at most what a list can hold */
+const EventIds = z.array(z.number().int().positive()).min(1).max(5000)
+
+/**
+ * #200: a status per event, in one go. The answer has the same shape with the statuses they had,
+ * so passing it back undoes the change ("Rückgängig")
+ */
+export const SetDealMemoStatusesInput = z.object({
+  changes: z
+    .array(z.object({ id: z.number().int().positive(), status: DealMemoStatus }))
+    .min(1)
+    .max(5000)
+})
+export type SetDealMemoStatusesInput = z.infer<typeof SetDealMemoStatusesInput>
+
+/** #200: several events archived or restored at once */
+export const DealMemoIdsInput = z.object({ ids: EventIds })
+export type DealMemoIdsInput = z.infer<typeof DealMemoIdsInput>

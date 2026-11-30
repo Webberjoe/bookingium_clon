@@ -50,19 +50,53 @@ export const MERGE_ORDER: readonly string[] = [
   'invoice',
   'invoice_line_item',
   'invoice_email',
+  // #225: trips, then received documents (a receipt may belong to a trip); datev_transfer
+  // points to receipts as well as to invoices
+  'trip',
+  'receipt',
+  'datev_transfer',
   'invoice_status_change',
   'management_contract',
   'management_contract_member',
   'management_share',
   'management_share_income',
+  // publishing and label agreements of a band
+  'band_agreement',
+  // #228: one per event; its fee invoice is merged before it
+  'event_settlement',
+  // #232: advancing, ticket quota and sales reports of a show
+  'event_advancing',
+  'event_ticket_quota',
+  'ticket_report',
+  // steps of a show done outside the program ("extern erledigt")
+  'event_step_done',
+  // #289: releases with their tracks, products, tracklists, credits and work shares (before the
+  // measures that name a release)
+  'release',
+  'release_track',
+  'release_product',
+  'release_product_track',
+  'release_contributor',
+  'release_work_share',
+  // Marketing-Atlas of a band; items name a company or venue
+  'marketing_atlas',
+  'marketing_item',
+  'marketing_action',
   'document',
+  // further records a document belongs to; after the document and every record it names
+  'document_link',
   'contact_list',
   'contact_list_member',
   'follow_up',
   'appointment',
+  // #53: subscribed calendars (their cache stays on each computer)
+  'calendar_subscription',
   'external_booking',
   'mail_template',
-  'app_setting'
+  'app_setting',
+  // #262: employees and what is shared with them
+  'employee',
+  'staff_grant'
 ]
 
 /** Rows that belong to one owner record, by the owner's column */
@@ -151,6 +185,8 @@ export function keyOf(table: string, row: Row): string | null {
       return key(row.deal_memo_id, row.position)
     case 'itinerary':
       return key(row.deal_memo_id)
+    case 'event_step_done':
+      return key(row.deal_memo_id, row.step)
     case 'company_invoice_settings':
       return key(row.company_id)
     case 'invoice':
@@ -170,8 +206,17 @@ export function keyOf(table: string, row: Row): string | null {
       return key(row.invoice_id, row.kind, row.created_at)
     case 'invoice_status_change':
       return key(row.invoice_id, row.status, row.created_at)
+    case 'datev_transfer':
+      // the send key is unique per upload
+      return key(row.send_key)
+    case 'employee':
+      return key(row.id_prefix)
+    case 'staff_grant':
+      return key(row.employee_id, row.entity, row.entity_id)
     case 'management_contract':
       return key(row.band_id, row.start_date)
+    case 'band_agreement':
+      return key(row.band_id, row.kind, row.start_date, row.created_at)
     case 'management_contract_member':
       return key(row.contract_id, row.person_id)
     case 'management_share':
@@ -182,6 +227,15 @@ export function keyOf(table: string, row: Row): string | null {
       return key(row.owner_type, row.owner_id, n(row.file_name), row.file_size)
     case 'contact_list_member':
       return key(row.contact_list_id, row.person_id, row.company_id, row.venue_id)
+    case 'document_link':
+      return key(
+        row.document_id,
+        row.deal_memo_id,
+        row.band_id,
+        row.company_id,
+        row.venue_id,
+        row.person_id
+      )
     case 'follow_up':
       return key(
         row.due_date,
@@ -199,10 +253,28 @@ export function keyOf(table: string, row: Row): string | null {
         : key(n(row.title), row.start_date, row.start_time)
     case 'external_booking':
       return key(row.agency, row.source_key)
+    case 'calendar_subscription':
+      return key('url', row.url)
     case 'mail_template':
       return row.kind ? key(row.kind, row.lang) : key('name', n(row.name))
     case 'app_setting':
       return v(row.key)
+    case 'release':
+      return key(row.band_id, n(row.artist_name), n(row.title), n(row.version))
+    case 'release_track':
+      return row.isrc ? key(row.release_id, 'isrc', n(row.isrc)) : key(row.release_id, n(row.title))
+    case 'release_product':
+      return row.upc
+        ? key(row.release_id, 'upc', n(row.upc))
+        : row.catalog_number
+          ? key(row.release_id, 'cat', n(row.catalog_number))
+          : null
+    case 'release_product_track':
+      return key(row.product_id, row.track_id)
+    case 'release_contributor':
+      return key(row.release_id, row.track_id, n(row.name), n(row.role), n(row.instrument))
+    case 'release_work_share':
+      return key(row.track_id, n(row.name), row.role)
     default:
       return null
   }

@@ -109,6 +109,9 @@ export const AppSettings = z.object({
   defaultCountry: z.string().default('DE'),
   // .ics file kept up to date with all events, '' for off
   calendarFeedPath: z.string().default(''),
+  // #53: the share link of that file (OneDrive, Dropbox, ...), '' for none; calendar apps
+  // subscribe to its direct download address
+  calendarFeedShareUrl: z.string().default(''),
   // #52: open follow-ups (Wiedervorlagen) in that file too. Off by default: the file is
   // often shared by link, and follow-up notes are the user's own.
   calendarFeedFollowUps: z.boolean().default(false),
@@ -140,7 +143,12 @@ export const AppSettings = z.object({
   radiusFestival: RadiusClause.default(DEFAULT_FESTIVAL_RADIUS),
   // I7: the mail account bookingum's own editor sends invoices (and contracts) from, '' for none chosen.
   // Never guessed: without a choice, sending from bookingum is refused.
-  invoiceMailAccountId: z.string().default('')
+  invoiceMailAccountId: z.string().default(''),
+  // The Kundennummer the next new customer gets with its first issued invoice. Numbers a
+  // record already has are skipped. 10000 is DATEV's first debtor account.
+  nextCustomerNumber: z.number().int().min(1).default(10000),
+  // #201: a show this many days ahead without a hotel is an open point on the dashboard
+  openItemsHotelDays: z.number().int().min(1).max(365).default(30)
 })
 export type AppSettings = z.infer<typeof AppSettings>
 
@@ -151,6 +159,7 @@ export const UpdateAppSettingsInput = z
   .object({
     defaultCountry: shape.defaultCountry.unwrap(),
     calendarFeedPath: shape.calendarFeedPath.unwrap(),
+    calendarFeedShareUrl: shape.calendarFeedShareUrl.unwrap(),
     calendarFeedFollowUps: shape.calendarFeedFollowUps.unwrap(),
     calendarFeedAppointments: shape.calendarFeedAppointments.unwrap(),
     eInvoiceEmbed: shape.eInvoiceEmbed.unwrap(),
@@ -162,7 +171,9 @@ export const UpdateAppSettingsInput = z
     mapPreview: shape.mapPreview.unwrap(),
     radiusClub: shape.radiusClub.unwrap(),
     radiusFestival: shape.radiusFestival.unwrap(),
-    invoiceMailAccountId: shape.invoiceMailAccountId.unwrap()
+    invoiceMailAccountId: shape.invoiceMailAccountId.unwrap(),
+    nextCustomerNumber: shape.nextCustomerNumber.unwrap(),
+    openItemsHotelDays: shape.openItemsHotelDays.unwrap()
   })
   .partial()
 export type UpdateAppSettingsInput = z.infer<typeof UpdateAppSettingsInput>
@@ -179,7 +190,12 @@ export const CalendarFeedStatusDto = z.object({
   // #71: the same for own appointments
   includeAppointments: z.boolean(),
   appointments: z.number(),
-  error: z.string().nullable()
+  error: z.string().nullable(),
+  // #53: the share link as entered and the address to subscribe to ('' for none)
+  shareUrl: z.string(),
+  subscribeUrl: z.string(),
+  // #53: whether the file is in a OneDrive, Google Drive or Dropbox folder of this computer
+  inCloudFolder: z.boolean()
 })
 export type CalendarFeedStatusDto = z.infer<typeof CalendarFeedStatusDto>
 

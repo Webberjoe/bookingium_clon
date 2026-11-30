@@ -8,6 +8,7 @@ import { companyRouter } from './routers/company.router'
 import { personRouter } from './routers/person.router'
 import { bankRouter } from './routers/bank.router'
 import { genreRouter } from './routers/genre.router'
+import { datevRouter } from './routers/datev.router'
 import { venueRouter } from './routers/venue.router'
 import { relationRouter } from './routers/relation.router'
 import { dealMemoRouter } from './routers/deal_memo.router'
@@ -19,8 +20,11 @@ import { contractRouter } from './routers/contract.router'
 import { searchRouter } from './routers/search.router'
 import { dashboardRouter } from './routers/dashboard.router'
 import { managementContractRouter } from './routers/management_contract.router'
+import { bandAgreementRouter } from './routers/band_agreement.router'
 import { importRouter } from './routers/import.router'
 import { settingsRouter } from './routers/settings.router'
+import { mergeRouter } from './routers/merge.router'
+import { marketingRouter } from './routers/marketing.router'
 import { backupRouter } from './routers/backup.router'
 import { syncRouter } from './routers/sync.router'
 import { updatesRouter } from './routers/updates.router'
@@ -30,11 +34,24 @@ import { contactListRouter } from './routers/contact_list.router'
 import { followUpRouter } from './routers/follow_up.router'
 import { appointmentRouter } from './routers/appointment.router'
 import { externalBookingRouter } from './routers/external_booking.router'
+import { tourImportRouter } from './routers/tour_import.router'
 import { mailRouter } from './routers/mail.router'
 import { mailLinkRouter } from './routers/mail_link.router'
 import { mailRuleRouter } from './routers/mail_rule.router'
 import { mailTemplateRouter } from './routers/mail_template.router'
 import { mapRouter } from './routers/map.router'
+import { settlementRouter } from './routers/settlement.router'
+import { showFolderRouter } from './routers/show_folder.router'
+import { advancingRouter } from './routers/advancing.router'
+import { eventStepRouter } from './routers/event_step.router'
+import { companyEnrichmentRouter } from './routers/company_enrichment.router'
+import { einvoicePartyRouter } from './routers/einvoice_party.router'
+import { receiptRouter } from './routers/receipt.router'
+import { tripRouter } from './routers/trip.router'
+import { accessRouter } from './routers/access.router'
+import { staffRouter } from './routers/staff.router'
+import { archiveRouter } from './routers/archive.router'
+import { releaseRouter } from './routers/release.router'
 
 const ee = new EventEmitter()
 
@@ -54,19 +71,24 @@ export const router = t.router({
   person: personRouter,
   bank: bankRouter,
   genre: genreRouter,
+  datev: datevRouter,
   venue: venueRouter,
   relation: relationRouter,
   dealMemo: dealMemoRouter,
   itinerary: itineraryRouter,
   hotel: hotelRouter,
+  release: releaseRouter,
   document: documentRouter,
   invoice: invoiceRouter,
   contract: contractRouter,
   search: searchRouter,
   dashboard: dashboardRouter,
   managementContract: managementContractRouter,
+  bandAgreement: bandAgreementRouter,
   dataImport: importRouter,
   settings: settingsRouter,
+  merge: mergeRouter,
+  marketing: marketingRouter,
   backup: backupRouter,
   sync: syncRouter,
   updates: updatesRouter,
@@ -76,11 +98,23 @@ export const router = t.router({
   followUp: followUpRouter,
   appointment: appointmentRouter,
   externalBooking: externalBookingRouter,
+  tourImport: tourImportRouter,
   mail: mailRouter,
   mailLink: mailLinkRouter,
   mailRule: mailRuleRouter,
   mailTemplate: mailTemplateRouter,
-  map: mapRouter
+  map: mapRouter,
+  settlement: settlementRouter,
+  showFolder: showFolderRouter,
+  advancing: advancingRouter,
+  eventStep: eventStepRouter,
+  companyEnrichment: companyEnrichmentRouter,
+  einvoiceParty: einvoicePartyRouter,
+  receipt: receiptRouter,
+  trip: tripRouter,
+  access: accessRouter,
+  staff: staffRouter,
+  archive: archiveRouter
 })
 
 export type AppRouter = typeof router

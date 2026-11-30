@@ -36,18 +36,28 @@ German UI.
 - **Invoices** with per-company numbering on issue, line items, tax handling,
   Storno, print-to-PDF (German/English agency templates) with embedded
   e-invoice (ZUGFeRD/XRechnung) and a payment QR code for banking apps;
-  „Per E-Mail senden“ opens the email with the PDF in Outlook, Thunderbird
-  or the built-in mail client
+  „Per E-Mail senden“ opens the built-in mail client with the PDF attached
+- **DATEV**: „An DATEV übergeben“ mails an invoice's PDF (with e-invoice) to
+  the issuing company's DATEV Upload Mail address of the category picked
+  there (Rechnungsausgang by default; Rechnungseingang, Kasse, Sonstige,
+  Kreditkartenbelege), so it lands in DATEV Unternehmen online as a
+  document; the invoice's Verlauf records it
 - **Bands** with detail page: members, events, management contracts (print)
   and quarterly management-share invoices, documents
 - **Companies and venues/festivals** with detail pages (contacts, bands,
   events, invoices, documents); **persons** with their relations
 - **Documents** for events, bands, companies and venues in readable folders
   (`documents/bands/3-pretty-wild/…`), drag and drop
-- **Import** of Excel lists (venues/festivals, bands, companies, media and
-  radio lists, persons) with detected column mapping, preview and duplicate
-  matching
-- **Mail client** (experimental, off by default; Einstellungen › E-Mail):
+- **Import** of Excel (.xlsx) and CSV lists (venues/festivals, bands,
+  companies, media and radio lists, persons) with detected column mapping,
+  preview and duplicate matching; **tour sheets** become events (with their
+  tour, fee, deal and radius clause; unknown clubs are created), and a
+  second import of the same sheet updates them
+- **Map** (Einstellungen › Allgemein): events, agency bookings, clubs and
+  festivals with their radius clause (Gebietsschutz), filtered by band, tour
+  and dates, a ring around every place, a sortable list of the shows and a
+  warning where shows of a band lie in each other's clause
+- **Mail client** (Einstellungen › E-Mail):
   IMAP/SMTP accounts to read, search, file and send mail, an „E-Mails“ tab on
   the detail pages for the mail linked to that band, company, venue, person
   or event, and an unread count in the menu
@@ -141,9 +151,9 @@ Electron by `pnpm install`).
 
 The easy way is a button: on GitHub, **Actions › Release › Run workflow**,
 choose `patch` (fixes, 1.0.0 → 1.0.1), `minor` (features, 1.0.0 → 1.1.0) or
-`major`, and run it. [`.github/workflows/release.yml`](.github/workflows/release.yml)
-then raises `version` in `package.json`, commits it to `main`, tags it, runs
-the full CI gate on that commit, builds the Windows installer and publishes it
+`major`, and run it on `main`. [`.github/workflows/release.yml`](.github/workflows/release.yml)
+then runs the full CI gate on `main` as it is, and once that is green raises
+`version` in `package.json`, commits it to `main`, tags it, builds the Windows installer and publishes it
 as a GitHub Release with notes generated from the PRs merged since the previous
 tag. The installed apps pick it up by themselves (see below).
 
@@ -162,8 +172,9 @@ Installing it over an existing installation updates it in place; the data in
 
 A red gate or a tag that does not match the version publishes nothing. Delete
 the tag (`git push origin :v1.0.1`, `git tag -d v1.0.1`), fix, and tag again;
-after a red run from the button, fix and run the button again (the version
-commit it made stays, the next run takes the next number). The button pushes
+after a red run from the button nothing was committed or tagged: fix and run
+the button again. If `main` moved on while the gate ran, the version push is
+refused and nothing is released: run the button again. The button pushes
 to `main` with the workflow token: a branch protection rule on `main` must let
 GitHub Actions push.
 

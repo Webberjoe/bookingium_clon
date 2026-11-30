@@ -24,6 +24,7 @@ export function useCompanyTabCounts(id: number | null) {
   const venues = trpcReact.venue.listByCompany.useQuery(companyId, on)
   const events = trpcReact.dealMemo.listByCompany.useQuery(companyId, on)
   const invoices = trpcReact.invoice.listByCompany.useQuery(companyId, on)
+  const releases = trpcReact.release.listByLabelCompany.useQuery(companyId, on)
   const documents = trpcReact.document.listByOwner.useQuery(
     {
       ownerType: 'company',
@@ -37,6 +38,7 @@ export function useCompanyTabCounts(id: number | null) {
     venues: lengthOf(venues.data),
     events: lengthOf(events.data),
     invoices: lengthOf(invoices.data),
+    releases: lengthOf(releases.data),
     documents: lengthOf(documents.data)
   } satisfies Counts<string>
 }
@@ -66,7 +68,9 @@ export function useBandTabCounts(id: number | null) {
   const invoices = trpcReact.invoice.listByBand.useQuery(bandId, on)
   const own = trpcReact.document.listByOwner.useQuery({ ownerType: 'band', ownerId: bandId }, on)
   const fromEvents = trpcReact.document.listEventDocumentsForBand.useQuery(bandId, on)
+  const releases = trpcReact.release.listByBand.useQuery(bandId, on)
   return {
+    releases: lengthOf(releases.data),
     members: lengthOf(members.data),
     events: lengthOf(events.data),
     contracts: lengthOf(contracts.data),
@@ -109,4 +113,11 @@ export function useEventTabCounts(id: number | null) {
     on
   )
   return { documents: lengthOf(documents.data) } satisfies Counts<string>
+}
+
+/** Count of a tab that shows two lists; undefined until both are known */
+export function sumCounts(...counts: (number | undefined)[]): number | undefined {
+  return counts.every((count) => count !== undefined)
+    ? counts.reduce<number>((sum, count) => sum + (count ?? 0), 0)
+    : undefined
 }

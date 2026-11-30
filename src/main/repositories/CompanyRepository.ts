@@ -8,6 +8,89 @@ import { db } from '../db'
 import { company, address, contact, bank, band, invoice } from '../db/schema'
 import { CreateCompanyInput, UpdateCompanyInput } from '../api/schemas/company.schema'
 import { PaginationInput } from '../api/schemas/base.schema'
+import { assertCustomerNumberFree } from './customerNumbers'
+import type { Tx } from './tx'
+import type { CompanyBankInput } from '../api/schemas/company.schema'
+
+/**
+ * #247: writes the account typed in the company form. The company's own bank row is changed
+ * in place; a row other companies point at too (picked on the Banken page) is left alone and
+ * the company gets a row of its own. All fields empty unlinks the account.
+ *
+ * An account that is already on the Banken page with exactly these details and belongs to no
+ * other company is linked instead of copied (the form's "Aus Banken übernehmen" pick, or the
+ * same account typed again after the link got lost).
+ */
+export function saveCompanyBank(
+  tx: Tx,
+  companyId: number | null,
+  currentBankId: number | null,
+  input: CompanyBankInput
+): number | null {
+  const values = {
+    account_holder: input.accountHolder.trim(),
+    iban: input.iban.replace(/\s+/g, '').toUpperCase(),
+    bic: input.bic.replace(/\s+/g, '').toUpperCase(),
+    bank_name: input.bankName.trim()
+  }
+  if (!values.account_holder && !values.iban && !values.bic && !values.bank_name) return null
+  if (currentBankId !== null) {
+    const current = tx.select().from(bank).where(eq(bank.id, currentBankId)).get()
+    // unchanged (also for a shared row): keep the link, write nothing
+    if (
+      current &&
+      current.account_holder === values.account_holder &&
+      current.iban.replace(/\s+/g, '').toUpperCase() === values.iban &&
+      current.bic.replace(/\s+/g, '').toUpperCase() === values.bic &&
+      current.bank_name === values.bank_name
+    )
+      return currentBankId
+    const existing = findUnlinkedBank(tx, values, companyId)
+    if (existing !== null) return existing
+    const shared = tx
+      .select({ id: company.id })
+      .from(company)
+      .where(eq(company.bank_id, currentBankId))
+      .all()
+      .some((row) => row.id !== companyId)
+    if (!shared) {
+      tx.update(bank).set(values).where(eq(bank.id, currentBankId)).run()
+      return currentBankId
+    }
+  }
+  return (
+    findUnlinkedBank(tx, values, companyId) ??
+    tx.insert(bank).values(values).returning({ id: bank.id }).get().id
+  )
+}
+
+/** A bank row with exactly these (normalized) details that no other company points at */
+function findUnlinkedBank(
+  tx: Tx,
+  values: { account_holder: string; iban: string; bic: string; bank_name: string },
+  companyId: number | null
+): number | null {
+  const candidates = tx
+    .select({ id: bank.id })
+    .from(bank)
+    .where(
+      sql`replace(upper(${bank.iban}), ' ', '') = ${values.iban}
+        AND replace(upper(${bank.bic}), ' ', '') = ${values.bic}
+        AND trim(${bank.account_holder}) = ${values.account_holder}
+        AND trim(${bank.bank_name}) = ${values.bank_name}`
+    )
+    .orderBy(bank.id)
+    .all()
+  for (const candidate of candidates) {
+    const owners = tx
+      .select({ id: company.id })
+      .from(company)
+      .where(eq(company.bank_id, candidate.id))
+      .all()
+    if (owners.every((owner) => owner.id === companyId)) return candidate.id
+  }
+  return null
+}
 
 @injectable()
 export class CompanyRepository {
@@ -144,6 +227,7 @@ export class CompanyRepository {
 
   async create(input: CreateCompanyInput) {
     return await db.transaction((tx) => {
+      assertCustomerNumberFree(tx, input.customerNumber, { kind: 'company', id: null })
       if (input.isDefaultForInvoicing) {
         tx.update(company).set({ is_default_for_invoicing: false }).run()
       }
@@ -200,11 +284,12 @@ export class CompanyRepository {
           logo_path: input.logoPath || '',
           signature_path: input.signaturePath || '',
           ksk_number: input.kskNumber || '',
+          customer_number: input.customerNumber ?? null,
           is_default_for_invoicing: input.isDefaultForInvoicing,
           invoice_contact_person_id: input.invoiceContactPersonId ?? null,
           address_id: addressId,
           contact_id: contactId,
-          bank_id: input.bankId || null
+          bank_id: input.bank ? saveCompanyBank(tx, null, null, input.bank) : input.bankId || null
         })
         .returning()
         .all()
@@ -246,6 +331,7 @@ export class CompanyRepository {
       if (existing.length === 0) throw new Error('Firma nicht gefunden')
 
       const existingCompany = existing[0]
+      assertCustomerNumberFree(tx, input.customerNumber, { kind: 'company', id: input.id })
 
       if (input.isDefaultForInvoicing) {
         tx.update(company).set({ is_default_for_invoicing: false }).run()
@@ -337,6 +423,10 @@ export class CompanyRepository {
           logo_path: input.logoPath ?? existingCompany.logo_path,
           signature_path: input.signaturePath ?? existingCompany.signature_path,
           ksk_number: input.kskNumber ?? existingCompany.ksk_number,
+          customer_number:
+            input.customerNumber !== undefined
+              ? input.customerNumber
+              : existingCompany.customer_number,
           is_default_for_invoicing:
             input.isDefaultForInvoicing ?? existingCompany.is_default_for_invoicing,
           invoice_contact_person_id:
@@ -345,7 +435,9 @@ export class CompanyRepository {
               : existingCompany.invoice_contact_person_id,
           address_id: addressId,
           contact_id: contactId,
-          bank_id: input.bankId ?? existingCompany.bank_id,
+          bank_id: input.bank
+            ? saveCompanyBank(tx, input.id, existingCompany.bank_id, input.bank)
+            : (input.bankId ?? existingCompany.bank_id),
           updated_at: sql`datetime('now')`
         })
         .where(eq(company.id, input.id))

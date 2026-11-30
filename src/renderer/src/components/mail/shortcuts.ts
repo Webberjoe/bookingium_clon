@@ -1,3 +1,4 @@
+import { t } from '../../../../main/i18n/translate'
 // B3: the mail shortcuts, as data. The page only maps a keydown to one of these
 // actions; what a key means is decided here and pinned by a unit test.
 //
@@ -6,6 +7,8 @@
 //   Del     to Trash         Ctrl+Shift+V  move (folder picker)
 //   Ctrl+N  new mail         Ctrl+R  reply
 //   Ctrl+Shift+R  reply all  Ctrl+L  forward
+//   Backspace  archive       Insert  flag on/off
+//   Ctrl+Shift+J  spam (#240)
 
 export type MailShortcut =
   | 'markUnread'
@@ -16,6 +19,9 @@ export type MailShortcut =
   | 'reply'
   | 'replyAll'
   | 'forward'
+  | 'archive'
+  | 'toggleFlag'
+  | 'spam'
 
 type KeyLike = {
   key: string
@@ -39,12 +45,16 @@ export function shortcutFor(
 
   if (mod && event.shiftKey && key === 'v') return options.hasSelection ? 'move' : null
   if (mod && event.shiftKey && key === 'r') return options.hasReader ? 'replyAll' : null
+  if (mod && event.shiftKey && key === 'j') return options.hasSelection ? 'spam' : null
   if (mod && key === 'u') return options.hasSelection ? 'markUnread' : null
   if (mod && key === 'q') return options.hasSelection ? 'markRead' : null
   if (mod && key === 'n') return 'compose'
   if (mod && key === 'r') return options.hasReader ? 'reply' : null
   if (mod && key === 'l') return options.hasReader ? 'forward' : null
   if (event.key === 'Delete' && !mod) return options.hasSelection ? 'toTrash' : null
+  if (event.key === 'Backspace' && !mod && !event.shiftKey)
+    return options.hasSelection ? 'archive' : null
+  if (event.key === 'Insert' && !mod) return options.hasSelection ? 'toggleFlag' : null
   return null
 }
 
@@ -78,7 +88,8 @@ const BLOCKING_SELECTORS = [
   // Radix renders popovers and menus into a portal wrapper; the trigger alone is not enough
   '[data-radix-popper-content-wrapper]',
   // the compose form itself, so a key inside the editor never reaches the list
-  'form[aria-label="E-Mail verfassen"]'
+  // (#254: its label in the current UI language)
+  `form[aria-label="${t('E-Mail verfassen')}"]`
 ]
 
 /**
@@ -100,10 +111,13 @@ export function shortcutBlocked(input: {
 export const SHORTCUT_HINTS: Record<MailShortcut, string> = {
   markUnread: 'Strg+U',
   markRead: 'Strg+Q',
-  toTrash: 'Entf',
+  toTrash: t('Entf'),
   move: 'Strg+Umschalt+V',
   compose: 'Strg+N',
   reply: 'Strg+R',
   replyAll: 'Strg+Umschalt+R',
-  forward: 'Strg+L'
+  forward: 'Strg+L',
+  archive: t('Rücktaste'),
+  toggleFlag: t('Einfg'),
+  spam: 'Strg+Umschalt+J'
 }

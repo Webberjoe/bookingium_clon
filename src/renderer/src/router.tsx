@@ -15,6 +15,9 @@ import BandPage from '@/pages/BandPage'
 import PersonPage from '@/pages/PersonPage'
 import CompanyPage from '@/pages/CompanyPage'
 import BankPage from '@/pages/BankPage'
+import ReceiptPage from '@/pages/ReceiptPage'
+import TripPage from '@/pages/TripPage'
+import TourPage from '@/pages/TourPage'
 import EventPage from '@/pages/EventPage'
 import EventHubPage from '@/pages/EventHubPage'
 import BandDetailPage from '@/pages/BandDetailPage'
@@ -23,6 +26,8 @@ import CompanyDetailPage from '@/pages/CompanyDetailPage'
 import VenueDetailPage from '@/pages/VenueDetailPage'
 import VenuePage from '@/pages/VenuePage'
 import HotelPage from '@/pages/HotelPage'
+import ReleasePage from '@/pages/ReleasePage'
+import ReleaseDetailPage from '@/pages/ReleaseDetailPage'
 import ContactListPage from '@/pages/ContactListPage'
 import MapPage from '@/pages/MapPage'
 import MailPage from '@/pages/MailPage'
@@ -33,16 +38,24 @@ import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
 import InvoicePrintPage from '@/pages/InvoicePrintPage'
 import ContractPrintPage from '@/pages/ContractPrintPage'
 import ManagementContractPrintPage from '@/pages/ManagementContractPrintPage'
+import BandAgreementPrintPage from '@/pages/BandAgreementPrintPage'
 import { ROUTES } from '@/lib/routing'
 import { trackNavigationHistory } from '@/lib/navigationHistory'
 import { validateListSearch } from '@/hooks/useListSearchActions'
 import { isEventTab, type EventTab } from '@/components/event-hub/constants'
-import { isBandTab, type BandTab } from '@/components/band/constants'
+import {
+  isBandTab,
+  marketingSearch,
+  type BandTab,
+  type MarketingSearch
+} from '@/components/band/constants'
 import { isCompanyTab, type CompanyTab } from '@/components/company/constants'
 import type { ReminderKind } from '../../main/api/schemas/invoice.schema'
 import { isVenueTab, type VenueTab } from '@/components/venue/constants'
 import { isPersonTab, type PersonTab } from '@/components/person/constants'
 import { isSettingsTab, type SettingsTab } from '@/components/settings/constants'
+import { isReleaseTab, type ReleaseTab } from '@/components/release/constants'
+import { t } from '../../main/i18n/translate'
 
 const hashHistory = createHashHistory()
 // Back/forward buttons in the top bar
@@ -115,6 +128,28 @@ const bankRoute = createRoute({
   component: BankPage
 })
 
+const receiptRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.receipts.path,
+  validateSearch: validateListSearch,
+  component: ReceiptPage
+})
+
+const tripRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.trips.path,
+  component: TripPage
+})
+
+const tourRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.tours.path,
+  validateSearch: (search: Record<string, unknown>): { tour?: string } => ({
+    tour: typeof search.tour === 'string' && search.tour ? search.tour : undefined
+  }),
+  component: TourPage
+})
+
 const clubRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.clubs.path,
@@ -143,6 +178,22 @@ const hotelRoute = createRoute({
   path: ROUTES.hotels.path,
   validateSearch: validateListSearch,
   component: HotelPage
+})
+
+const releaseRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.releases.path,
+  validateSearch: validateListSearch,
+  component: ReleasePage
+})
+
+const releaseDetailRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/releases/$releaseId',
+  validateSearch: (search: Record<string, unknown>): { tab?: ReleaseTab } => ({
+    tab: isReleaseTab(search.tab) ? search.tab : undefined
+  }),
+  component: ReleaseDetailPage
 })
 
 const contactListRoute = createRoute({
@@ -201,8 +252,10 @@ const eventHubRoute = createRoute({
 const bandDetailRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/band/$bandId',
-  validateSearch: (search: Record<string, unknown>): { tab?: BandTab } => ({
-    tab: isBandTab(search.tab) ? search.tab : undefined
+  validateSearch: (search: Record<string, unknown>): { tab?: BandTab } & MarketingSearch => ({
+    tab: isBandTab(search.tab) ? search.tab : undefined,
+    // the Marketing tab's view (Maßnahmen | Atlas) and the atlas filters; only on that tab
+    ...(search.tab === 'marketing' ? marketingSearch(search) : {})
   }),
   component: BandDetailPage
 })
@@ -281,6 +334,12 @@ const managementContractPrintRoute = createRoute({
   component: ManagementContractPrintPage
 })
 
+const bandAgreementPrintRoute = createRoute({
+  getParentRoute: () => printLayoutRoute,
+  path: '/band-agreements/$agreementId/print',
+  component: BandAgreementPrintPage
+})
+
 // A mail in its own window (double-click in the mail list), without the app chrome
 const mailWindowRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -297,10 +356,15 @@ const routeTree = rootRoute.addChildren([
     personDetailRoute,
     companyRoute,
     bankRoute,
+    receiptRoute,
+    tripRoute,
+    tourRoute,
     clubRoute,
     festivalRoute,
     venueListRoute,
     hotelRoute,
+    releaseRoute,
+    releaseDetailRoute,
     contactListRoute,
     mapRoute,
     mailRoute,
@@ -318,7 +382,8 @@ const routeTree = rootRoute.addChildren([
   printLayoutRoute.addChildren([
     invoicePrintRoute,
     contractPrintRoute,
-    managementContractPrintRoute
+    managementContractPrintRoute,
+    bandAgreementPrintRoute
   ]),
   mailWindowRoute
 ])
@@ -329,7 +394,7 @@ export const router = createRouter({
   defaultPreload: 'intent',
   // A page that fails to render shows this in its place; the error goes to the local log
   defaultErrorComponent: ({ reset }) => (
-    <ErrorFallback onRetry={reset} retryLabel="Erneut versuchen" />
+    <ErrorFallback onRetry={reset} retryLabel={t('Erneut versuchen')} />
   ),
   defaultOnCatch: (error, info) => reportError(error, info.componentStack ?? undefined)
 })

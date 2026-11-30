@@ -14,9 +14,30 @@ import {
   venueAvailability
 } from './mapDisplay'
 import 'leaflet/dist/leaflet.css'
+import { t } from '../../../../main/i18n/translate'
+
+/** #244: how strongly a ring is drawn: normal, the chosen show's, or behind a chosen one */
+function ringStyle(emphasis: 'normal' | 'focus' | 'dim') {
+  if (emphasis === 'focus') return { weight: 4, opacity: 1, fillOpacity: 0.18 }
+  if (emphasis === 'dim') return { weight: 1.5, opacity: 0.35, fillOpacity: 0.03 }
+  return { weight: 2.5, opacity: 0.95, fillOpacity: 0.1 }
+}
+
+/** Whether a map point carries the given show */
+function pointHasShow(
+  point: { events: MapMarkerDto[] },
+  show: { type: 'event' | 'agency'; id: number } | null | undefined
+): boolean {
+  return Boolean(show && point.events.some((e) => e.type === show.type && e.id === show.id))
+}
 
 /** The Leaflet pane the radius rings are drawn in, below the dots */
 const RING_PANE = 'rings'
+/**
+ * "Alle Kreise hervorheben": every ring filled and half see-through, each on its own, so where
+ * two protected areas overlap the map gets darker and the free gaps stay clear
+ */
+const FILLED = { weight: 2.5, opacity: 1, fillOpacity: 0.22 }
 
 /**
  * The Leaflet map itself: OSM tiles, one dot pair per map point (venue, events),
@@ -27,20 +48,33 @@ export function LeafletMap({
   markers,
   candidate,
   focusVenueId,
-  showRings
+  focusShow,
+  showRings,
+  showVenueRings = false,
+  mutedTiles = true,
+  highlightAll = false
 }: {
   markers: MapMarkerDto[]
   /** The what-if booking: a dashed ring and its own dot */
   candidate?: MapCandidateDto | null
   /** Centre the map on this venue marker when it changes (the venue picker) */
   focusVenueId?: number | null
+  /** Centre on this show (a row of the list below the map) */
+  focusShow?: { type: 'event' | 'agency'; id: number } | null
   showRings: boolean
+  /** "Umkreis um alle Orte": a thin ring of its clause around every club and festival */
+  showVenueRings?: boolean
+  /** #244: grey base map, so the coloured rings and dots stand out */
+  mutedTiles?: boolean
+  /** #244: every ring as one protected area, to find gaps for another show */
+  highlightAll?: boolean
 }) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<LeafletMapType | null>(null)
   const layerRef = useRef<Layer[] | null>(null)
   // Set once the (async created) map exists, so marker and focus effects re-run
   const [mapReady, setMapReady] = useState(false)
+  const focusedKey = focusShow ? `${focusShow.type}:${focusShow.id}` : null
 
   // The map is created once; markers and rings are re-drawn per change
   useEffect(() => {
@@ -53,12 +87,13 @@ export function LeafletMap({
       // The links open in the browser (target=_blank reaches the window open
       // handler); a plain link would try to replace the app and be dropped
       map.attributionControl.setPrefix(
-        '<a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>'
+        t('<a href="https://leafletjs.com" target="_blank" rel="noreferrer">Leaflet</a>')
       )
       L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution:
+        attribution: t(
           '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a> · PLZ-Daten: <a href="https://www.geonames.org/" target="_blank" rel="noreferrer">GeoNames</a>, CC BY 4.0'
+        )
       }).addTo(map)
       // Rings get a pane of their own below the dots (overlayPane is z-index 400). In the shared
       // overlay SVG a ring drawn after a dot painted over it and its fill caught the hover, so a
@@ -96,9 +131,51 @@ export function LeafletMap({
         const layers: Layer[] = []
         // Rings under every dot (their own pane), in the venue kind's colour. They are only a
         // backdrop: not interactive, so the mouse always reaches the dots inside them.
-        if (showRings) {
-          for (const ring of pointRings(point)) {
+        if (showVenueRings) {
+          for (const venue of point.venues) {
+            if (!venue.radiusKm) continue
+            const color = venue.kind === 'festival' ? MARKER_COLORS.festival : MARKER_COLORS.venue
             layers.push(
+              L.circle([point.lat, point.lng], {
+                pane: RING_PANE,
+                interactive: false,
+                radius: venue.radiusKm * 1000,
+                color: '#ffffff',
+                weight: 5,
+                opacity: 0.7,
+                fill: false
+              }),
+              L.circle([point.lat, point.lng], {
+                pane: RING_PANE,
+                interactive: false,
+                radius: venue.radiusKm * 1000,
+                color,
+                dashArray: highlightAll ? undefined : '8 6',
+                weight: highlightAll ? FILLED.weight : 2,
+                opacity: 1,
+                fill: highlightAll,
+                fillOpacity: FILLED.fillOpacity
+              })
+            )
+          }
+        }
+        if (showRings) {
+          // #244: a chosen show's rings stand out, the others step back
+          const emphasis =
+            focusedKey === null ? 'normal' : pointHasShow(point, focusShow) ? 'focus' : 'dim'
+          for (const ring of pointRings(point)) {
+            const style = highlightAll && emphasis === 'normal' ? FILLED : ringStyle(emphasis)
+            // a white halo under the coloured line keeps it readable on any tile colour
+            layers.push(
+              L.circle([point.lat, point.lng], {
+                pane: RING_PANE,
+                interactive: false,
+                radius: ring.metres,
+                color: '#ffffff',
+                weight: style.weight + 3,
+                opacity: style.opacity * 0.8,
+                fill: false
+              }),
               L.circle([point.lat, point.lng], {
                 pane: RING_PANE,
                 interactive: false,
@@ -106,10 +183,10 @@ export function LeafletMap({
                 color: ring.color,
                 // Open offers: a risk, not a block
                 dashArray: ring.dashed ? '8 6' : undefined,
-                weight: 2,
-                opacity: 0.8,
+                weight: style.weight,
+                opacity: style.opacity,
                 fill: true,
-                fillOpacity: 0.08
+                fillOpacity: style.fillOpacity
               })
             )
           }
@@ -157,7 +234,7 @@ export function LeafletMap({
       // The what-if booking on top: its ring dashed in its own colour, always shown (it is
       // what the user asked about), and a dot with a halo
       if (candidate?.lat !== undefined && candidate.lng !== undefined) {
-        const tooltip = escapeHtml(`Anfrage: ${candidate.name}`)
+        const tooltip = escapeHtml(t('Anfrage: {{name}}', { name: candidate.name }))
         const layers: Layer[] = [
           L.circle([candidate.lat, candidate.lng], {
             pane: RING_PANE,
@@ -193,7 +270,13 @@ export function LeafletMap({
     return () => {
       cancelled = true
     }
-  }, [markers, candidate, showRings, mapReady])
+  }, [markers, candidate, showRings, showVenueRings, mapReady, focusedKey, highlightAll]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // #244: the muted base map is a CSS filter on Leaflet's tile pane
+  useEffect(() => {
+    const pane = mapRef.current?.getPane('tilePane')
+    if (pane) pane.style.filter = mutedTiles ? 'grayscale(0.9) brightness(1.04) contrast(0.92)' : ''
+  }, [mutedTiles, mapReady])
 
   // A new what-if booking: fit its ring into view
   const candidateKey = candidate ? `${candidate.venueId}:${candidate.ring.km}` : null
@@ -218,6 +301,17 @@ export function LeafletMap({
     map.flyTo([marker.lat, marker.lng], 11, { duration: 0.8 })
   }, [focusVenueId, markers, mapReady])
 
+  // A row of the show list: centre on that show
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !focusShow) return
+    const marker = markers.find(
+      (candidate) => candidate.type === focusShow.type && candidate.id === focusShow.id
+    )
+    if (!marker || marker.lat === undefined || marker.lng === undefined) return
+    map.flyTo([marker.lat, marker.lng], 10, { duration: 0.8 })
+  }, [focusShow, markers, mapReady])
+
   // A window resize (sidebar toggle) leaves Leaflet with a stale size
   useEffect(() => {
     const onResize = () => mapRef.current?.invalidateSize()
@@ -225,5 +319,5 @@ export function LeafletMap({
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
-  return <div ref={containerRef} className="h-full w-full" aria-label="Karte" />
+  return <div ref={containerRef} className="h-full w-full" aria-label={t('Karte')} />
 }

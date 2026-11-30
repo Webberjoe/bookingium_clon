@@ -2,6 +2,10 @@ import { AppSidebar } from '@/components/app-sidebar'
 import { AppBreadcrumbs } from '@/components/layout/app-breadcrumbs'
 import { HistoryNav } from '@/components/layout/history-nav'
 import { QuickCreateMenu } from '@/components/layout/quick-create-menu'
+import { SyncStatus } from '@/components/layout/sync-status'
+import { ImportMenu } from '@/components/layout/import-menu'
+import { StaffAccessStatus } from '@/components/layout/staff-access-status'
+import { CompanyEnrichmentHost } from '@/components/company/CompanyEnrichmentHint'
 import { SidebarToggle } from '@/components/layout/sidebar-toggle'
 import { useSidebarCollapsed } from '@/hooks/useSidebarCollapsed'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
@@ -13,6 +17,8 @@ import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import SearchButton from '@/components/ui/search-command-button'
 import { ShortcutsHelp } from '@/components/ShortcutsHelp'
+import { WhatsNewHost } from '@/components/WhatsNewHost'
+import { t } from '../../../../main/i18n/translate'
 
 export default function RootLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -55,7 +61,7 @@ export default function RootLayout() {
           description: notice.body,
           duration: 6000,
           action: {
-            label: 'Anzeigen',
+            label: t('Anzeigen'),
             onClick: () => void navigate({ to: '/mail', search: { newMail: notice.accountId } })
           }
         })
@@ -65,18 +71,21 @@ export default function RootLayout() {
   // #49: a newer version is downloaded; it is installed when the app closes, or right away
   const installUpdate = trpcReact.updates.install.useMutation({
     onError: (error) =>
-      toast.error('Update kann nicht installiert werden', { description: error.message })
+      toast.error(t('Update kann nicht installiert werden'), { description: error.message })
   })
   useEffect(
     () =>
       window.api.onUpdateReady((update) => {
-        toast.info(`Bookingium ${update.version ?? ''} ist bereit`.replace('  ', ' '), {
-          id: 'update-ready',
-          icon: <Download className="size-4" />,
-          description: 'Das Update wird beim Schließen installiert.',
-          duration: 15000,
-          action: { label: 'Jetzt neu starten', onClick: () => installUpdate.mutate() }
-        })
+        toast.info(
+          t('Bookingium {{value}} ist bereit', { value: update.version ?? '' }).replace('  ', ' '),
+          {
+            id: 'update-ready',
+            icon: <Download className="size-4" />,
+            description: t('Das Update wird beim Schließen installiert.'),
+            duration: 15000,
+            action: { label: t('Jetzt neu starten'), onClick: () => installUpdate.mutate() }
+          }
+        )
       }),
     // the mutation object changes on every render; its mutate is stable
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -101,7 +110,7 @@ export default function RootLayout() {
           description: notice.body,
           duration: 8000,
           action: {
-            label: 'Anzeigen',
+            label: t('Anzeigen'),
             onClick: () =>
               void (day ? navigate({ to: '/calendar', search: { day } }) : navigate({ to: '/' }))
           }
@@ -127,8 +136,11 @@ export default function RootLayout() {
           </div>
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {/* Most used first: search, then the main action, then help apart */}
+            {/* Most used first: search, import, the main action, then help apart */}
+            <StaffAccessStatus />
+            <SyncStatus />
             <SearchButton />
+            <ImportMenu />
             <QuickCreateMenu />
             <div className="mx-1 h-6 w-px bg-border" aria-hidden />
             <ShortcutsHelp />
@@ -144,6 +156,8 @@ export default function RootLayout() {
         >
           <Outlet />
         </div>
+        <CompanyEnrichmentHost />
+        <WhatsNewHost />
       </SidebarInset>
     </SidebarProvider>
   )

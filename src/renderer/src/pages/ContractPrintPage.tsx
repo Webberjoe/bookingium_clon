@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useParams, useNavigate, useRouter, useCanGoBack } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { trpcReact } from '@/lib/trpc'
@@ -6,7 +7,14 @@ import { PrintActions } from '@/components/print/PrintActions'
 import { buildFileName } from '@/lib/fileName'
 import { ContractDocument } from '@/components/contract/ContractDocument'
 import { ContractEmailButton } from '@/components/contract/ContractEmailButton'
+import { CONTRACT_FILE_NAMES } from '@/components/contract/contractLanguage'
+import {
+  DocumentLanguageSelect,
+  type DocumentLang
+} from '@/components/print/DocumentLanguageSelect'
+import { contractEmailLang } from '../../../main/mail/contractEmail'
 import { useStoredImageUrl } from '@/hooks/useStoredImageUrl'
+import { t } from '../../../main/i18n/translate'
 
 export default function ContractPrintPage() {
   const { eventId } = useParams({ strict: false })
@@ -28,11 +36,14 @@ export default function ContractPrintPage() {
   // company), falling back to the band company's signature
   const signaturePath = data?.representative?.signaturePath || data?.artist?.signaturePath || ''
   const artistSignature = useStoredImageUrl(signaturePath || undefined)
+  // Contract language: from the promoter's country until one is picked; the email follows it
+  const [pickedLang, setLang] = useState<DocumentLang | null>(null)
+  const lang = pickedLang ?? contractEmailLang(data?.promoter?.country)
 
   if (contractQuery.isLoading) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground">
-        Vertrag wird geladen…
+        {t('Vertrag wird geladen…')}
       </div>
     )
   }
@@ -40,9 +51,9 @@ export default function ContractPrintPage() {
   if (contractQuery.isError || !data) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4">
-        <p className="text-muted-foreground">Vertrag nicht gefunden.</p>
+        <p className="text-muted-foreground">{t('Vertrag nicht gefunden.')}</p>
         <Button variant="outline" onClick={() => navigate({ to: '/events' })}>
-          <ArrowLeft className="h-4 w-4" /> Zurück zu den Events
+          <ArrowLeft className="h-4 w-4" /> {t('Zurück zu den Events')}
         </Button>
       </div>
     )
@@ -50,7 +61,7 @@ export default function ContractPrintPage() {
 
   // e.g. "Auftrittsvertrag_Pretty Wild_Berghain_2026-10-21"
   const fileName = buildFileName([
-    'Auftrittsvertrag',
+    CONTRACT_FILE_NAMES.concert[lang],
     data.band?.name,
     data.venue?.name,
     data.dealMemo.date
@@ -70,21 +81,18 @@ export default function ContractPrintPage() {
               : navigate({ to: '/events/$eventId', params: { eventId: String(id) } })
           }
         >
-          <ArrowLeft className="h-4 w-4" /> Zurück
+          <ArrowLeft className="h-4 w-4" /> {t('Zurück')}
         </Button>
         <div className="flex items-center gap-2">
-          <ContractEmailButton
-            contract="concert"
-            id={id}
-            fileName={fileName}
-            recipientCountry={data.promoter?.country}
-          />
+          <DocumentLanguageSelect value={lang} onChange={setLang} />
+          <ContractEmailButton contract="concert" id={id} fileName={fileName} lang={lang} />
           <PrintActions fileName={fileName} />
         </div>
       </div>
 
       <ContractDocument
         data={data}
+        lang={lang}
         letterheadUrl={letterhead ?? undefined}
         artistSignatureUrl={artistSignature ?? undefined}
       />

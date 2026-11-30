@@ -11,14 +11,19 @@ import {
   CreateInvoiceForDealMemoInput,
   PreviewInvoicePartiesInput,
   SetInvoiceStatusInput,
+  SetInvoiceCreatedInDatevInput,
   UpdateInvoiceInput,
+  SetInvoiceNumberingInput,
   UpsertCompanyInvoiceSettingsInput,
   type InvoiceEmailKind,
   type InvoiceMailDto
 } from '../schemas/invoice.schema'
 import { PaginationInput } from '../schemas/base.schema'
+import { adminOnly } from '../access'
 
 const t = initTRPC.create()
+// #262: invoice numbering and DATEV/tax data of the own companies are closed in staff access
+const adminProcedure = t.procedure.use(t.middleware(adminOnly))
 const invoiceService = container.resolve(InvoiceService)
 const eInvoiceService = container.resolve(EInvoiceService)
 
@@ -195,9 +200,31 @@ export const invoiceRouter = t.router({
     }
   }),
 
-  setStatus: t.procedure.input(SetInvoiceStatusInput).mutation(async ({ input }) => {
+  setCreatedInDatev: adminProcedure
+    .input(SetInvoiceCreatedInDatevInput)
+    .mutation(async ({ input }) => {
+      try {
+        const entity = await invoiceService.setCreatedInDatev(
+          input.id,
+          input.createdInDatev,
+          input.invoiceNumber
+        )
+        return InvoiceMapper.toDto(entity)
+      } catch (error) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: error instanceof Error ? error.message : 'Failed to change the DATEV mark'
+        })
+      }
+    }),
+  // #262: issuing (and every later status) is for admins; in staff access invoices stay drafts
+  setStatus: adminProcedure.input(SetInvoiceStatusInput).mutation(async ({ input }) => {
     try {
-      const entity = await invoiceService.setInvoiceStatus(input.id, input.status)
+      const entity = await invoiceService.setInvoiceStatus(
+        input.id,
+        input.status,
+        input.datevCancellationNumber
+      )
       return InvoiceMapper.toDto(entity)
     } catch (error) {
       throw new TRPCError({
@@ -223,10 +250,16 @@ export const invoiceRouter = t.router({
     return settings ? InvoiceMapper.toSettingsDto(settings) : null
   }),
 
-  upsertCompanySettings: t.procedure
+  upsertCompanySettings: adminProcedure
     .input(UpsertCompanyInvoiceSettingsInput)
     .mutation(async ({ input }) => {
       const settings = await invoiceService.upsertCompanyInvoiceSettings(input)
       return InvoiceMapper.toSettingsDto(settings)
-    })
+    }),
+
+  /** How the company's invoice numbers are built (plain or year + running number) */
+  setNumbering: adminProcedure.input(SetInvoiceNumberingInput).mutation(async ({ input }) => {
+    const settings = await invoiceService.setNumberingFormat(input)
+    return InvoiceMapper.toSettingsDto(settings)
+  })
 })

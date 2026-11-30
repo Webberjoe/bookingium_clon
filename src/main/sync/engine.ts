@@ -56,11 +56,19 @@ export type RunResult = {
 
 export const newDeviceId = () => randomBytes(6).toString('hex')
 
+/**
+ * How often a running computer refreshes its device file (lastSeenAt). Rarely enough that the
+ * cloud client does not upload all the time, often enough that "zuletzt gesehen" means something.
+ */
+export const HEARTBEAT_MS = 10 * 60_000
+
 export class SyncEngine {
   private sqlite: Sqlite
   private transport: SyncTransport
   private now: () => Date
   private announced = false
+  /** When this session last wrote the device file (ms), 0 for not yet */
+  private lastHeartbeat = 0
 
   constructor(private options: EngineOptions) {
     this.sqlite = options.sqlite
@@ -128,9 +136,11 @@ export class SyncEngine {
       name: this.options.deviceName,
       prefix: this.prefix,
       createdAt: getMeta(this.sqlite, 'created_at') ?? this.now().toISOString(),
-      appVersion: this.options.appVersion
+      appVersion: this.options.appVersion,
+      lastSeenAt: this.now().toISOString()
     }
     await this.transport.writeDevice(info)
+    this.lastHeartbeat = this.now().getTime()
   }
 
   /**
@@ -148,13 +158,22 @@ export class SyncEngine {
       changedHere: false
     }
     // the others find this computer by its device file (after a join or a new identity)
-    if (!this.announced) {
+    // #243: and again when its entry was removed from the folder as an earlier one
+    // and every few minutes, so the others see when it was last there (lastSeenAt)
+    const heartbeatDue = this.now().getTime() - this.lastHeartbeat >= HEARTBEAT_MS
+    if (!this.announced || heartbeatDue || !(await this.transport.hasDevice(this.deviceId))) {
       await this.writeDeviceInfo()
       this.announced = true
     }
     const clock = this.clock()
     await scanStorage(this.sqlite, this.options.storageDir, clock, this.transport)
     setMeta(this.sqlite, 'hlc', clock.current())
+
+    // This computer's unsent edits are stamped before the others' batches are applied: an
+    // incoming change to the same field is then compared against them. Packed afterwards, an
+    // older incoming value overwrote the field here while the edit still went out to the others,
+    // and the computers disagreed for good (a company's bank account linked differently).
+    packOutgoing(this.sqlite, this.clock(), this.deviceId, this.options.schema, this.now())
 
     await this.importBatches(result)
 

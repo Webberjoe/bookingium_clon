@@ -10,24 +10,36 @@
  * - mail_link: the linker of each computer builds the links from its own mail store
  * - mail_rule, mail_rule_hit: rules act on a local mail account and track its messages
  * - invoice_email_pending: a send this computer's mail client is doing right now
+ * - calendar_subscription_cache: #53, what this computer fetched of a subscribed calendar
+ * - marketing_import_undo: the state before this computer's last atlas import, for taking it back
  */
 export const LOCAL_TABLES: ReadonlySet<string> = new Set([
   'mail_link',
   'mail_rule',
   'mail_rule_hit',
-  'invoice_email_pending'
+  'invoice_email_pending',
+  'calendar_subscription_cache',
+  'marketing_import_undo'
 ])
 
-/** app_setting keys that describe this computer, not the shared data */
+/**
+ * app_setting keys that describe this computer, not the shared data. #262: staffMode and
+ * staffPin are the staff access of one computer, staffDevice marks an employee's computer; carried along, one employee computer would
+ * lock all the others.
+ */
 export const LOCAL_SETTING_KEYS: readonly string[] = [
   'calendarFeedPath',
+  'calendarFeedShareUrl',
   'invoiceMailAccountId',
   'mailNotifications',
   'mailInAppNotifications',
   'mailCloseToTray',
   'reminderNotifications',
   'followUpSummaryDay',
-  'mailAccountAddresses'
+  'mailAccountAddresses',
+  'staffMode',
+  'staffPin',
+  'staffDevice'
 ]
 /** app_setting key prefixes of per-mail-account cursors (local accounts) */
 export const LOCAL_SETTING_PREFIXES: readonly string[] = [
@@ -69,6 +81,13 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
   band_genre: [{ columns: ['band_id', 'genre_id'] }],
   company_invoice_settings: [{ columns: ['company_id'] }],
   itinerary: [{ columns: ['deal_memo_id'] }],
+  document_link: [
+    { columns: ['document_id', 'deal_memo_id'] },
+    { columns: ['document_id', 'band_id'] },
+    { columns: ['document_id', 'company_id'] },
+    { columns: ['document_id', 'venue_id'] },
+    { columns: ['document_id', 'person_id'] }
+  ],
   contact_list_member: [
     { columns: ['contact_list_id', 'person_id'] },
     { columns: ['contact_list_id', 'company_id'] },
@@ -78,7 +97,18 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
   appointment: [{ columns: ['ical_uid'] }],
   external_booking: [{ columns: ['agency', 'source_key'] }],
   management_contract_member: [{ columns: ['contract_id', 'person_id'] }],
-  management_share: [{ columns: ['invoice_id'] }]
+  management_share: [{ columns: ['invoice_id'] }],
+  event_settlement: [{ columns: ['deal_memo_id'] }],
+  event_advancing: [{ columns: ['deal_memo_id'] }],
+  event_ticket_quota: [{ columns: ['deal_memo_id'] }],
+  ticket_report: [{ columns: ['deal_memo_id', 'report_date'] }],
+  event_step_done: [{ columns: ['deal_memo_id', 'step'] }],
+  marketing_atlas: [{ columns: ['band_id'] }],
+  marketing_item: [{ columns: ['band_id', 'item_key'] }],
+  release_product_track: [{ columns: ['product_id', 'track_id'] }],
+  // #262: one grant per employee (or for all) and record
+  staff_grant: [{ columns: ['employee_id', 'entity', 'entity_id'] }],
+  employee: [{ columns: ['id_prefix'] }]
 }
 
 /**
@@ -87,6 +117,7 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
  */
 export const STORAGE_PATH_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   document: ['file_path'],
+  receipt: ['file_path'],
   company: ['logo_path', 'signature_path'],
   invoice_party_snapshot: ['logo_path']
 }
@@ -97,5 +128,6 @@ export const DOCUMENT_OWNER_TABLES: Readonly<Record<string, string>> = {
   band: 'band',
   company: 'company',
   venue: 'venue',
-  person: 'person'
+  person: 'person',
+  release: 'release'
 }

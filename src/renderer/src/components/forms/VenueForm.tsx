@@ -26,6 +26,13 @@ import {
   type UpdateVenueInput,
   type VenueDto
 } from '../../../../main/api/schemas/venue.schema'
+import {
+  capacityError,
+  capacityInputText,
+  parseCapacityRange
+} from '../../../../main/api/schemas/capacity'
+import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 const KIND_OPTIONS = VenueKind.options.map((kind) => ({
   value: kind,
@@ -60,7 +67,7 @@ export function VenueForm({
     defaultValues: {
       name: initialData?.name ?? '',
       kind: initialData?.kind ?? defaultKind,
-      capacity: initialData?.capacity?.toString() ?? '',
+      capacity: capacityInputText(initialData?.capacityMin, initialData?.capacity),
       genres: initialData?.genres ?? '',
       notes: initialData?.notes ?? '',
       companyId: initialData?.company?.id ?? null,
@@ -69,14 +76,14 @@ export function VenueForm({
       contact: contactDefaults(initialData?.contact)
     },
     onSubmit: async ({ value }) => {
-      const parsedCapacity = value.capacity.trim() ? Number(value.capacity) : null
-      const capacity = Number.isNaN(parsedCapacity) ? null : parsedCapacity
+      const range = parseCapacityRange(value.capacity)
       const radius = parseOverrideDraft(value.radius)
       if (mapPreview.enabled && !radius.ok) return
       const basePayload = {
         name: value.name.trim(),
         kind: value.kind,
-        capacity,
+        capacity: range.max,
+        capacityMin: range.min,
         genres: value.genres,
         notes: value.notes.trim(),
         companyId: value.companyId,
@@ -97,37 +104,42 @@ export function VenueForm({
   return (
     <>
       <FormBody form={form} disabled={isSubmitting}>
-        <form.AppField name="name" validators={{ onChange: required('Name') }}>
-          {(field) => <field.TextField label="Name" required placeholder="Namen eingeben" />}
+        <form.AppField name="name" validators={{ onChange: required(t('Name')) }}>
+          {(field) => (
+            <field.TextField label={t('Name')} required placeholder={t('Namen eingeben')} />
+          )}
         </form.AppField>
 
-        <form.AppField name="kind">
-          {(field) => <field.SelectField label="Art" options={KIND_OPTIONS} />}
-        </form.AppField>
+        {/* Branchenprofil (clone): without festivals every venue is an Einsatzort */}
+        {isModuleShown('festivals') && (
+          <form.AppField name="kind">
+            {(field) => <field.SelectField label={t('Art')} options={KIND_OPTIONS} />}
+          </form.AppField>
+        )}
 
         <form.AppField
           name="capacity"
           validators={{
-            onChange: ({ value }) => {
-              if (!value.trim()) return undefined
-              const parsed = Number(value)
-              if (Number.isNaN(parsed) || parsed < 0) {
-                return 'Kapazität muss eine positive Zahl sein'
-              }
-              return undefined
-            }
+            onChange: ({ value }) => capacityError(value)
           }}
         >
           {(field) => (
-            <field.TextField label="Kapazität" type="number" min={0} placeholder="z. B. 1200" />
+            <field.TextField
+              label={t('Kapazität')}
+              inputMode="numeric"
+              placeholder={t('z. B. 1200 oder 500-1000')}
+              hint={t('Eine Zahl oder eine Spanne von–bis, je nach Bestuhlung oder Raum.')}
+            />
           )}
         </form.AppField>
 
         <form.AppField name="genres">
           {(field) => (
             <field.FieldRow
-              label="Genres"
-              hint="Mit Komma trennen, bekannte Genres werden vorgeschlagen; wird für die Verteiler genutzt."
+              label={t('Genres')}
+              hint={t(
+                'Mit Komma trennen, bekannte Genres werden vorgeschlagen; wird für die Verteiler genutzt.'
+              )}
             >
               <GenreField
                 id={field.name}
@@ -142,15 +154,19 @@ export function VenueForm({
 
         <form.AppField name="notes">
           {(field) => (
-            <field.TextareaField label="Anmerkungen" placeholder="Weitere Details" rows={4} />
+            <field.TextareaField
+              label={t('Anmerkungen')}
+              placeholder={t('Weitere Details')}
+              rows={4}
+            />
           )}
         </form.AppField>
 
         <form.AppField name="companyId">
           {(field) => (
-            <field.FieldRow label="Verknüpfte Firma (optional)">
+            <field.FieldRow label={t('Verknüpfte Firma (optional)')}>
               {companies.isLoading ? (
-                <p className="text-sm text-muted-foreground">Firmen werden geladen…</p>
+                <p className="text-sm text-muted-foreground">{t('Firmen werden geladen…')}</p>
               ) : (
                 <SearchableSelect
                   id={field.name}
@@ -160,11 +176,11 @@ export function VenueForm({
                     value: company.id,
                     label: company.name
                   }))}
-                  noneLabel="Keine"
-                  searchPlaceholder="Firma suchen…"
-                  emptyText="Keine Firma gefunden."
+                  noneLabel={t('Keine')}
+                  searchPlaceholder={t('Firma suchen…')}
+                  emptyText={t('Keine Firma gefunden.')}
                   onCreateNew={setNewCompanyName}
-                  createNewLabel="Neue Firma anlegen"
+                  createNewLabel={t('Neue Firma anlegen')}
                   disabled={isSubmitting}
                 />
               )}
@@ -186,13 +202,15 @@ export function VenueForm({
               >
                 {(field) => (
                   <div className="space-y-2">
-                    <Label>Gebietsschutz</Label>
+                    <Label>{t('Gebietsschutz')}</Label>
                     <RadiusFields
                       id="venue-radius"
                       value={field.state.value}
                       onChange={field.handleChange}
                       inherited={defaultClause(mapPreview.defaults!, kind)}
-                      inheritedFrom={`den Standard für ${kind === 'festival' ? 'Festivals' : 'Clubs'}`}
+                      inheritedFrom={t('den Standard für {{value}}', {
+                        value: kind === 'festival' ? t('Festivals') : t('Clubs')
+                      })}
                       error={field.state.meta.errors[0]?.toString()}
                       disabled={isSubmitting}
                     />
@@ -210,7 +228,7 @@ export function VenueForm({
         <ContactFormFields form={form} showNoAdvertising />
 
         <FormFooter onCancel={onCancel} submitting={isSubmitting}>
-          {mode === 'create' ? 'Anlegen' : 'Speichern'}
+          {mode === 'create' ? t('Anlegen') : t('Speichern')}
         </FormFooter>
       </FormBody>
 

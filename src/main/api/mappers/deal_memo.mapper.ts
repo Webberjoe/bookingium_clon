@@ -21,6 +21,8 @@ type DealMemoWithRelations = DealMemoEntity & {
   loProPerson?: PersonEntity | null
   loProCompany?: CompanyEntity | null
   deposits?: DepositEntity[]
+  /** The venue's city, when the query joined its address */
+  venueCity?: string | null
 }
 
 export class DealMemoMapper {
@@ -34,7 +36,9 @@ export class DealMemoMapper {
       bandId: entity.band_id,
       bandName: entity.band?.name ?? 'Unknown',
       venueId: entity.venue_id,
-      venueName: entity.venue?.name ?? null
+      venueName: entity.venue?.name ?? null,
+      venueCity: entity.venueCity || null,
+      tour: entity.tour
     }
   }
 
@@ -58,9 +62,12 @@ export class DealMemoMapper {
       guaranteeVatRate: entity.guarantee_vat_rate,
       deposits: (entity.deposits ?? []).map((d) => ({
         amount: fromCents(d.amount_cents),
-        dueDate: d.due_date
+        dueDate: d.due_date,
+        paidAt: d.paid_at
       })),
       contractNotes: entity.contract_notes ?? '',
+      contractSentAt: entity.contract_sent_at,
+      contractReturnedAt: entity.contract_returned_at,
       loProPersonId: entity.lopro_person_id,
       loProCompanyId: entity.lopro_company_id,
       invoiceCompanyId: entity.invoice_company_id,
@@ -90,6 +97,7 @@ export class DealMemoMapper {
             id: entity.venue.id,
             name: entity.venue.name,
             capacity: entity.venue.capacity,
+            capacityMin: entity.venue.capacity_min ?? null,
             kind: entity.venue.kind === 'festival' ? 'festival' : 'venue',
             radiusKm: entity.venue.radius_km,
             radiusWeeksBefore: entity.venue.radius_weeks_before,
