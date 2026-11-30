@@ -37,6 +37,7 @@ import { SettlementTab } from '@/components/event-hub/SettlementTab'
 import { AdvancingTab } from '@/components/event-hub/AdvancingTab'
 import { TicketsTab } from '@/components/event-hub/TicketsTab'
 import { ItineraryTab } from '@/components/event-hub/ItineraryTab'
+import { isFieldShown, isModuleShown } from '../../../main/edition/edition'
 import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
 import { RelatedDocumentsSection } from '@/components/documents/RelatedDocumentsSection'
 import { BandDocumentsList } from '@/components/documents/BandDocumentsList'
@@ -194,31 +195,36 @@ export function EventHubPage() {
               </>
             ) : (
               <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5"
-                  onClick={() => setReadingFolder(true)}
-                  title={t('Day-/Infosheet, Club-Infos, Mails und Pläne der Agentur einlesen')}
-                >
-                  <FolderInput className="h-3.5 w-3.5" />
-                  {t('Show-Ordner')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1.5"
-                  onClick={() =>
-                    navigate({
-                      to: '/events/$eventId/contract/print',
-                      params: { eventId: String(event.id) }
-                    })
-                  }
-                  title={t('Auftrittsvertrag drucken / als PDF speichern')}
-                >
-                  <FileSignature className="h-3.5 w-3.5" />
-                  {t('Vertrag')}
-                </Button>
+                {/* Branchenprofil (clone): show folders and the concert contract are music only */}
+                {isModuleShown('tours') && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() => setReadingFolder(true)}
+                    title={t('Day-/Infosheet, Club-Infos, Mails und Pläne der Agentur einlesen')}
+                  >
+                    <FolderInput className="h-3.5 w-3.5" />
+                    {t('Show-Ordner')}
+                  </Button>
+                )}
+                {isModuleShown('contract') && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={() =>
+                      navigate({
+                        to: '/events/$eventId/contract/print',
+                        params: { eventId: String(event.id) }
+                      })
+                    }
+                    title={t('Auftrittsvertrag drucken / als PDF speichern')}
+                  >
+                    <FileSignature className="h-3.5 w-3.5" />
+                    {t('Vertrag')}
+                  </Button>
+                )}
                 <StaffShareButton entity="deal_memo" entityId={event.id} />
                 <FollowUpButton record={{ type: 'event', id: event.id, name: event.name }} />
                 <Button size="sm" variant="outline" onClick={handleEdit} className="gap-1.5">
@@ -304,14 +310,16 @@ export function EventHubPage() {
 
         {/* Ablauf: the day itself and its preparation with the local promoter */}
         <TabsContent value="itinerary" className="space-y-10">
-          <TabSection title={t('Tagesablauf')}>
-            <ItineraryTab
-              event={event}
-              isEditing={isEditing}
-              saveSignal={saveSignal}
-              cancelSignal={cancelSignal}
-            />
-          </TabSection>
+          {isModuleShown('itinerary') && (
+            <TabSection title={t('Tagesablauf')}>
+              <ItineraryTab
+                event={event}
+                isEditing={isEditing}
+                saveSignal={saveSignal}
+                cancelSignal={cancelSignal}
+              />
+            </TabSection>
+          )}
           <TabSection id="section-advancing" title={t('Advancing')}>
             <AdvancingTab eventId={event.id} />
           </TabSection>
@@ -327,9 +335,11 @@ export function EventHubPage() {
               cancelSignal={cancelSignal}
             />
           </TabSection>
-          <TabSection id="section-tickets" title={t('Tickets')}>
-            <TicketsTab eventId={event.id} />
-          </TabSection>
+          {isFieldShown('ticketPrices') && (
+            <TabSection id="section-tickets" title={t('Tickets')}>
+              <TicketsTab eventId={event.id} />
+            </TabSection>
+          )}
           <TabSection id="section-settlement" title={t('Abrechnung')}>
             <SettlementTab eventId={event.id} />
           </TabSection>

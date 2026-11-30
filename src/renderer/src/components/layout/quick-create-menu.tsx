@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useRouterState } from '@tanstack/react-router'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { ROUTES } from '@/lib/routing'
+import { isRouteInEdition, ROUTES } from '@/lib/routing'
 import { TERMS } from '../../../../main/api/terms'
 import { t } from '../../../../main/i18n/translate'
 
@@ -18,7 +18,8 @@ const CREATE_ITEMS = [
   { label: TERMS.festival.singular, route: ROUTES.festivals },
   { label: TERMS.hotel.singular, route: ROUTES.hotels },
   { label: TERMS.bank.singular, route: ROUTES.banks }
-]
+  // Branchenprofil (clone)
+].filter(({ route }) => isRouteInEdition(route.path))
 
 /** Alt + „+“ (main keyboard or numpad) or Ctrl+N */
 function isCreateShortcut(event: KeyboardEvent): boolean {

@@ -27,6 +27,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { AgencyBookingsView } from '@/components/agency/AgencyBookingsView'
+import { isModuleShown } from '../../../main/edition/edition'
 import { toast } from '@/lib/toast'
 import { cn, formatShortDate } from '@/lib/utils'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
@@ -235,10 +236,12 @@ export function EventPage() {
     <div className="flex h-full min-h-0 w-full flex-col p-6">
       <ListPageHeader title={t('Events')} description={t('Shows, Tours und Deal Memos verwalten.')}>
         {/* #103: shows other agencies booked - read-only, imported from their export */}
-        <Button variant="outline" onClick={() => setView(view === 'agency' ? 'list' : 'agency')}>
-          <Building2 className="h-4 w-4" />{' '}
-          {view === 'agency' ? t('Agenturbuchungen schließen') : t('Agenturbuchungen')}
-        </Button>
+        {isModuleShown('agency') && (
+          <Button variant="outline" onClick={() => setView(view === 'agency' ? 'list' : 'agency')}>
+            <Building2 className="h-4 w-4" />{' '}
+            {view === 'agency' ? t('Agenturbuchungen schließen') : t('Agenturbuchungen')}
+          </Button>
+        )}
         {/* D3: archived events are out of every working view, and findable here */}
         <Button variant="outline" onClick={() => setView(view === 'archive' ? 'list' : 'archive')}>
           <Archive className="h-4 w-4" /> {showArchive ? t('Archiv schließen') : t('Archiv')}
@@ -334,9 +337,11 @@ export function EventPage() {
                   </SelectContent>
                 </Select>
               )}
-              <Button variant="outline" onClick={() => setTourImportOpen(true)}>
-                <FileSpreadsheet className="h-4 w-4" /> {t('Tourdaten importieren')}
-              </Button>
+              {isModuleShown('tours') && (
+                <Button variant="outline" onClick={() => setTourImportOpen(true)}>
+                  <FileSpreadsheet className="h-4 w-4" /> {t('Tourdaten importieren')}
+                </Button>
+              )}
               <ExportButton list="events" sort={sortInput} search={search} />
             </ListToolbar>
           }

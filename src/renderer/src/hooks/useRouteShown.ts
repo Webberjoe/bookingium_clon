@@ -1,5 +1,5 @@
 import { trpcReact } from '@/lib/trpc'
-import { ROUTES } from '@/lib/routing'
+import { isRouteInEdition, ROUTES } from '@/lib/routing'
 
 /**
  * Whether a page belongs in the menu and the search: the page behind an experimental switch
@@ -9,6 +9,8 @@ import { ROUTES } from '@/lib/routing'
 export function useRouteShown(): (path: string | undefined) => boolean {
   const settings = trpcReact.settings.get.useQuery().data
   return (path) => {
+    // Branchenprofil (clone): pages of a module the edition leaves out
+    if (path !== undefined && !isRouteInEdition(path)) return false
     if (path === ROUTES.map.path) return settings?.mapPreview === true
     return true
   }

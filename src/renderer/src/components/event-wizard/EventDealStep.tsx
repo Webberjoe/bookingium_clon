@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/select'
 import type { SetWizardField, WizardFormData } from '@/components/event-wizard/wizardState'
 import { t } from '../../../../main/i18n/translate'
+import { isFieldShown } from '../../../../main/edition/edition'
 
 /** Step 3 (optional): status, ticket prices, notes and the deal terms */
 export function EventDealStep({ form, set }: { form: WizardFormData; set: SetWizardField }) {
@@ -29,32 +30,34 @@ export function EventDealStep({ form, set }: { form: WizardFormData; set: SetWiz
         </Select>
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div className="space-y-2">
-          <Label htmlFor="vvk">{t('Ticketpreis VVK (€)')}</Label>
-          <Input
-            id="vvk"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.ticketPriceVvk}
-            onChange={(e) => set('ticketPriceVvk', e.target.value)}
-            placeholder="0.00"
-          />
+      {isFieldShown('ticketPrices') && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-2">
+            <Label htmlFor="vvk">{t('Ticketpreis VVK (€)')}</Label>
+            <Input
+              id="vvk"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.ticketPriceVvk}
+              onChange={(e) => set('ticketPriceVvk', e.target.value)}
+              placeholder="0.00"
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="ak">{t('Ticketpreis AK (€)')}</Label>
+            <Input
+              id="ak"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.ticketPriceAk}
+              onChange={(e) => set('ticketPriceAk', e.target.value)}
+              placeholder="0.00"
+            />
+          </div>
         </div>
-        <div className="space-y-2">
-          <Label htmlFor="ak">{t('Ticketpreis AK (€)')}</Label>
-          <Input
-            id="ak"
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.ticketPriceAk}
-            onChange={(e) => set('ticketPriceAk', e.target.value)}
-            placeholder="0.00"
-          />
-        </div>
-      </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="notes">{t('Anmerkungen')}</Label>

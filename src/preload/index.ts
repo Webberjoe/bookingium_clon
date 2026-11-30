@@ -10,6 +10,13 @@ const api = {
   setLanguage: (language: 'de' | 'en'): Promise<void> =>
     ipcRenderer.invoke('i18n:setLanguage', language),
 
+  /** Branchenprofil (main/edition/edition.ts), read like the language */
+  getEdition: (): string => ipcRenderer.sendSync('edition:get'),
+
+  /** Stores the edition and reloads this window */
+  setEdition: (edition: 'music' | 'general'): Promise<void> =>
+    ipcRenderer.invoke('edition:set', edition),
+
   // Local path of a dropped file (File.path no longer exists since Electron 32)
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 

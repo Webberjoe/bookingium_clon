@@ -10,6 +10,7 @@ import { migrateDatabase } from './app/migrateDatabase'
 import { checkForUpdates, startUpdates } from './app/updates'
 import { setUpReminders } from './app/reminders'
 import { setUpLanguage } from './app/language'
+import { setUpEdition } from './app/edition'
 import { keepInTray, setUpTray } from './app/tray'
 import {
   createMainWindow,
@@ -51,6 +52,8 @@ if (process.env.BOOKINGIUM_USER_DATA) {
 startErrorLogging()
 // #254: the UI language of this computer, before any window loads
 setUpLanguage()
+// Branchenprofil (clone): the industry this computer's UI is set up for
+setUpEdition()
 // One app per data folder: a second one would open the same database and mail
 // store. The lock is taken per userData, so tests with their own folder still run
 // next to the app. A second start brings the running window to the front instead.

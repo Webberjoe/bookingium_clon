@@ -11,6 +11,7 @@
 // tests/i18n_guard.test.ts checks that every t('…') literal has an English entry.
 
 import { EN } from './en'
+import { editionText } from '../edition/dictionary'
 
 export type Language = 'de' | 'en'
 
@@ -52,7 +53,8 @@ export type TranslateVars = Readonly<Record<string, unknown>>
  * formatted by the caller with uiLocale(), so a year or an id never gets a separator.
  */
 export function t(german: string, vars?: TranslateVars): string {
-  const text = DICTIONARIES[current][german] ?? german
+  // Branchenprofil (clone): the edition's wording comes first
+  const text = editionText(current, german) ?? DICTIONARIES[current][german] ?? german
   return vars ? interpolate(text, vars) : text
 }
 

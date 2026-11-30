@@ -26,6 +26,7 @@ import {
   type DepositDraft
 } from './depositDrafts'
 import { t } from '../../../../main/i18n/translate'
+import { isFieldShown } from '../../../../main/edition/edition'
 
 export interface FinancialsTabProps {
   event: DealMemoDetailDto
@@ -203,96 +204,102 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
           )}
         </div>
 
-        <Separator />
+        {isFieldShown('posters') && (
+          <>
+            <Separator />
 
-        {/* ── Posters / marketing ── */}
-        <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-            {t('Marketing')}
-          </h3>
-          {isEditing ? (
-            <div className="space-y-2">
-              <Label htmlFor="posters">{t('Plakate')}</Label>
-              <Input
-                id="posters"
-                placeholder={t('z. B. 50× A1, 100× A3 Flyer…')}
-                value={posters}
-                onChange={(e) => setPosters(e.target.value)}
-              />
-              <p className="text-xs text-muted-foreground">
-                {t('Welche Printmaterialien müssen für diese Show bereitgestellt werden?')}
-              </p>
+            {/* ── Posters / marketing ── */}
+            <div>
+              <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
+                {t('Marketing')}
+              </h3>
+              {isEditing ? (
+                <div className="space-y-2">
+                  <Label htmlFor="posters">{t('Plakate')}</Label>
+                  <Input
+                    id="posters"
+                    placeholder={t('z. B. 50× A1, 100× A3 Flyer…')}
+                    value={posters}
+                    onChange={(e) => setPosters(e.target.value)}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    {t('Welche Printmaterialien müssen für diese Show bereitgestellt werden?')}
+                  </p>
+                </div>
+              ) : (
+                <ReadOnlyField
+                  label={t('Plakate')}
+                  value={posters}
+                  placeholder={t('Keine Plakat-Details')}
+                />
+              )}
             </div>
-          ) : (
-            <ReadOnlyField
-              label={t('Plakate')}
-              value={posters}
-              placeholder={t('Keine Plakat-Details')}
-            />
-          )}
-        </div>
+          </>
+        )}
       </div>
 
       {/* ── Right Column: Ticket Prices ── */}
-      <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
-          <Euro className="h-4 w-4" />
-          {t('Ticketpreise')}
-        </h3>
-        {isEditing ? (
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="vvk">{t('Vorverkauf (VVK)')}</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                  €
-                </span>
-                <Input
-                  id="vvk"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="pl-7"
-                  placeholder="0.00"
-                  value={vvk}
-                  onChange={(e) => setVvk(e.target.value)}
-                />
+      {isFieldShown('ticketPrices') && (
+        <div>
+          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+            <Euro className="h-4 w-4" />
+            {t('Ticketpreise')}
+          </h3>
+          {isEditing ? (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="vvk">{t('Vorverkauf (VVK)')}</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                    €
+                  </span>
+                  <Input
+                    id="vvk"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-7"
+                    placeholder="0.00"
+                    value={vvk}
+                    onChange={(e) => setVvk(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ak">{t('Abendkasse (AK)')}</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
+                    €
+                  </span>
+                  <Input
+                    id="ak"
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="pl-7"
+                    placeholder="0.00"
+                    value={ak}
+                    onChange={(e) => setAk(e.target.value)}
+                  />
+                </div>
               </div>
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="ak">{t('Abendkasse (AK)')}</Label>
-              <div className="relative">
-                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">
-                  €
-                </span>
-                <Input
-                  id="ak"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  className="pl-7"
-                  placeholder="0.00"
-                  value={ak}
-                  onChange={(e) => setAk(e.target.value)}
-                />
-              </div>
+          ) : (
+            <div className="space-y-4">
+              <ReadOnlyField
+                label={t('Vorverkauf (VVK)')}
+                value={vvk ? formatMoney(parseFloat(vvk), 'EUR') : null}
+                placeholder={t('Nicht festgelegt')}
+              />
+              <ReadOnlyField
+                label={t('Abendkasse (AK)')}
+                value={ak ? formatMoney(parseFloat(ak), 'EUR') : null}
+                placeholder={t('Nicht festgelegt')}
+              />
             </div>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <ReadOnlyField
-              label={t('Vorverkauf (VVK)')}
-              value={vvk ? formatMoney(parseFloat(vvk), 'EUR') : null}
-              placeholder={t('Nicht festgelegt')}
-            />
-            <ReadOnlyField
-              label={t('Abendkasse (AK)')}
-              value={ak ? formatMoney(parseFloat(ak), 'EUR') : null}
-              placeholder={t('Nicht festgelegt')}
-            />
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       <div className="md:col-span-2 space-y-4">
         <Separator />

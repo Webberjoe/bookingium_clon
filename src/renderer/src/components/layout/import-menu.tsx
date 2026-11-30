@@ -12,6 +12,7 @@ import { TERMS } from '../../../../main/api/terms'
 import type { ImportTarget } from '../../../../main/api/schemas/import.schema'
 import type { VenueKind } from '../../../../main/api/schemas/venue.schema'
 import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 type Open =
   | { kind: 'tour' }
@@ -75,26 +76,30 @@ export function ImportMenu() {
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 p-1">
           <div role="menu" aria-label={t('Importieren')} className="flex flex-col">
-            <button
-              type="button"
-              role="menuitem"
-              className={itemClass}
-              onClick={() => choose({ kind: 'tour' })}
-            >
-              <CalendarRange className="h-4 w-4 text-muted-foreground" />
-              {t('Tourdaten')}
-            </button>
-            <button
-              type="button"
-              role="menuitem"
-              className={itemClass}
-              onClick={() => choose({ kind: 'agency' })}
-            >
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              {t('Agenturbuchungen')}
-            </button>
+            {isModuleShown('tours') && (
+              <button
+                type="button"
+                role="menuitem"
+                className={itemClass}
+                onClick={() => choose({ kind: 'tour' })}
+              >
+                <CalendarRange className="h-4 w-4 text-muted-foreground" />
+                {t('Tourdaten')}
+              </button>
+            )}
+            {isModuleShown('agency') && (
+              <button
+                type="button"
+                role="menuitem"
+                className={itemClass}
+                onClick={() => choose({ kind: 'agency' })}
+              >
+                <Building2 className="h-4 w-4 text-muted-foreground" />
+                {t('Agenturbuchungen')}
+              </button>
+            )}
             {/* old booking folders of a band, many shows at once; an admin's work like the lists */}
-            {!locked && (
+            {!locked && isModuleShown('tours') && (
               <button
                 type="button"
                 role="menuitem"
@@ -106,20 +111,23 @@ export function ImportMenu() {
               </button>
             )}
             {!locked && <div className="my-1 h-px bg-border" aria-hidden />}
-            {(locked ? [] : LIST_ITEMS).map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                role="menuitem"
-                className={itemClass}
-                onClick={() =>
-                  choose({ kind: 'list', target: item.target, venueKind: item.venueKind })
-                }
-              >
-                <item.icon className="h-4 w-4 text-muted-foreground" />
-                {item.label}
-              </button>
-            ))}
+            {(locked ? [] : LIST_ITEMS)
+              // Branchenprofil (clone): festivals are Einsatzorte like clubs there
+              .filter((item) => item.venueKind !== 'festival' || isModuleShown('festivals'))
+              .map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  role="menuitem"
+                  className={itemClass}
+                  onClick={() =>
+                    choose({ kind: 'list', target: item.target, venueKind: item.venueKind })
+                  }
+                >
+                  <item.icon className="h-4 w-4 text-muted-foreground" />
+                  {item.label}
+                </button>
+              ))}
           </div>
         </PopoverContent>
       </Popover>

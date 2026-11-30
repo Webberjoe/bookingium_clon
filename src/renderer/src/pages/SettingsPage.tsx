@@ -39,6 +39,8 @@ import { PaymentQrCard } from '@/components/invoice/PaymentQrCard'
 import { InvoiceEmailCard } from '@/components/invoice/InvoiceEmailCard'
 import { ImportDialog } from '@/components/import/ImportDialog'
 import { AppearanceCard } from '@/components/settings/AppearanceCard'
+import { EditionCard } from '@/components/settings/EditionCard'
+import { isModuleShown } from '../../../main/edition/edition'
 import { OwnCompanySettings } from '@/components/settings/OwnCompanySettings'
 import { DuplicatesCard } from '@/components/settings/DuplicatesCard'
 import { MailAccountsCard } from '@/components/settings/MailAccountsCard'
@@ -506,8 +508,9 @@ export default function SettingsPage() {
         <TabsContent value="general" className="space-y-6">
           <GeneralCard />
           <AppearanceCard />
+          <EditionCard />
           <TipsCard />
-          <MapPreviewSwitchCard />
+          {isModuleShown('map') && <MapPreviewSwitchCard />}
           <NotificationsCard />
           <StaffAccessCard />
         </TabsContent>

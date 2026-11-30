@@ -24,6 +24,7 @@ import { sumCounts } from '@/hooks/useTabCounts'
 import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
 import { MarketingTab } from '@/components/band/marketing/MarketingTab'
 import { BandReleasesTab } from '@/components/release/BandReleasesTab'
+import { isModuleShown } from '../../../main/edition/edition'
 import { EventsTable } from '@/components/detail/DetailParts'
 import { eventPlace } from '@/components/event-list/pastEvent'
 import type { BandDto } from '../../../main/api/schemas/band.schema'
@@ -91,9 +92,12 @@ function OverviewTab({ band }: { band: BandDto }) {
               [t('Firma der Band'), companyLink(band.companyId)],
               [
                 t('Management'),
-                companyLink(band.managementCompanyId) ?? (
-                  <span className="text-muted-foreground">{t('Standardfirma')}</span>
-                )
+                // Branchenprofil (clone): management is music only; an empty fact is not shown
+                isModuleShown('management')
+                  ? (companyLink(band.managementCompanyId) ?? (
+                      <span className="text-muted-foreground">{t('Standardfirma')}</span>
+                    ))
+                  : null
               ]
             ]
           },
@@ -158,15 +162,21 @@ function MoneyTab({ bandId }: { bandId: number }) {
   const invoices = trpcReact.invoice.listByBand.useQuery(bandId)
   return (
     <div className="space-y-10">
-      <TabSection id="section-contracts" title={t('Managementverträge')}>
-        <ManagementContractPanel bandId={bandId} />
-      </TabSection>
-      <TabSection title={t('Verlagsverträge')}>
-        <BandAgreementPanel bandId={bandId} kind="publishing" />
-      </TabSection>
-      <TabSection title={t('Labelverträge')}>
-        <BandAgreementPanel bandId={bandId} kind="label" />
-      </TabSection>
+      {isModuleShown('management') && (
+        <TabSection id="section-contracts" title={t('Managementverträge')}>
+          <ManagementContractPanel bandId={bandId} />
+        </TabSection>
+      )}
+      {isModuleShown('marketing') && (
+        <>
+          <TabSection title={t('Verlagsverträge')}>
+            <BandAgreementPanel bandId={bandId} kind="publishing" />
+          </TabSection>
+          <TabSection title={t('Labelverträge')}>
+            <BandAgreementPanel bandId={bandId} kind="label" />
+          </TabSection>
+        </>
+      )}
       <TabSection title={t('Rechnungen')}>
         <RecordInvoicesTable
           label={t('Rechnungen der Band')}
@@ -251,7 +261,12 @@ export default function BandDetailPage() {
               count: sumCounts(counts.contracts, counts.invoices),
               content: <MoneyTab bandId={band.id} />
             }
-          ]}
+            // Branchenprofil (clone)
+          ].filter(
+            (tab) =>
+              (tab.id !== 'marketing' || isModuleShown('marketing')) &&
+              (tab.id !== 'releases' || isModuleShown('releases'))
+          )}
           documents={{
             count: counts.documents,
             title: t('Dokumente der Band'),

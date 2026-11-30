@@ -26,6 +26,7 @@ import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { formatCapacity } from '../../../main/api/schemas/capacity'
 import { t } from '../../../main/i18n/translate'
+import { isModuleShown } from '../../../main/edition/edition'
 
 /** The Clubs list or the Festivals list: the same venue table, one kind each */
 export default function VenuePage({ kind }: { kind: VenueKind }) {
@@ -53,7 +54,8 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
     {
       pageSize: LIST_CHUNK_SIZE,
       search: search || undefined,
-      kind,
+      // Branchenprofil (clone): one list of Einsatzorte holds both kinds
+      kind: isModuleShown('festivals') ? kind : undefined,
       ...sortInput
     },
     infiniteListOptions

@@ -9,6 +9,7 @@ import {
   type CalendarFilter
 } from './calendarFilter'
 import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 /** The calendar page's filter row: calendars, bands, tours */
 export function CalendarFilterBar({
@@ -24,7 +25,8 @@ export function CalendarFilterBar({
 
   const sourceOptions: MultiSelectOption[] = [
     { value: 'events', label: t('Events') },
-    { value: 'agency', label: t('Agenturbuchungen') },
+    // Branchenprofil (clone)
+    ...(isModuleShown('agency') ? [{ value: 'agency', label: t('Agenturbuchungen') }] : []),
     { value: 'appointments', label: t('Termine') },
     { value: 'followUps', label: t('Wiedervorlagen') },
     ...(subscriptions.data ?? [])

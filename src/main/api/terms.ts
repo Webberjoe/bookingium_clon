@@ -9,6 +9,7 @@
 // the schemas.
 
 import { getLanguage } from '../i18n/translate'
+import { currentEdition } from '../edition/edition'
 
 export type Gender = 'm' | 'f' | 'n'
 
@@ -18,6 +19,8 @@ type NounSpec = {
   gender: Gender
   /** Genitive singular, if not the regular one (masculine/neuter + s) */
   genitive?: string
+  /** Accusative and dative singular, for weak nouns ("den Kunden"); the singular otherwise */
+  oblique?: string
   /** Dative plural, if not the regular one (plural + n, unless it ends in n or s) */
   pluralDative?: string
 }
@@ -120,6 +123,7 @@ function noun(spec: NounSpec): Term {
   const pluralDative =
     spec.pluralDative ?? (/[ns]$/.test(spec.plural) ? spec.plural : `${spec.plural}n`)
   const a = ARTICLES[spec.gender]
+  const oblique = spec.oblique ?? spec.singular
   return {
     singular: spec.singular,
     plural: spec.plural,
@@ -127,15 +131,15 @@ function noun(spec: NounSpec): Term {
     genitive,
     pluralDative,
     der: `${a.der} ${spec.singular}`,
-    den: `${a.den} ${spec.singular}`,
-    dem: `${a.dem} ${spec.singular}`,
+    den: `${a.den} ${oblique}`,
+    dem: `${a.dem} ${oblique}`,
     des: `${a.des} ${genitive}`,
     ein: `${a.ein} ${spec.singular}`,
-    einen: `${a.einen} ${spec.singular}`,
-    einem: `${a.einem} ${spec.singular}`,
+    einen: `${a.einen} ${oblique}`,
+    einem: `${a.einem} ${oblique}`,
     eines: `${a.eines} ${genitive}`,
     kein: `${a.kein} ${spec.singular}`,
-    keinen: `${a.keinen} ${spec.singular}`,
+    keinen: `${a.keinen} ${oblique}`,
     Neuer: `${a.Neuer} ${spec.singular}`,
     Neuen: `${a.Neuen} ${spec.singular}`
   }
@@ -204,7 +208,38 @@ export const TERMS_EN = {
 } as const satisfies Record<TermKey, Term>
 
 /**
- * The nouns in the current UI language. Each key is a getter, so a module that reads
+ * Branchenprofil (clone, edition/edition.ts): the general edition names a band the customer an
+ * order (event) is for, a club the place it happens. "Ort" alone is taken by the address field
+ * (PLZ / Ort), hence "Einsatzort".
+ */
+const GENERAL_TERMS_DE: Readonly<Record<TermKey, Term>> = {
+  ...TERMS_DE,
+  band: noun({
+    singular: 'Kunde',
+    plural: 'Kunden',
+    gender: 'm',
+    genitive: 'Kunden',
+    oblique: 'Kunden'
+  }),
+  club: noun({ singular: 'Einsatzort', plural: 'Einsatzorte', gender: 'm' }),
+  event: noun({ singular: 'Auftrag', plural: 'Aufträge', gender: 'm' })
+}
+
+const GENERAL_TERMS_EN: Readonly<Record<TermKey, Term>> = {
+  ...TERMS_EN,
+  band: englishNoun('Customer', 'Customers'),
+  club: englishNoun('Site', 'Sites'),
+  event: englishNoun('Job', 'Jobs')
+}
+
+function termsOf(): Readonly<Record<TermKey, Term>> {
+  const english = getLanguage() === 'en'
+  if (currentEdition() === 'general') return english ? GENERAL_TERMS_EN : GENERAL_TERMS_DE
+  return english ? TERMS_EN : TERMS_DE
+}
+
+/**
+ * The nouns in the current UI language (and edition). Each key is a getter, so a module that reads
  * `TERMS.band.plural` gets the language that was set before it ran.
  */
 export const TERMS: Readonly<Record<TermKey, Term>> = Object.defineProperties(
@@ -214,7 +249,7 @@ export const TERMS: Readonly<Record<TermKey, Term>> = Object.defineProperties(
       key,
       {
         enumerable: true,
-        get: (): Term => (getLanguage() === 'en' ? TERMS_EN : TERMS_DE)[key]
+        get: (): Term => termsOf()[key]
       }
     ])
   )

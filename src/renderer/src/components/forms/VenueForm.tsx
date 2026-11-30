@@ -32,6 +32,7 @@ import {
   parseCapacityRange
 } from '../../../../main/api/schemas/capacity'
 import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 const KIND_OPTIONS = VenueKind.options.map((kind) => ({
   value: kind,
@@ -109,9 +110,12 @@ export function VenueForm({
           )}
         </form.AppField>
 
-        <form.AppField name="kind">
-          {(field) => <field.SelectField label={t('Art')} options={KIND_OPTIONS} />}
-        </form.AppField>
+        {/* Branchenprofil (clone): without festivals every venue is an Einsatzort */}
+        {isModuleShown('festivals') && (
+          <form.AppField name="kind">
+            {(field) => <field.SelectField label={t('Art')} options={KIND_OPTIONS} />}
+          </form.AppField>
+        )}
 
         <form.AppField
           name="capacity"

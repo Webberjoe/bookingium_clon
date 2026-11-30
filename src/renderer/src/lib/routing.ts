@@ -22,6 +22,7 @@ import {
 } from 'lucide-react'
 import { TERMS } from '../../../main/api/terms'
 import { t } from '../../../main/i18n/translate'
+import { type EditionModule, isModuleShown } from '../../../main/edition/edition'
 
 /**
  * A route information object containing the path, title, group and icon, and its Alt+digit
@@ -142,6 +143,21 @@ export const ROUTES = {
   settings: { path: '/settings', title: t('Einstellungen'), group: t('Verwaltung'), icon: Settings }
 } as const satisfies Record<string, RouteInfo>
 
+/** Branchenprofil (clone): pages that belong to a module an edition can leave out */
+const ROUTE_MODULES: Partial<Record<string, EditionModule>> = {
+  [ROUTES.hotels.path]: 'hotels',
+  [ROUTES.map.path]: 'map',
+  [ROUTES.festivals.path]: 'festivals',
+  [ROUTES.tours.path]: 'tours',
+  [ROUTES.releases.path]: 'releases'
+}
+
+/** Whether a page is part of the current edition; fixed per page load, so fine at module scope */
+export const isRouteInEdition = (path: string): boolean => {
+  const module = ROUTE_MODULES[path]
+  return module === undefined || isModuleShown(module)
+}
+
 /**
  * Groups the routes by their group property.
  * @param isShown leaves a route out of the menu (a page while its experimental switch is off)
@@ -171,7 +187,7 @@ export const getGroupedRoutes = (
 export const ROUTE_SHORTCUTS: Array<{ key: string; route: RouteInfo }> = (
   Object.values(ROUTES) as RouteInfo[]
 )
-  .filter((route) => route.shortcut !== undefined)
+  .filter((route) => route.shortcut !== undefined && isRouteInEdition(route.path))
   .map((route) => ({ key: route.shortcut!, route }))
   .sort((a, b) => (a.key === '0' ? 10 : Number(a.key)) - (b.key === '0' ? 10 : Number(b.key)))
 
