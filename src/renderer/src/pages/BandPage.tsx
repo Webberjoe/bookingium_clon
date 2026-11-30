@@ -27,6 +27,7 @@ import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { t } from '../../../main/i18n/translate'
+import { isFieldShown } from '../../../main/edition/edition'
 
 export default function BandPage() {
   const { sorting, setSorting, sortInput } = useListSorting('bands', { id: 'name', desc: false })
@@ -74,16 +75,21 @@ export default function BandPage() {
       header: t('Name'),
       cell: (info) => <span className="font-medium">{info.getValue() as string}</span>
     },
-    {
-      accessorKey: 'genre',
-      header: t('Genre'),
-      cell: (info) => info.getValue()
-    },
-    {
-      accessorKey: 'founded',
-      header: t('Gründung'),
-      cell: (info) => formatLooseDate((info.getValue() as string | null) ?? '') || '-'
-    },
+    // Branchenprofil (clone): genre and founding year are a band's
+    ...(isFieldShown('bandProfile')
+      ? ([
+          {
+            accessorKey: 'genre',
+            header: t('Genre'),
+            cell: (info) => info.getValue()
+          },
+          {
+            accessorKey: 'founded',
+            header: t('Gründung'),
+            cell: (info) => formatLooseDate((info.getValue() as string | null) ?? '') || '-'
+          }
+        ] satisfies ColumnDef<BandDto>[])
+      : []),
     {
       accessorKey: 'notes',
       header: t('Anmerkungen'),

@@ -36,6 +36,8 @@ import { VENUE_KIND_LABELS, type VenueDto } from '../../../main/api/schemas/venu
 import { formatCapacity } from '../../../main/api/schemas/capacity'
 import { VenueMarketingCard } from '@/components/band/marketing/MarketingLinksCard'
 import { t } from '../../../main/i18n/translate'
+import { currentEdition } from '../../../main/edition/edition'
+import { UnitPricePanel } from '@/components/rental/UnitPricePanel'
 
 /**
  * Overview: the club's or festival's data in one sheet, the next events, its marketing entries
@@ -104,6 +106,8 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
           }
         ]}
       />
+      {/* Branchenprofil (clone): what a unit costs comes right after what it is */}
+      {currentEdition() === 'rental' && <UnitPricePanel venueId={venue.id} />}
       <LinkList
         title={t('Nächste Events')}
         items={eventItems(upcoming(events.data), (event) => event.bandName)}

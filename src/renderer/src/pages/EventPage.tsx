@@ -27,7 +27,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { AgencyBookingsView } from '@/components/agency/AgencyBookingsView'
-import { isModuleShown } from '../../../main/edition/edition'
+import { currentEdition, isFieldShown, isModuleShown } from '../../../main/edition/edition'
 import { toast } from '@/lib/toast'
 import { cn, formatShortDate } from '@/lib/utils'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
@@ -143,6 +143,10 @@ export function EventPage() {
     if (await confirmDelete(t('Event „{{name}}“ löschen?', { name }))) deleteMutation.mutate(id)
   }
 
+  const departures = trpcReact.rental.departures.useQuery(undefined, {
+    enabled: currentEdition() === 'rental'
+  })
+
   // Only events the list still shows stay picked (after a search, a filter, an archive)
   const rows = listRows(events.data)
   const shown = keepShownRows(
@@ -150,6 +154,17 @@ export function EventPage() {
     rows.map((row) => row.id)
   )
   if (shown !== selected) setSelected(shown)
+
+  // Branchenprofil (clone), rental edition: arrival to departure
+  const departureOf = new Map(
+    (departures.data ?? []).map((stay) => [stay.dealMemoId, stay.departure])
+  )
+  const dayText = (day: string) =>
+    new Date(day).toLocaleDateString(uiLocale(), {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    })
 
   const columns: ColumnDef<DealMemoListItemDto>[] = [
     {
@@ -163,11 +178,8 @@ export function EventPage() {
       cell: (info) => {
         const val = info.getValue() as string
         if (!val) return '-'
-        return new Date(val).toLocaleDateString(uiLocale(), {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric'
-        })
+        const departure = departureOf.get(info.row.original.id)
+        return departure ? `${dayText(val)} – ${dayText(departure)}` : dayText(val)
       }
     },
     {
@@ -186,11 +198,16 @@ export function EventPage() {
       header: t('Ort'),
       cell: (info) => (info.getValue() as string | null) || '-'
     },
-    {
-      accessorKey: 'tour',
-      header: t('Tour'),
-      cell: (info) => (info.getValue() as string) || '-'
-    },
+    // Branchenprofil (clone): no project in the rental edition
+    ...(isFieldShown('project')
+      ? [
+          {
+            accessorKey: 'tour',
+            header: t('Tour'),
+            cell: (info) => (info.getValue() as string) || '-'
+          } satisfies ColumnDef<DealMemoListItemDto>
+        ]
+      : []),
     {
       accessorKey: 'status',
       header: t('Status'),

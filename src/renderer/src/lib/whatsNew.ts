@@ -1,4 +1,5 @@
 import { t } from '../../../main/i18n/translate'
+import { WHATS_NEW_CLONE } from './whatsNewClone'
 // #253: "Was ist neu" after an update: the highlights of a version, shown once per computer
 
 /** Highlights per minor version ("1.6"); a patch release shows its minor's list */
@@ -129,5 +130,6 @@ export function minorOf(version: string): string {
 export function whatsNewFor(current: string, lastSeen: string | null): string[] {
   const minor = minorOf(current)
   if (lastSeen !== null && minorOf(lastSeen) === minor) return []
-  return WHATS_NEW[minor] ?? []
+  // Branchenprofil (clone): its own versions first
+  return WHATS_NEW_CLONE[minor] ?? WHATS_NEW[minor] ?? []
 }

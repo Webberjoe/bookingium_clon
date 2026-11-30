@@ -108,7 +108,12 @@ export function CreateEventWizard({
 
   const nudgeFollowUp = useFollowUpNudge()
   const saveStay = trpcReact.rental.saveStay.useMutation({
-    onSuccess: () => void utils.rental.invalidate(),
+    onSuccess: () => {
+      void utils.rental.invalidate()
+      // The stay sets the price and the prepayment: the booking page may have loaded before
+      void utils.dealMemo.invalidate()
+      void utils.dashboard.openItems.invalidate()
+    },
     onError: (e) =>
       toast.error(t('Aufenthalt konnte nicht gespeichert werden'), { description: e.message })
   })

@@ -3,8 +3,27 @@
 import 'reflect-metadata'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { getTestDb, setupTestDb } from './helpers/setup'
-import { conflictsOf, findConflicts, getStay, saveStay } from '../src/main/rental/RentalStayService'
-import { ensureRentalTables, nightsBetween, staysOverlap } from '../src/main/rental/stay'
+import Database from 'better-sqlite3'
+import {
+  conflictsOf,
+  findConflicts,
+  getStay,
+  markStay,
+  quoteOf,
+  rentalOpenItems,
+  saveStay,
+  saveUnit
+} from '../src/main/rental/RentalStayService'
+import {
+  DEFAULT_RENTAL_UNIT,
+  ensureRentalTables,
+  nightsBetween,
+  quoteStay,
+  staysOverlap
+} from '../src/main/rental/stay'
+import { stayCovers, stayNights, stayWithin } from '../src/renderer/src/components/rental/stayDays'
+import { stayLimitProblems } from '../src/renderer/src/components/rental/stayForm'
+import { unitLimits } from '../src/main/rental/RentalStayService'
 
 setupTestDb()
 
@@ -141,5 +160,134 @@ describe('rental stay', () => {
     expect(
       sqlite.prepare('SELECT COUNT(*) AS n FROM rental_stay WHERE deal_memo_id = ?').get(id)
     ).toEqual({ n: 0 })
+  })
+})
+
+describe('rental price list', () => {
+  const unit = {
+    pricePersonNightCents: 4250,
+    petsAllowed: true,
+    petFeeCents: 5000,
+    taxAdultNightCents: 330,
+    taxChildNightCents: 150,
+    taxChildFromAge: 6,
+    channels: ['booking_com', 'feratel'] as Array<'booking_com' | 'feratel'>,
+    paymentDaysBefore: 7
+  }
+
+  it('prices persons by night, pets per stay, and the Kurbeitrag apart', () => {
+    const quote = quoteStay({ adults: 2, childrenAges: [4, 9], pets: 1 }, 7, unit)
+    expect(quote).toMatchObject({
+      persons: 4,
+      lodgingCents: 7 * 4 * 4250,
+      petsCents: 5000,
+      totalCents: 7 * 4 * 4250 + 5000,
+      // the four-year-old pays none
+      taxCents: 7 * (2 * 330 + 150)
+    })
+    expect(
+      quoteStay({ adults: 2, childrenAges: [], pets: 0 }, 3, DEFAULT_RENTAL_UNIT)
+    ).toMatchObject({ totalCents: null, taxCents: null })
+  })
+
+  it('gives a new booking its price and, where the guest pays the house, a due date', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Preis')").run()
+        .lastInsertRowid
+    )
+    expect(saveUnit(unitVenue, unit)).toEqual(unit)
+
+    const own = booking('Sommer feratel', '2027-07-10', unitVenue)
+    saveStay(own, stay('2027-07-14', { channel: 'feratel' }))
+    const memo = sqlite
+      .prepare('SELECT guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?')
+      .get(own)
+    // 340 € gross from the price list, kept net at 7 %
+    expect(memo).toEqual({ guarantee_cents: 31776, guarantee_vat_rate: 7 })
+    const deposits = sqlite
+      .prepare('SELECT amount_cents, due_date FROM deal_memo_deposit WHERE deal_memo_id = ?')
+      .all(own)
+    expect(deposits).toEqual([{ amount_cents: 31776, due_date: '2027-07-03' }])
+
+    // Saved again: price and prepayment stay as they are
+    saveStay(own, stay('2027-07-15', { channel: 'feratel' }))
+    expect(
+      sqlite.prepare('SELECT count(*) AS n FROM deal_memo_deposit WHERE deal_memo_id = ?').get(own)
+    ).toEqual({ n: 1 })
+
+    // Booking.com collects itself: a price, no prepayment
+    const viaBooking = booking('Sommer Booking', '2027-08-10', unitVenue)
+    saveStay(viaBooking, stay('2027-08-12', { channel: 'booking_com' }))
+    expect(
+      sqlite
+        .prepare('SELECT count(*) AS n FROM deal_memo_deposit WHERE deal_memo_id = ?')
+        .get(viaBooking)
+    ).toEqual({ n: 0 })
+    expect(quoteOf(viaBooking)?.totalCents).toBe(2 * 2 * 4250)
+  })
+
+  it('lists the Meldeschein from arrival and the blocking until it is ticked', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Punkte')").run()
+        .lastInsertRowid
+    )
+    saveUnit(unitVenue, unit)
+    const id = booking('Herbst', '2027-10-01', unitVenue)
+    saveStay(id, stay('2027-10-05', { channel: 'booking_com' }))
+    const kinds = (today: string) => rentalOpenItems(today, id).map((item) => item.kind)
+
+    expect(kinds('2027-09-01')).toEqual(['block'])
+    expect(kinds('2027-10-02')).toEqual(['registration', 'block'])
+    markStay(id, 'blocked', '2027-09-01')
+    markStay(id, 'registered', '2027-10-01')
+    expect(kinds('2027-10-02')).toEqual([])
+    markStay(id, 'registered', null)
+    expect(kinds('2027-10-02')).toEqual(['registration'])
+  })
+
+  it('adds the later columns to a stay table from clone 1.13.0', () => {
+    const old = new Database(':memory:')
+    old.exec(
+      "CREATE TABLE rental_stay (id INTEGER PRIMARY KEY, deal_memo_id INTEGER NOT NULL, departure TEXT NOT NULL, adults INTEGER NOT NULL DEFAULT 2, children_ages TEXT NOT NULL DEFAULT '[]', pets INTEGER NOT NULL DEFAULT 0, channel TEXT NOT NULL DEFAULT 'direct', channel_ref TEXT NOT NULL DEFAULT '')"
+    )
+    ensureRentalTables(old)
+    const columns = (
+      old.prepare('PRAGMA table_info(rental_stay)').all() as Array<{ name: string }>
+    ).map((column) => column.name)
+    expect(columns).toContain('registered_at')
+    expect(columns).toContain('blocked_at')
+    old.close()
+  })
+
+  it('puts a stay on every night of the calendar', () => {
+    expect(stayNights('2027-02-06', '2027-02-09')).toEqual([
+      '2027-02-06',
+      '2027-02-07',
+      '2027-02-08'
+    ])
+    expect(stayNights('2027-02-06', undefined)).toEqual(['2027-02-06'])
+    expect(stayCovers('2027-02-06', '2027-02-09', '2027-02-08')).toBe(true)
+    expect(stayCovers('2027-02-06', '2027-02-09', '2027-02-09')).toBe(false)
+    expect(stayWithin('2027-01-28', '2027-02-03', '2027-02-01', '2027-02-28')).toBe(true)
+    expect(stayWithin('2027-01-28', '2027-02-01', '2027-02-01', '2027-02-28')).toBe(false)
+  })
+
+  it('warns about too many guests and pets where none may come', () => {
+    const family = { adults: 2, childrenAges: [4, 9], pets: 1 }
+    expect(stayLimitProblems(family, { maxGuests: 4, petsAllowed: true })).toEqual([])
+    expect(stayLimitProblems(family, { maxGuests: 3, petsAllowed: false })).toEqual([
+      '4 Gäste, die Unterkunft hat Platz für 3',
+      'In der Unterkunft sind keine Haustiere erlaubt'
+    ])
+    const { sqlite } = getTestDb()
+    const small = Number(
+      sqlite.prepare("INSERT INTO venue (name, capacity) VALUES ('Zimmer Klein', 2)").run()
+        .lastInsertRowid
+    )
+    expect(unitLimits(small)).toEqual({ maxGuests: 2, petsAllowed: true })
+    saveUnit(small, { ...DEFAULT_RENTAL_UNIT, petsAllowed: false })
+    expect(unitLimits(small)).toEqual({ maxGuests: 2, petsAllowed: false })
   })
 })

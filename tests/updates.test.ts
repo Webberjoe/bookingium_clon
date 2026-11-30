@@ -73,14 +73,16 @@ describe('release contract', () => {
   it('uploads the installer together with latest.yml and the blockmap', () => {
     const workflow = read('.github/workflows/release.yml')
     expect(workflow).toContain('dist/latest.yml')
-    expect(workflow).toContain('dist/Bookingium-Setup-*.exe.blockmap')
+    expect(workflow).toContain('dist/Bookingium-Branchen-Setup-*.exe.blockmap')
     expect(workflow).toMatch(/gh release create[\s\S]*latest\.yml/)
   })
 
   it('can be started from the Actions button, which raises the version and tags it', () => {
     const workflow = read('.github/workflows/release.yml')
     expect(workflow).toContain('workflow_dispatch:')
-    expect(workflow).toContain('npm version "$BUMP" --no-git-tag-version')
+    // Branchenprofil (clone): year.month.count, apart from the main app's 1.x versions
+    expect(workflow).toContain('month=$(date -u +%Y.%-m)')
+    expect(workflow).toContain('npm version "$next" --no-git-tag-version')
     expect(workflow).toContain('git push origin "v${version}"')
     // the installer builds exactly the tagged commit
     expect(workflow).toContain('ref: ${{ needs.version.outputs.tag }}')

@@ -94,24 +94,65 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
     de: {
       K: germanNoun({ sg: 'Kunde', pl: 'Kunden', gender: 'm', gen: 'Kunden', obl: 'Kunden' }),
       A: germanNoun({ sg: 'Auftrag', pl: 'Aufträge', gender: 'm', compound: 'Auftrags' }),
-      O: germanNoun({ sg: 'Einsatzort', pl: 'Einsatzorte', gender: 'm' })
+      O: germanNoun({ sg: 'Einsatzort', pl: 'Einsatzorte', gender: 'm' }),
+      W: {
+        kapazitaet: 'Kapazität',
+        personen: 'Personen',
+        betreiber: 'Betreiber',
+        konditionen: 'Konditionen',
+        absprachen: 'Konditionen',
+        keineAbsprachen: 'Keine Konditionen hinterlegt',
+        absprachenBeispiel: 'z. B. Pauschale 2.000 €, Stundensatz 80 €…',
+        absprachenHinweis: 'Die Preisvereinbarung für diesen Auftrag.'
+      }
     },
     en: {
       k: englishNoun('customer', 'customers'),
       a: englishNoun('job', 'jobs'),
-      o: englishNoun('site', 'sites')
+      o: englishNoun('site', 'sites'),
+      w: {
+        capacity: 'Capacity',
+        people: 'people',
+        operator: 'Operator',
+        terms: 'Terms',
+        agreements: 'Terms',
+        noAgreements: 'No terms entered',
+        agreementsExample: 'e.g. flat fee €2,000, €80 per hour…',
+        agreementsHint: 'The price agreement for this job.'
+      }
     }
   },
   rental: {
     de: {
       K: germanNoun({ sg: 'Gast', pl: 'Gäste', gender: 'm', gen: 'Gastes', plDat: 'Gästen' }),
       A: germanNoun({ sg: 'Buchung', pl: 'Buchungen', gender: 'f', compound: 'Buchungs' }),
-      O: germanNoun({ sg: 'Unterkunft', pl: 'Unterkünfte', gender: 'f', plDat: 'Unterkünften' })
+      O: germanNoun({ sg: 'Unterkunft', pl: 'Unterkünfte', gender: 'f', plDat: 'Unterkünften' }),
+      // Single words that differ per edition rather than by grammar
+      W: {
+        kapazitaet: 'Max. Gäste',
+        personen: 'Gäste',
+        betreiber: 'Vermieter',
+        konditionen: 'Absprachen',
+        absprachen: 'Absprachen mit dem Gast',
+        keineAbsprachen: 'Keine Absprachen',
+        absprachenBeispiel: 'z. B. Ankunft gegen 18 Uhr, Babybett, Hund im Erdgeschoss…',
+        absprachenHinweis: 'Was mit dem Gast abgesprochen ist.'
+      }
     },
     en: {
       k: englishNoun('guest', 'guests'),
       a: englishNoun('booking', 'bookings'),
-      o: englishNoun('property', 'properties')
+      o: englishNoun('property', 'properties'),
+      w: {
+        capacity: 'Max. guests',
+        people: 'guests',
+        operator: 'Host',
+        terms: 'Agreements',
+        agreements: 'Agreements with the guest',
+        noAgreements: 'No agreements',
+        agreementsExample: 'e.g. arrival around 6 pm, baby cot, dog on the ground floor…',
+        agreementsHint: 'What was agreed with the guest.'
+      }
     }
   }
 }
@@ -467,17 +508,45 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     'Additional contractual agreements for this [a.sg]…'
   ],
   'Die finanzielle Aufteilung oder Gagenvereinbarung für diese Show.': [
-    'Die Preisvereinbarung für [A.diesen].',
-    'The price agreement for this [a.sg].'
+    '[W.absprachenHinweis]',
+    '[w.agreementsHint]'
   ],
   'Die finanzielle Aufteilung oder Vergütungsvereinbarung für diese Show (optional).': [
-    'Die Preisvereinbarung für [A.diesen] (optional).',
-    'The price agreement for this [a.sg] (optional).'
+    '[W.absprachenHinweis]',
+    '[w.agreementsHint]'
+  ],
+  // Words of a unit and of the agreed terms (W: per edition, see NOUNS)
+  Kapazität: ['[W.kapazitaet]', '[w.capacity]'],
+  'Kapazität: {{formatCapacity}}': [
+    '[W.kapazitaet]: {{formatCapacity}}',
+    '[w.capacity]: {{formatCapacity}}'
+  ],
+  '{{formatCapacity}} Personen': [
+    '{{formatCapacity}} [W.personen]',
+    '{{formatCapacity}} [w.people]'
+  ],
+  Veranstalter: ['[W.betreiber]', '[w.operator]'],
+  Deal: ['[W.konditionen]', '[w.terms]'],
+  Konditionen: ['[W.absprachen]', '[w.agreements]'],
+  'Deal-Bedingungen': ['[W.absprachen]', '[w.agreements]'],
+  'Keine Konditionen hinterlegt': ['[W.keineAbsprachen]', '[w.noAgreements]'],
+  'z. B. 70/30, Pauschale 2.000 €, Garantie 1.500 € + 80 %…': [
+    '[W.absprachenBeispiel]',
+    '[w.agreementsExample]'
   ],
   'Welche Printmaterialien müssen für diese Show bereitgestellt werden?': [
     'Welche Printmaterialien müssen für [A.diesen] bereitgestellt werden?',
     'Which print materials need to be provided for this [a.sg]?'
   ],
+  // Money of a job without a concert contract (contract module hidden)
+  'Deal & Vertrag': ['Preis', 'Price'],
+  'Vertrag (Gage)': ['Preis und Vorkasse', 'Price and prepayment'],
+  'Garantiezahlung (netto, €)': ['Preis (netto, €)', 'Price (net, €)'],
+  'Garantiezahlung (netto)': ['Preis (netto)', 'Price (net)'],
+  'MwSt.-Satz der Gage': ['MwSt.-Satz', 'VAT rate'],
+  'Fällig am (leer = bei Vertragsabschluss)': ['Fällig am', 'Due on'],
+  'Mit einer Vorkasse erhält der Vertrag den Abschnitt „Vorkasse“ nach der Abrechnung; ohne entfällt er und die folgenden Punkte rücken auf. Zeilen ohne Betrag werden nicht gespeichert.':
+    ['Zeilen ohne Betrag werden nicht gespeichert.', 'Rows without an amount are not saved.'],
   'Erscheint im Auftrittsvertrag als vereinbarte Gage': [
     'Der vereinbarte Preis',
     'The agreed price'
@@ -681,6 +750,13 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     'Der Stand [A.des] auf einen Blick',
     "The [a.sg]'s status at a glance"
   ],
+  // Advancing and tickets are music only; the fee is the price
+  'Die Kacheln oben zeigen Gage, Vertrag, Rechnung, Advancing und Tickets. Ein Klick führt zum Bereich, wo man es ändert. „Bearbeiten“ schaltet alle Bereiche zugleich in den Bearbeitungsmodus, „Alles speichern“ sichert sie gemeinsam.':
+    [
+      'Die Kacheln oben zeigen Preis, Vertrag und Rechnung. Ein Klick führt zum Bereich, wo man es ändert. „Bearbeiten“ schaltet alle Bereiche zugleich in den Bearbeitungsmodus, „Alles speichern“ sichert sie gemeinsam.',
+      'The tiles at the top show price, contract and invoice. A click leads to the section where you change it. “Edit” switches all sections into edit mode at once, “Save all” saves them together.'
+    ],
+  Gage: ['Preis', 'Price'],
   '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen Events, Rechnungen und Dokumenten.':
     [
       '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen [A.plDat], Rechnungen und Dokumenten.',

@@ -50,6 +50,10 @@ test('a rental booking keeps its stay and warns about an overlap', async () => {
     await expect(stay.getByText('7 Nächte')).toBeVisible()
     await expect(stay.getByText('2 Erwachsene, 2 Kinder (4, 9)')).toBeVisible()
     await expect(stay.getByText('Booking.com')).toBeVisible()
+    // Meldeschein and blocking are ticked on the stay
+    const registered = stay.getByRole('switch', { name: 'Meldeschein ausgefüllt' })
+    await registered.click()
+    await expect(registered).toBeChecked()
     await h.page.screenshot({ path: 'test-results/rental-stay-booking.png' })
 
     // A second booking of the same unit, arriving during the first stay

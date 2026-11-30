@@ -54,7 +54,8 @@ export const EMPTY_WIZARD_FORM: WizardFormData = {
   loProPersonId: null,
   loProCompanyId: null,
   deal: '',
-  status: 'pending',
+  // Branchenprofil (clone): a rental booking arrives confirmed (Booking.com, feratel, phone)
+  status: currentEdition() === 'rental' ? 'confirmed' : 'pending',
   ticketPriceVvk: '',
   ticketPriceAk: '',
   notes: ''

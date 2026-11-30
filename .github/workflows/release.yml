@@ -2,9 +2,10 @@
 # installed apps then update themselves from (#49). README › Releasing has the steps.
 #
 # Two ways to start it:
-#   - The button: Actions › Release › "Run workflow" on main, choosing patch / minor / major. Once
-#     the gate is green, `version` in package.json is raised, committed to main and tagged - no PR,
-#     no local git.
+#   - The button: Actions › Release › "Run workflow" on main. Once the gate is green, `version` in
+#     package.json is raised, committed to main and tagged - no PR, no local git. Branchenprofil
+#     (clone): versions are year.month.count (2026.12.0, 2026.12.1, 2027.1.0), so they never
+#     collide with the main app's 1.x numbers and still sort above every earlier clone release.
 #   - Pushing a tag `v<version>` by hand, as before; the tag must name the version in package.json.
 #
 # Order: check, then the full CI gate on the commit the run started on (ci.yml, called as is, so it
@@ -24,13 +25,8 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Branchenprofil (clone): no bump to choose, the version is the release month (see below)
   workflow_dispatch:
-    inputs:
-      bump:
-        description: 'Neue Version: patch = Fehlerbehebungen (1.0.0 → 1.0.1), minor = neue Funktionen (1.0.0 → 1.1.0), major = große Umstellung (1.0.0 → 2.0.0)'
-        type: choice
-        options: [patch, minor, major]
-        default: minor
 
 permissions:
   contents: read
@@ -87,10 +83,14 @@ jobs:
       - name: Raise the version
         if: github.event_name == 'workflow_dispatch'
         shell: bash
-        env:
-          BUMP: ${{ inputs.bump }}
         run: |
-          version=$(npm version "$BUMP" --no-git-tag-version)
+          month=$(date -u +%Y.%-m)
+          current=$(node -p "require('./package.json').version")
+          case "$current" in
+            "$month".*) next="$month.$(( ${current##*.} + 1 ))" ;;
+            *) next="$month.0" ;;
+          esac
+          version=$(npm version "$next" --no-git-tag-version)
           version=${version#v}
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -141,8 +141,8 @@ jobs:
           name: installer
           # latest.yml and the blockmap are the auto-update metadata (#49)
           path: |
-            dist/Bookingium-Setup-*.exe
-            dist/Bookingium-Setup-*.exe.blockmap
+            dist/Bookingium-Branchen-Setup-*.exe
+            dist/Bookingium-Branchen-Setup-*.exe.blockmap
             dist/latest.yml
           if-no-files-found: error
 
@@ -162,8 +162,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.version.outputs.tag }}
         run: >-
-          gh release create "${TAG}" Bookingium-Setup-*.exe
-          Bookingium-Setup-*.exe.blockmap latest.yml
+          gh release create "${TAG}" Bookingium-Branchen-Setup-*.exe
+          Bookingium-Branchen-Setup-*.exe.blockmap latest.yml
           --repo "${GITHUB_REPOSITORY}"
           --title "Bookingium ${TAG#v}"
           --generate-notes

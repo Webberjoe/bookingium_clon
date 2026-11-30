@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   compareAsc,
   endOfMonth,
@@ -40,6 +40,9 @@ import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
 import { getLanguage, t } from '../../../main/i18n/translate'
+import { currentEdition } from '../../../main/edition/edition'
+import { addDaysIso } from '../../../main/rental/stay'
+import { stayCovers, stayNights, stayWithin } from '@/components/rental/stayDays'
 
 // #254: day and month names and the date pattern in the UI language
 const DATE_LOCALE = getLanguage() === 'en' ? enGB : de
@@ -137,9 +140,21 @@ export default function CalendarPage() {
     }
   }, [calendarMonth, range])
 
+  // Branchenprofil (clone), rental edition: a booking covers every night of its stay
+  const isRental = currentEdition() === 'rental'
+  const departures = trpcReact.rental.departures.useQuery(undefined, { enabled: isRental })
+  const departureOf = useMemo(
+    () => new Map((departures.data ?? []).map((stay) => [stay.dealMemoId, stay.departure])),
+    [departures.data]
+  )
+
   // Every event on the days shown (the paged list would stop at 100)
   const events = trpcReact.dealMemo.listBetween.useQuery(
-    { from: appointmentRange.from, to: appointmentRange.to },
+    {
+      // shortcut: stays that arrived up to 60 days before the grid; longer ones start uncovered
+      from: isRental ? addDaysIso(appointmentRange.from, -60) : appointmentRange.from,
+      to: appointmentRange.to
+    },
     { keepPreviousData: true }
   )
 
@@ -165,8 +180,27 @@ export default function CalendarPage() {
   }, [events.data, filter])
 
   const selectedDayEvents = useMemo(
-    () => eventsWithParsedDate.filter((event) => isSameDay(event.parsedDate, selectedDate)),
-    [eventsWithParsedDate, selectedDate]
+    () =>
+      eventsWithParsedDate.filter((event) =>
+        isRental
+          ? stayCovers(event.date, departureOf.get(event.id), format(selectedDate, 'yyyy-MM-dd'))
+          : isSameDay(event.parsedDate, selectedDate)
+      ),
+    [eventsWithParsedDate, selectedDate, isRental, departureOf]
+  )
+
+  // A booking stays in a week or month any of its nights fall into (rental), else its day
+  const inPeriod = useCallback(
+    (event: { id: number; date: string; parsedDate: Date }, start: Date, end: Date) =>
+      isRental
+        ? stayWithin(
+            event.date,
+            departureOf.get(event.id),
+            format(start, 'yyyy-MM-dd'),
+            format(end, 'yyyy-MM-dd')
+          )
+        : isWithinInterval(event.parsedDate, { start, end }),
+    [isRental, departureOf]
   )
 
   const filteredEvents = useMemo(() => {
@@ -175,17 +209,13 @@ export default function CalendarPage() {
     if (viewMode === 'week') {
       const start = startOfWeek(selectedDate, { weekStartsOn: 1 })
       const end = endOfWeek(selectedDate, { weekStartsOn: 1 })
-      return eventsWithParsedDate.filter((event) =>
-        isWithinInterval(event.parsedDate, { start, end })
-      )
+      return eventsWithParsedDate.filter((event) => inPeriod(event, start, end))
     }
 
     const start = startOfMonth(activeMonthDate)
     const end = endOfMonth(activeMonthDate)
-    return eventsWithParsedDate.filter((event) =>
-      isWithinInterval(event.parsedDate, { start, end })
-    )
-  }, [eventsWithParsedDate, selectedDayEvents, selectedDate, viewMode, activeMonthDate])
+    return eventsWithParsedDate.filter((event) => inPeriod(event, start, end))
+  }, [eventsWithParsedDate, selectedDayEvents, selectedDate, viewMode, activeMonthDate, inPeriod])
 
   const appointments = trpcReact.appointment.listBetween.useQuery(appointmentRange, {
     keepPreviousData: true
@@ -263,8 +293,14 @@ export default function CalendarPage() {
   }, [filteredEvents, followUpsByDay, appointmentsOnDay, agencyOnDay, subscribedOnDay, range])
 
   const highlightedDates = useMemo(() => {
-    return new Set(eventsWithParsedDate.map((event) => format(event.parsedDate, 'yyyy-MM-dd')))
-  }, [eventsWithParsedDate])
+    return new Set(
+      eventsWithParsedDate.flatMap((event) =>
+        isRental
+          ? stayNights(event.date, departureOf.get(event.id))
+          : [format(event.parsedDate, 'yyyy-MM-dd')]
+      )
+    )
+  }, [eventsWithParsedDate, isRental, departureOf])
 
   const selectedKey = format(selectedDate, 'yyyy-MM-dd')
   const selectedDayFollowUps = followUpsByDay.get(selectedKey) ?? []
@@ -321,8 +357,10 @@ export default function CalendarPage() {
                 hasSubscribed: (date) => subscribedOnDay.has(format(date, 'yyyy-MM-dd'))
               }}
               modifiersClassNames={{
-                hasEvent:
-                  'font-semibold underline decoration-primary decoration-2 underline-offset-4',
+                // Branchenprofil (clone): a stay's nights read as one band, without gaps
+                hasEvent: isRental
+                  ? 'rounded-none bg-primary/10 font-medium'
+                  : 'font-semibold underline decoration-primary decoration-2 underline-offset-4',
                 // A small amber dot in the corner: a follow-up is due that day
                 hasFollowUp:
                   'relative after:pointer-events-none after:absolute after:right-1.5 after:top-1.5 after:size-1.5 after:rounded-full after:bg-amber-500',

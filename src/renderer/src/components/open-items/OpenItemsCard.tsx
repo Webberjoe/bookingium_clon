@@ -38,6 +38,13 @@ export function OpenItemsCard() {
       void utils.eventStep.list.invalidate()
     }
   })
+  // Branchenprofil (clone): rental points are ticked on the booking's stay
+  const markStay = trpcReact.rental.markStay.useMutation({
+    onSettled: () => {
+      void utils.dashboard.openItems.invalidate()
+      void utils.rental.invalidate()
+    }
+  })
   // null: not selecting; a set of row keys while selecting
   const [selected, setSelected] = useState<Set<string> | null>(null)
   const chosen = selected ? open.filter((item) => selected.has(openItemKey(item))) : []
@@ -66,9 +73,22 @@ export function OpenItemsCard() {
     ) {
       return
     }
-    const steps: EventStepRef[] = chosen.map((item) => ({ eventId: item.eventId, step: item.kind }))
+    const steps: EventStepRef[] = chosen.flatMap((item) =>
+      item.kind === 'registration' || item.kind === 'block'
+        ? []
+        : [{ eventId: item.eventId, step: item.kind }]
+    )
     try {
-      const { changed } = await setMany.mutateAsync({ steps, done: true })
+      for (const item of chosen) {
+        if (item.kind !== 'registration' && item.kind !== 'block') continue
+        await markStay.mutateAsync({
+          dealMemoId: item.eventId,
+          what: item.kind === 'registration' ? 'registered' : 'blocked',
+          day: today
+        })
+      }
+      const { changed } =
+        steps.length > 0 ? await setMany.mutateAsync({ steps, done: true }) : { changed: [] }
       setSelected(null)
       toast.success(t('{{pointCount}} als extern erledigt markiert', { pointCount }), {
         action:

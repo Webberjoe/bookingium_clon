@@ -7,6 +7,8 @@ import { ADVANCING_STATUS_LABELS } from '../../../../main/api/schemas/advancing.
 import type { DealMemoDetailDto } from '../../../../main/api/schemas/deal_memo.schema'
 import { eventStatusItems } from './eventStatus'
 import { useEventSteps } from '@/hooks/useEventSteps'
+import { isModuleShown } from '../../../../main/edition/edition'
+import { t } from '../../../../main/i18n/translate'
 
 /**
  * The show's state at a glance on top of the overview: fee, contract, invoice, advancing and
@@ -24,7 +26,8 @@ export function EventStatusLine({ event }: { event: DealMemoDetailDto }) {
     contractSentAt: event.contractSentAt,
     contractReturnedAt: event.contractReturnedAt,
     invoices: invoices.data,
-    advancing: advancing.data,
+    // Branchenprofil (clone): the advancing and tickets tiles only where advancing is part of it
+    advancing: isModuleShown('advancing') ? advancing.data : undefined,
     externalDone: new Set(steps.done.keys()),
     labels: {
       money: (value) => formatMoney(value, 'EUR'),
@@ -32,7 +35,10 @@ export function EventStatusLine({ event }: { event: DealMemoDetailDto }) {
       invoice: (status) => INVOICE_STATUS_LABELS[status],
       advancing: (status) => ADVANCING_STATUS_LABELS[status]
     }
-  }).map(({ target, ...item }) => ({ ...item, onClick: () => open(target) }))
+  })
+    // Branchenprofil (clone): no contract tile outside music
+    .filter((item) => isModuleShown('contract') || item.label !== t('Vertrag'))
+    .map(({ target, ...item }) => ({ ...item, onClick: () => open(target) }))
 
   return <StatusLine items={items} />
 }

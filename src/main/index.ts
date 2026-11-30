@@ -41,13 +41,14 @@ import { SyncService } from './services/SyncService'
  * tray, reminders, mail, migrations, error log) and `ipc/` (channels outside tRPC).
  */
 
-// Data folder (database, documents): %APPDATA%/bookingum-app for the dev
-// and the installed app alike. Electron would derive it from the app name,
-// which is "Bookingium" when packaged. Tests pass their own temp folder.
+// Data folder (database, documents): %APPDATA%/bookingium-branchen for the dev
+// and the installed app alike. Branchenprofil (clone): not the main app's
+// bookingum-app, so both apps run side by side with their own data. Tests pass
+// their own temp folder.
 if (process.env.BOOKINGIUM_USER_DATA) {
   app.setPath('userData', process.env.BOOKINGIUM_USER_DATA)
 } else {
-  app.setPath('userData', join(app.getPath('appData'), 'bookingum-app'))
+  app.setPath('userData', join(app.getPath('appData'), 'bookingium-branchen'))
 }
 startErrorLogging()
 // #254: the UI language of this computer, before any window loads
@@ -80,7 +81,7 @@ app.whenReady().then(async () => {
   if (!isPrimaryInstance) return
   // The appId of electron-builder.yml: Windows shows it on notifications and groups the taskbar
   // by it (the toolkit passes the executable's path in dev)
-  electronApp.setAppUserModelId('com.bookingium.app')
+  electronApp.setAppUserModelId('com.bookingium.branchen')
 
   // Default open or close DevTools by F12 in development
   // and ignore CommandOrControl + R in production.
