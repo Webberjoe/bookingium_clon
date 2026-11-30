@@ -51,3 +51,15 @@ Add an id to `EditionId` and `EDITIONS` (`edition.ts`), its nouns to `NOUNS` (`d
 and the TERMS (`terms.ts`), its icons to `EDITION_ICONS` (`routing.ts`) and an option to
 `EditionCard.tsx`. The templates need no change; the guard test fills every template with the
 new nouns and fails on a missing form.
+
+## Stays (rental edition)
+
+A booking is a deal memo: its date is the arrival, its venue the unit (venue kind `venue` =
+Ferienwohnung, `festival` = Zimmer). Departure, adults, children's ages, pets, channel and the
+channel's booking number live in the clone's own table `rental_stay` (`src/main/rental`). It is
+not a drizzle migration - the main app numbers its migrations, and a clone migration in between
+would clash on every sync - but `ensureRentalTables()`, run right after the main app's
+migrations (`db/migrate.ts`). The sync carries it like `event_advancing` (`sync/merge.ts`,
+`sync/tables.ts`). A booking without a stored stay counts as one night. The wizard asks for the
+stay in step 2, the booking page shows it (`components/rental`), and both warn when another
+booking of the same unit shares a night (`findConflicts`; departure day = next arrival is fine).

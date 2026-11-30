@@ -698,6 +698,7 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   ],
   'Keiner Tour zugeordnet': ['Keinem Projekt zugeordnet', 'Not assigned to a project'],
   'Firma und Management': ['Firma', 'Company'],
+  'Deal-Details': ['Details', 'Details'],
 
   // Import menu
   'Importieren: Tourdaten, Agenturbuchungen, Listen': ['Importieren: Listen', 'Import: lists']

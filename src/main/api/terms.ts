@@ -248,14 +248,17 @@ const RENTAL_TERMS_DE: Readonly<Record<TermKey, Term>> = {
     gender: 'f',
     pluralDative: 'Unterkünften'
   }),
-  event: noun({ singular: 'Buchung', plural: 'Buchungen', gender: 'f' })
+  event: noun({ singular: 'Buchung', plural: 'Buchungen', gender: 'f' }),
+  // A unit is a Ferienwohnung (venue kind 'venue') or a Zimmer (kind 'festival')
+  festival: noun({ singular: 'Zimmer', plural: 'Zimmer', gender: 'n', pluralDative: 'Zimmern' })
 }
 
 const RENTAL_TERMS_EN: Readonly<Record<TermKey, Term>> = {
   ...TERMS_EN,
   band: englishNoun('Guest', 'Guests'),
   club: englishNoun('Property', 'Properties'),
-  event: englishNoun('Booking', 'Bookings')
+  event: englishNoun('Booking', 'Bookings'),
+  festival: englishNoun('Room', 'Rooms')
 }
 
 function termsOf(): Readonly<Record<TermKey, Term>> {

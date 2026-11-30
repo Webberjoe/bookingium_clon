@@ -14,7 +14,7 @@ import { TERMS } from '../src/main/api/terms'
 const ROOT = join(__dirname, '..')
 
 const MUSIC_WORD =
-  /\b(Bands?|Events?|Clubs?|Festivals?|Mitglied(er)?|Technische[rn]? Leiter|TL|Shows?|Show-\w+|Konzert\w*|Auftrittsvertr\w*|Tour\w*|Booking(?!ium)\w*|Eventname|Bandname)\b/
+  /\b(Bands?|Events?|Clubs?|Festivals?|Mitglied(er)?|Technische[rn]? Leiter|TL|Shows?|Show-\w+|Konzert\w*|Auftrittsvertr\w*|Tour(?!ismus)\w*|Booking(?!ium)\w*|Eventname|Bandname)\b/
 
 /** Source files of modules the general edition hides as a whole (edition/edition.ts) */
 const MUSIC_ONLY_FILES = [

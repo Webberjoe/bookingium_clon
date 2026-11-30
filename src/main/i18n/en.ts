@@ -44,6 +44,7 @@ import { releaseEn } from './en/releaseEn'
 import { showFolderEn } from './en/showFolderEn'
 import { settingsEn } from './en/settingsEn'
 import { editionEn } from './en/editionEn'
+import { rentalEn } from './en/rentalEn'
 import { settlementEn } from './en/settlementEn'
 import { staffEn } from './en/staffEn'
 import { shortcutsHelpEn } from './en/shortcutsHelpEn'
@@ -165,6 +166,7 @@ export const EN: Readonly<Record<string, string>> = {
   ...showFolderEn,
   ...settingsEn,
   ...editionEn,
+  ...rentalEn,
   ...settlementEn,
   ...staffEn,
   ...shortcutsHelpEn,

@@ -1,0 +1,42 @@
+// Branchenprofil (clone): English texts of the rental edition's stay (components/rental)
+
+export const rentalEn: Record<string, string> = {
+  '1 Erwachsener': '1 adult',
+  '{{count}} Erwachsene': '{{count}} adults',
+  '1 Kind ({{ages}})': '1 child ({{ages}})',
+  '{{count}} Kinder ({{ages}})': '{{count}} children ({{ages}})',
+  '1 Haustier': '1 pet',
+  '{{count}} Haustiere': '{{count}} pets',
+  '1 Nacht': '1 night',
+  '{{count}} Nächte': '{{count}} nights',
+  Abreise: 'Departure',
+  'Abreise und Gäste eintragen': 'Enter departure and guests',
+  'Alter der Kinder': "Children's ages",
+  'Alter der Kinder: Zahlen von 0 bis 17, mit Komma getrennt.':
+    "Children's ages: numbers from 0 to 17, separated by commas.",
+  'Anreise {{date}}': 'Arrival {{date}}',
+  'Anreise {{date}} · 1 Nacht': 'Arrival {{date}} · 1 night',
+  'Anreise {{date}} · {{count}} Nächte': 'Arrival {{date}} · {{count}} nights',
+  Aufenthalt: 'Stay',
+  'Aufenthalt gespeichert': 'Stay saved',
+  'Aufenthalt konnte nicht gespeichert werden': 'The stay could not be saved',
+  'Bitte die Abreise eintragen.': 'Please enter the departure.',
+  Buchungsnummer: 'Booking number',
+  'Die Abreise muss nach der Anreise liegen.': 'The departure must be after the arrival.',
+  'Direkt (Telefon, E-Mail)': 'Direct (phone, email)',
+  'Eigene Website': 'Own website',
+  'Erst das Datum der Anreise wählen.': 'Choose the arrival date first.',
+  Erwachsene: 'Adults',
+  'Erwachsene: bitte eine Zahl.': 'Adults: please enter a number.',
+  Ferienwohnung: 'Holiday flat',
+  Gäste: 'Guests',
+  Haustiere: 'Pets',
+  'Haustiere: bitte eine Zahl.': 'Pets: please enter a number.',
+  Kanal: 'Channel',
+  'Nummer im Kanal': 'Number in the channel',
+  'Tourismusportal (feratel)': 'Tourism portal (feratel)',
+  Zimmer: 'Room',
+  'z. B. 4, 9': 'e.g. 4, 9',
+  'Überschneidung mit einer anderen Buchung dieser Unterkunft':
+    'Overlaps another booking of this property'
+}

@@ -37,7 +37,8 @@ import { SettlementTab } from '@/components/event-hub/SettlementTab'
 import { AdvancingTab } from '@/components/event-hub/AdvancingTab'
 import { TicketsTab } from '@/components/event-hub/TicketsTab'
 import { ItineraryTab } from '@/components/event-hub/ItineraryTab'
-import { isFieldShown, isModuleShown } from '../../../main/edition/edition'
+import { currentEdition, isFieldShown, isModuleShown } from '../../../main/edition/edition'
+import { StayPanel } from '@/components/rental/StayPanel'
 import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
 import { RelatedDocumentsSection } from '@/components/documents/RelatedDocumentsSection'
 import { BandDocumentsList } from '@/components/documents/BandDocumentsList'
@@ -299,6 +300,10 @@ export function EventHubPage() {
         </TabsList>
 
         <TabsContent value="overview">
+          {/* Branchenprofil (clone): arrival to departure, guests and channel of a booking */}
+          {currentEdition() === 'rental' && (
+            <StayPanel dealMemoId={event.id} arrival={event.date} venueId={event.venueId} />
+          )}
           <OverviewTab
             event={event}
             isEditing={isEditing}
