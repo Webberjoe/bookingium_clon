@@ -1,5 +1,8 @@
-appId: com.bookingium.app
-productName: Bookingium
+# Branchenprofil (clone): an app of its own next to the main Bookingium - own appId (installer,
+# uninstall entry, taskbar), name, executable and install folder, so installing or removing one
+# never touches the other. The data folder is pinned in src/main/index.ts.
+appId: com.bookingium.branchen
+productName: Bookingium Branchen
 directories:
   buildResources: build
   output: dist
@@ -18,19 +21,19 @@ extraResources:
     filter:
       - '**/*'
 win:
-  executableName: Bookingium
+  executableName: Bookingium Branchen
   target:
     - nsis
 nsis:
-  artifactName: Bookingium-Setup-${version}.${ext}
+  artifactName: Bookingium-Branchen-Setup-${version}.${ext}
   # Installer with choices (folder), per user: no admin rights needed
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: Bookingium
-  uninstallDisplayName: Bookingium
+  shortcutName: Bookingium Branchen
+  uninstallDisplayName: Bookingium Branchen
   # Uninstalling keeps the data (database, documents) in %APPDATA%
   deleteAppDataOnUninstall: false
   installerLanguages:
@@ -40,14 +43,14 @@ mac:
   entitlementsInherit: build/entitlements.mac.plist
   notarize: false
 dmg:
-  artifactName: Bookingium-${version}.${ext}
+  artifactName: Bookingium-Branchen-${version}.${ext}
 linux:
   target:
     - AppImage
   maintainer: Benjamin Schober
   category: Office
 appImage:
-  artifactName: Bookingium-${version}.${ext}
+  artifactName: Bookingium-Branchen-${version}.${ext}
 npmRebuild: false
 # Auto-update (#49): the installed app asks GitHub Releases of this public repository for a newer
 # version (electron-updater, src/main/app/updates.ts). This writes app-update.yml into the package

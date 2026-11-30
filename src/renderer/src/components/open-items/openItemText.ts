@@ -7,8 +7,10 @@ import { t } from '../../../../main/i18n/translate'
 /** The event tab where the point is resolved */
 export function openItemTab(
   item: OpenItemDto
-): 'financials' | 'itinerary' | 'advancing' | 'tickets' {
+): 'overview' | 'financials' | 'itinerary' | 'advancing' | 'tickets' {
   if (item.kind === 'hotel') return 'itinerary'
+  // Branchenprofil (clone): ticked on the stay, on top of the overview
+  if (item.kind === 'registration' || item.kind === 'block') return 'overview'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
   return 'financials'
 }
@@ -68,6 +70,15 @@ export function openItemText(item: OpenItemDto, today: string): string {
         : t('Show am {{formatShortDate}}: noch keine Ticketmeldung', {
             formatShortDate: formatShortDate(item.eventDate)
           })
+    // Branchenprofil (clone), rental edition
+    case 'registration':
+      return t('Anreise am {{date}}, Meldeschein noch nicht ausgefüllt', {
+        date: formatShortDate(item.eventDate)
+      })
+    case 'block':
+      return t('Anreise am {{date}}: in den anderen Kanälen noch nicht gesperrt', {
+        date: formatShortDate(item.eventDate)
+      })
   }
 }
 

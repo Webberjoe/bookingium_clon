@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch'
+import { formatMoney } from '@/lib/invoiceLabels'
+import { localIsoDate } from '@/lib/followUps'
 import { TabSection } from '@/components/detail/CompactParts'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
@@ -34,9 +37,21 @@ export function StayPanel({
   const [editing, setEditing] = useState<StayFormValues | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
+  const quote = trpcReact.rental.quote.useQuery(dealMemoId)
+  const mark = trpcReact.rental.markStay.useMutation({
+    onSettled: () => {
+      void utils.rental.invalidate()
+      void utils.dashboard.openItems.invalidate()
+    },
+    onError: (error) =>
+      toast.error(t('Konnte nicht gespeichert werden'), { description: error.message })
+  })
   const save = trpcReact.rental.saveStay.useMutation({
     onSuccess: () => {
       void utils.rental.invalidate()
+      // The stay may have set the price and the payment due date of the booking
+      void utils.dealMemo.invalidate()
+      void utils.dashboard.openItems.invalidate()
       setEditing(null)
       toast.success(t('Aufenthalt gespeichert'))
     },
@@ -112,6 +127,34 @@ export function StayPanel({
                       </span>
                     )}
                   </dd>
+                  {quote.data && quote.data.totalCents !== null && (
+                    <>
+                      <dt className="text-muted-foreground">{t('Preis laut Preisliste')}</dt>
+                      <dd className="tabular-nums">
+                        {formatMoney(quote.data.totalCents / 100, 'EUR')}
+                        <span className="text-muted-foreground">
+                          {' · '}
+                          {t('{{nights}} × {{persons}} Pers.', {
+                            nights: quote.data.nights,
+                            persons: quote.data.persons
+                          })}
+                          {quote.data.petsCents
+                            ? t(' + Haustier {{amount}}', {
+                                amount: formatMoney(quote.data.petsCents / 100, 'EUR')
+                              })
+                            : ''}
+                        </span>
+                      </dd>
+                    </>
+                  )}
+                  {quote.data && quote.data.taxCents !== null && (
+                    <>
+                      <dt className="text-muted-foreground">{t('Kurbeitrag')}</dt>
+                      <dd className="tabular-nums">
+                        {formatMoney(quote.data.taxCents / 100, 'EUR')}
+                      </dd>
+                    </>
+                  )}
                 </>
               )}
             </dl>
@@ -126,6 +169,32 @@ export function StayPanel({
               {data ? t('Bearbeiten') : t('Abreise und Gäste eintragen')}
             </Button>
           </div>
+          {data && (
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {(
+                [
+                  ['registered', t('Meldeschein ausgefüllt'), data.registeredAt],
+                  ['blocked', t('In den anderen Kanälen gesperrt'), data.blockedAt]
+                ] as const
+              ).map(([what, label, day]) => (
+                <label key={what} className="flex items-center gap-2">
+                  <Switch
+                    checked={day !== null}
+                    disabled={mark.isPending}
+                    onCheckedChange={(checked) =>
+                      mark.mutate({ dealMemoId, what, day: checked ? localIsoDate() : null })
+                    }
+                  />
+                  {label}
+                  {day && (
+                    <span className="text-muted-foreground tabular-nums">
+                      {formatShortDate(day)}
+                    </span>
+                  )}
+                </label>
+              ))}
+            </div>
+          )}
           {venueId !== null && (
             <ConflictNotice
               venueId={venueId}

@@ -14,6 +14,22 @@ renamed pages their own menu icons.
 The data model is the same in both; switching back shows everything again. Auto-updates come
 from this repository's releases (`electron-builder.yml`, `publish`).
 
+## An app of its own
+
+The clone installs as **Bookingium Branchen**, next to the main app, never over it:
+
+| What                                        | Clone                                                  | Main app                         |
+| ------------------------------------------- | ------------------------------------------------------ | -------------------------------- |
+| appId (installer, uninstall entry, taskbar) | `com.bookingium.branchen`                              | `com.bookingium.app`             |
+| Name, executable, shortcut                  | `Bookingium Branchen`                                  | `Bookingium`                     |
+| Data folder                                 | `%APPDATA%\bookingium-branchen`                        | `%APPDATA%\bookingum-app`        |
+| Installer                                   | `Bookingium-Branchen-Setup-<version>.exe`              | `Bookingium-Setup-<version>.exe` |
+| Versions                                    | year.month.count: `2026.12.0`, `2026.12.1`, `2027.1.0` | `1.x.y`                          |
+
+The release button (`release.yml`) picks the version itself; there is no bump to choose.
+Clone releases up to 1.13.0 still used the main app's identity; installing 2026.12.0 or later
+over one of those puts the new app next to it and leaves the old one and its data alone.
+
 ## Where the layer lives
 
 | What                                                                                                      | Where                                                                          |
@@ -36,7 +52,8 @@ from this repository's releases (`electron-builder.yml`, `publish`).
 git fetch upstream            # upstream = https://github.com/bennischober/bookingium-app.git
 git checkout -b sync/upstream-<date> origin/main
 git merge upstream/main       # conflicts only where a hook sits; keep both sides
-# keep electron-builder.yml publish on Webberjoe/bookingium_clon
+# keep electron-builder.yml (publish on Webberjoe/bookingium_clon, appId, names), the data
+# folder in src/main/index.ts and package.json's version (year.month.count) as the clone's
 BOOKINGIUM_NO_SANDBOX=1 pnpm test   # edition_guard lists new strings that need general wording
 ```
 

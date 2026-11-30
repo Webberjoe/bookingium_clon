@@ -31,7 +31,9 @@ export const EditionModule = z.enum([
   // Releases and label copies
   'releases',
   // A band's marketing plan and its agreements (Bandübernahme, Verlag)
-  'marketing'
+  'marketing',
+  // Advancing a show with the venue (tab, status tile, open point)
+  'advancing'
 ])
 export type EditionModule = z.infer<typeof EditionModule>
 
@@ -66,7 +68,8 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'management',
       'tours',
       'releases',
-      'marketing'
+      'marketing',
+      'advancing'
     ],
     hiddenFields: ['ticketPrices', 'posters']
   },
@@ -83,7 +86,8 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'management',
       'tours',
       'releases',
-      'marketing'
+      'marketing',
+      'advancing'
     ],
     hiddenFields: ['ticketPrices', 'posters']
   }

@@ -681,6 +681,13 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     'Der Stand [A.des] auf einen Blick',
     "The [a.sg]'s status at a glance"
   ],
+  // Advancing and tickets are music only; the fee is the price
+  'Die Kacheln oben zeigen Gage, Vertrag, Rechnung, Advancing und Tickets. Ein Klick führt zum Bereich, wo man es ändert. „Bearbeiten“ schaltet alle Bereiche zugleich in den Bearbeitungsmodus, „Alles speichern“ sichert sie gemeinsam.':
+    [
+      'Die Kacheln oben zeigen Preis, Vertrag und Rechnung. Ein Klick führt zum Bereich, wo man es ändert. „Bearbeiten“ schaltet alle Bereiche zugleich in den Bearbeitungsmodus, „Alles speichern“ sichert sie gemeinsam.',
+      'The tiles at the top show price, contract and invoice. A click leads to the section where you change it. “Edit” switches all sections into edit mode at once, “Save all” saves them together.'
+    ],
+  Gage: ['Preis', 'Price'],
   '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen Events, Rechnungen und Dokumenten.':
     [
       '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen [A.plDat], Rechnungen und Dokumenten.',

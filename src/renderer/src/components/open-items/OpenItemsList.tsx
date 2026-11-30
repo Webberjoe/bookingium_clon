@@ -1,5 +1,14 @@
 import { Link } from '@tanstack/react-router'
-import { BedDouble, ClipboardList, FileSignature, Receipt, Ticket, Wallet } from 'lucide-react'
+import {
+  BedDouble,
+  CalendarX,
+  ClipboardList,
+  FileSignature,
+  IdCard,
+  Receipt,
+  Ticket,
+  Wallet
+} from 'lucide-react'
 import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema'
 import { localIsoDate } from '@/lib/followUps'
 import { openItemKey, openItemTab, openItemText } from './openItemText'
@@ -48,7 +57,10 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   invoice: Receipt,
   hotel: BedDouble,
   advancing: ClipboardList,
-  tickets: Ticket
+  tickets: Ticket,
+  // Branchenprofil (clone), rental edition
+  registration: IdCard,
+  block: CalendarX
 }
 
 /**

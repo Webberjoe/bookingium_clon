@@ -1,9 +1,20 @@
 import { initTRPC } from '@trpc/server'
 import { z } from 'zod'
-import { RentalStayInput } from '../../rental/stay'
-import { conflictsOf, findConflicts, getStay, saveStay } from '../../rental/RentalStayService'
+import { RentalStayInput, RentalUnitInput } from '../../rental/stay'
+import {
+  conflictsOf,
+  findConflicts,
+  getStay,
+  getUnit,
+  listDepartures,
+  markStay,
+  quoteOf,
+  saveStay,
+  saveUnit
+} from '../../rental/RentalStayService'
 
-// Branchenprofil (clone): the stay of a booking in the rental edition (src/main/rental)
+// Branchenprofil (clone): the stay of a booking and the price list of a unit in the rental
+// edition (src/main/rental)
 
 const t = initTRPC.create()
 const Id = z.number().int().positive()
@@ -15,6 +26,23 @@ export const rentalRouter = t.router({
   saveStay: t.procedure
     .input(z.object({ dealMemoId: Id, stay: RentalStayInput }))
     .mutation(({ input }) => saveStay(input.dealMemoId, input.stay)),
+
+  /** Meldeschein filled in / blocked in the other channels: the day, or null to clear it */
+  markStay: t.procedure
+    .input(
+      z.object({
+        dealMemoId: Id,
+        what: z.enum(['registered', 'blocked']),
+        day: z.iso.date().nullable()
+      })
+    )
+    .mutation(({ input }) => markStay(input.dealMemoId, input.what, input.day)),
+
+  /** The price of a booking's stay by its unit's price list */
+  quote: t.procedure.input(Id).query(({ input }) => quoteOf(input)),
+
+  /** Every stored departure, for the calendar and the booking list */
+  departures: t.procedure.query(() => listDepartures()),
 
   /** Bookings of the same unit that share a night with a stored booking */
   conflictsOf: t.procedure.input(Id).query(({ input }) => conflictsOf(input)),
@@ -29,5 +57,12 @@ export const rentalRouter = t.router({
         excludeId: Id.optional()
       })
     )
-    .query(({ input }) => findConflicts(input))
+    .query(({ input }) => findConflicts(input)),
+
+  /** The price list of a unit (defaults while none is stored) */
+  getUnit: t.procedure.input(Id).query(({ input }) => getUnit(input)),
+
+  saveUnit: t.procedure
+    .input(z.object({ venueId: Id, unit: RentalUnitInput }))
+    .mutation(({ input }) => saveUnit(input.venueId, input.unit))
 })

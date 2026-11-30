@@ -291,7 +291,10 @@ export function EventHubPage() {
         {/* Tabs wrap onto a second row in narrow windows */}
         <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
           <TabsTrigger value="overview">{t('Übersicht')}</TabsTrigger>
-          <TabsTrigger value="itinerary">{t('Ablauf')}</TabsTrigger>
+          {/* Branchenprofil (clone): empty without Tagesablauf and advancing */}
+          {(isModuleShown('itinerary') || isModuleShown('advancing')) && (
+            <TabsTrigger value="itinerary">{t('Ablauf')}</TabsTrigger>
+          )}
           <TabsTrigger value="financials">{t('Geld')}</TabsTrigger>
           <TabsTrigger value="documents">
             {hasMailAccount ? t('Dokumente & E-Mails') : t('Dokumente')}
@@ -325,9 +328,11 @@ export function EventHubPage() {
               />
             </TabSection>
           )}
-          <TabSection id="section-advancing" title={t('Advancing')}>
-            <AdvancingTab eventId={event.id} />
-          </TabSection>
+          {isModuleShown('advancing') && (
+            <TabSection id="section-advancing" title={t('Advancing')}>
+              <AdvancingTab eventId={event.id} />
+            </TabSection>
+          )}
         </TabsContent>
 
         {/* Geld: deal and contract, ticket sales, and the settlement after the show */}

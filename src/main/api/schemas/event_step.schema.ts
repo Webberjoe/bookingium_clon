@@ -8,7 +8,11 @@ import { OpenItemKind } from './open_items.schema'
  * the promoter's settlement done by the accounting. All but the settlement are the kinds of
  * open points, so a ticked step is no open point any more.
  */
-export const EventStep = z.enum([...OpenItemKind.options, 'settlement'])
+// Branchenprofil (clone): the rental points are ticked on the stay (rental.markStay) instead
+export const EventStep = z.enum([
+  ...OpenItemKind.exclude(['registration', 'block']).options,
+  'settlement'
+])
 export type EventStep = z.infer<typeof EventStep>
 
 /** One ticked step of a show */

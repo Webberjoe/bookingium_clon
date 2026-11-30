@@ -6,6 +6,8 @@ import { notArchived } from '../repositories/archiveFilter'
 import { fromCents } from '../einvoice/amounts'
 import { SettingsService } from './SettingsService'
 import type { OpenItemDto } from '../api/schemas/open_items.schema'
+import { currentEdition, isFieldShown, isModuleShown } from '../edition/edition'
+import { rentalOpenItems } from '../rental/RentalStayService'
 
 /** The local calendar day as 2026-10-21 */
 export function localIsoDate(date: Date = new Date()): string {
@@ -27,7 +29,9 @@ const ORDER: Record<OpenItemDto['kind'], number> = {
   invoice: 2,
   hotel: 3,
   advancing: 4,
-  tickets: 5
+  tickets: 5,
+  block: 6,
+  registration: 7
 }
 
 /** #235: advancing is due this many days before a show */
@@ -212,8 +216,18 @@ export class OpenItemsService {
       ),
       ...tickets.map((row) =>
         item('tickets', row, row.lastReport ?? row.eventDate, { lastReportAt: row.lastReport })
-      )
-    ]
+      ),
+      // Branchenprofil (clone)
+      ...(currentEdition() === 'rental'
+        ? rentalOpenItems(today, eventId).map((row) => item(row.kind, row, row.date))
+        : [])
+    ].filter(
+      // Branchenprofil (clone): no points of parts the edition leaves out
+      (open) =>
+        (open.kind !== 'hotel' || isModuleShown('hotels')) &&
+        (open.kind !== 'advancing' || isModuleShown('advancing')) &&
+        (open.kind !== 'tickets' || isFieldShown('ticketPrices'))
+    )
 
     // Steps done outside the program are no open points
     const ticked = new Set(
