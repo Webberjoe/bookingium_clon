@@ -75,7 +75,13 @@ const SHELL: Record<string, string> = {
   '{{count}} Wiedervorlage fällig': '{{count}} follow-up due',
   '{{count}} Wiedervorlagen fällig': '{{count}} follow-ups due',
   'Wiedervorlagen fällig': 'follow-ups due',
-  'ungelesen im Posteingang': 'unread in inbox'
+  'ungelesen im Posteingang': 'unread in inbox',
+  // Right-click menu on text (app/windows.ts)
+  Ausschneiden: 'Cut',
+  Kopieren: 'Copy',
+  Einfügen: 'Paste',
+  'Alles auswählen': 'Select all',
+  'Link kopieren': 'Copy link'
 }
 
 // Shared building blocks: list tables, load states, confirm dialog
