@@ -7,6 +7,9 @@ export const editionEn: Record<string, string> = {
     'Booking and band management: bands, clubs, festivals, performance contracts.',
   'Aufträge für Kunden, z. B. Agentur, Veranstaltungstechnik, Handwerk, Beratung.':
     'Jobs for customers, e.g. agency, event technology, trades, consulting.',
+  Vermietung: 'Rental',
+  'Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft.':
+    'Holiday flats and accommodation: guests book a property.',
   'Branche „{{label}}“ verwenden?': 'Use the “{{label}}” industry?',
   'Die App wird neu geladen. Begriffe und Menü ändern sich, alle Daten bleiben erhalten.':
     'The app reloads. Wording and menu change; all data is kept.',

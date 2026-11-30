@@ -7,6 +7,7 @@ import { NOT_LOADED_NOTE } from './completion'
 import { formatSize } from './format'
 import { CompanyEnrichmentHint } from '@/components/company/CompanyEnrichmentHint'
 import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 
 type Attachments = MessageDetail['attachments']
 
@@ -175,7 +176,7 @@ export function MessageAttachments({
                         {t('Als Beleg speichern…')}
                       </button>
                     )}
-                    {toLabelCopy && mayBeLabelCopy(a) && (
+                    {toLabelCopy && isModuleShown('releases') && mayBeLabelCopy(a) && (
                       <button
                         type="button"
                         className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted"

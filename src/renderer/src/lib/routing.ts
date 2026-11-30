@@ -1,13 +1,18 @@
 import {
+  BriefcaseBusiness,
   Building2,
+  CalendarCheck,
   CalendarDays,
   Disc3,
   FileText,
   Guitar,
+  Handshake,
   Hotel,
+  House,
   Inbox,
   Landmark,
   LayoutDashboard,
+  Luggage,
   Mails,
   Map as MapIcon,
   MapPin,
@@ -22,7 +27,14 @@ import {
 } from 'lucide-react'
 import { TERMS } from '../../../main/api/terms'
 import { t } from '../../../main/i18n/translate'
-import { type EditionModule, isModuleShown } from '../../../main/edition/edition'
+import { currentEdition, type EditionModule, isModuleShown } from '../../../main/edition/edition'
+
+/** Branchenprofil (clone): the icons of the pages whose noun changes with the edition */
+const EDITION_ICONS = {
+  music: { events: Music2, bands: Guitar, clubs: MapPin },
+  general: { events: BriefcaseBusiness, bands: Handshake, clubs: MapPin },
+  rental: { events: CalendarCheck, bands: Luggage, clubs: House }
+}[currentEdition()]
 
 /**
  * A route information object containing the path, title, group and icon, and its Alt+digit
@@ -69,7 +81,7 @@ export const ROUTES = {
     path: '/events',
     title: TERMS.event.plural,
     group: t('Planung'),
-    icon: Music2,
+    icon: EDITION_ICONS.events,
     shortcut: '3'
   },
   // #232: advancing and ticket sales of a tour's shows
@@ -98,7 +110,7 @@ export const ROUTES = {
     path: '/band',
     title: TERMS.band.plural,
     group: t('Kontakte'),
-    icon: Guitar,
+    icon: EDITION_ICONS.bands,
     shortcut: '6'
   },
   persons: {
@@ -120,7 +132,7 @@ export const ROUTES = {
     path: '/clubs',
     title: TERMS.club.plural,
     group: t('Kontakte'),
-    icon: MapPin,
+    icon: EDITION_ICONS.clubs,
     shortcut: '9'
   },
   festivals: { path: '/festivals', title: TERMS.festival.plural, group: t('Kontakte'), icon: Tent },

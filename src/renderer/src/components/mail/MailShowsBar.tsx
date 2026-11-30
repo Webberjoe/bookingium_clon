@@ -14,6 +14,7 @@ import {
 } from '../../../../main/api/schemas/advancing.schema'
 import type { MessageDetail } from '../../../../main/mailclient/core/types'
 import { t } from '../../../../main/i18n/translate'
+import { isFieldShown } from '../../../../main/edition/edition'
 
 const today = (): string => new Date().toISOString().slice(0, 10)
 
@@ -86,37 +87,40 @@ function ShowRow({ show, message }: { show: MailShowDto; message: MessageDetail 
           {t('Abgeschlossen')}
         </Button>
       )}
-      <form
-        className="flex items-center gap-1.5"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (parsed !== null)
-            report.mutate({ eventId: show.eventId, reportDate: today(), sold: parsed, note: '' })
-        }}
-      >
-        <Ticket className="h-4 w-4 text-muted-foreground" aria-hidden />
-        <Input
-          className="h-8 w-20"
-          inputMode="numeric"
-          aria-label={t('Tickets verkauft {{label}}', { label: show.label })}
-          placeholder={show.sold !== null ? String(show.sold) : 'verkauft'}
-          value={sold}
-          onChange={(event) => setSold(event.target.value)}
-        />
-        <Button
-          size="sm"
-          variant="outline"
-          type="submit"
-          disabled={parsed === null || report.isPending}
+      {/* Branchenprofil (clone): ticket reports belong to the music edition */}
+      {isFieldShown('ticketPrices') && (
+        <form
+          className="flex items-center gap-1.5"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (parsed !== null)
+              report.mutate({ eventId: show.eventId, reportDate: today(), sold: parsed, note: '' })
+          }}
         >
-          {t('Meldung')}
-        </Button>
-        {show.quota !== null && (
-          <span className="text-xs text-muted-foreground">
-            {t('von')} {show.quota}
-          </span>
-        )}
-      </form>
+          <Ticket className="h-4 w-4 text-muted-foreground" aria-hidden />
+          <Input
+            className="h-8 w-20"
+            inputMode="numeric"
+            aria-label={t('Tickets verkauft {{label}}', { label: show.label })}
+            placeholder={show.sold !== null ? String(show.sold) : 'verkauft'}
+            value={sold}
+            onChange={(event) => setSold(event.target.value)}
+          />
+          <Button
+            size="sm"
+            variant="outline"
+            type="submit"
+            disabled={parsed === null || report.isPending}
+          >
+            {t('Meldung')}
+          </Button>
+          {show.quota !== null && (
+            <span className="text-xs text-muted-foreground">
+              {t('von')} {show.quota}
+            </span>
+          )}
+        </form>
+      )}
       {!show.senderIsLocalContact && message.fromEmail && (
         <Button
           size="sm"

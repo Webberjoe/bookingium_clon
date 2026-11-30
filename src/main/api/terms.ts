@@ -232,10 +232,42 @@ const GENERAL_TERMS_EN: Readonly<Record<TermKey, Term>> = {
   event: englishNoun('Job', 'Jobs')
 }
 
+/** The rental edition (Ferienwohnungen, Unterkünfte): guests book a property */
+const RENTAL_TERMS_DE: Readonly<Record<TermKey, Term>> = {
+  ...TERMS_DE,
+  band: noun({
+    singular: 'Gast',
+    plural: 'Gäste',
+    gender: 'm',
+    genitive: 'Gastes',
+    pluralDative: 'Gästen'
+  }),
+  club: noun({
+    singular: 'Unterkunft',
+    plural: 'Unterkünfte',
+    gender: 'f',
+    pluralDative: 'Unterkünften'
+  }),
+  event: noun({ singular: 'Buchung', plural: 'Buchungen', gender: 'f' })
+}
+
+const RENTAL_TERMS_EN: Readonly<Record<TermKey, Term>> = {
+  ...TERMS_EN,
+  band: englishNoun('Guest', 'Guests'),
+  club: englishNoun('Property', 'Properties'),
+  event: englishNoun('Booking', 'Bookings')
+}
+
 function termsOf(): Readonly<Record<TermKey, Term>> {
   const english = getLanguage() === 'en'
-  if (currentEdition() === 'general') return english ? GENERAL_TERMS_EN : GENERAL_TERMS_DE
-  return english ? TERMS_EN : TERMS_DE
+  switch (currentEdition()) {
+    case 'general':
+      return english ? GENERAL_TERMS_EN : GENERAL_TERMS_DE
+    case 'rental':
+      return english ? RENTAL_TERMS_EN : RENTAL_TERMS_DE
+    default:
+      return english ? TERMS_EN : TERMS_DE
+  }
 }
 
 /**

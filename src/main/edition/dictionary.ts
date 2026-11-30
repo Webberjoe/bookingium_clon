@@ -1,40 +1,161 @@
-// Branchenprofil (clone): the wording of the general edition. t() (i18n/translate.ts) looks a
-// German source string up here first, so the components stay exactly as in the main app and a
-// sync with it only brings new strings. tests/edition_guard.test.ts fails on a t('…') string that
-// names a music noun (Band, Event, Club, Show …) and has no entry here, unless it is only used
-// in a module the general edition hides (MUSIC_ONLY_FILES) or is listed in KEPT_AS_IS.
+// Branchenprofil (clone): the wording of the editions other than music. t() (i18n/translate.ts)
+// looks a German source string up here first, so the components stay exactly as in the main app
+// and a sync with it only brings new strings. tests/edition_guard.test.ts fails on a t('…')
+// string that names a music noun (Band, Event, Club, Show …) and has no entry here, unless it is
+// only used in a module the editions hide (MUSIC_ONLY_FILES there) or is listed in KEPT_AS_IS.
 //
-// Nouns: Band -> Kunde (weak: den/dem/des Kunden), Event/Show -> Auftrag, Club and Festival ->
-// Einsatzort (one list). English: Customer, Job, Site. Single nouns that are just a label come
-// from api/terms.ts (TERMS) where the code uses it; these entries cover the literal ones.
+// One entry serves every edition: it is a template whose nouns are tokens, resolved with the
+// edition's nouns (NOUNS below). K is the customer (a band in the data), A the job (an event /
+// deal memo), O the place (a venue; clubs and festivals are one list).
+//   German  [A.den] -> "den Auftrag" / "die Buchung"; a capital key starts a sentence:
+//           [A.Der] -> "Der Auftrag". Plain forms: sg, pl, plDat, obl, gen, compound.
+//   English [a.the] -> "the job"; [a.a] -> "a job"; sg, pl; [a.Sg] / [a.Pl] capitalised.
+// A noun with an adjective in front changes its ending with the gender, so templates say
+// "alle vergangenen [A.pl]" rather than "jeder vergangene Auftrag".
 
 import type { Language } from '../i18n/translate'
-import { currentEdition } from './edition'
+import { currentEdition, type EditionId } from './edition'
+
+type Gender = 'm' | 'f' | 'n'
+
+type GermanSpec = {
+  sg: string
+  pl: string
+  gender: Gender
+  /** Genitive singular noun; masculine/neuter + s otherwise */
+  gen?: string
+  /** Accusative/dative singular noun for weak nouns ("Kunden"); the singular otherwise */
+  obl?: string
+  /** Dative plural; plural + n otherwise (unless it ends in n or s) */
+  plDat?: string
+  /** First part of a compound ("Auftrags" in Auftragsname); the singular otherwise */
+  compound?: string
+}
+
+// Article (or article + preposition) before the noun, and which noun form follows it
+const GERMAN_ARTICLES: Record<
+  string,
+  { m: string; f: string; n: string; noun: 'sg' | 'gen' | 'obl' }
+> = {
+  der: { m: 'der', f: 'die', n: 'das', noun: 'sg' },
+  den: { m: 'den', f: 'die', n: 'das', noun: 'obl' },
+  dem: { m: 'dem', f: 'der', n: 'dem', noun: 'obl' },
+  des: { m: 'des', f: 'der', n: 'des', noun: 'gen' },
+  ein: { m: 'ein', f: 'eine', n: 'ein', noun: 'sg' },
+  einen: { m: 'einen', f: 'eine', n: 'ein', noun: 'obl' },
+  einem: { m: 'einem', f: 'einer', n: 'einem', noun: 'obl' },
+  eines: { m: 'eines', f: 'einer', n: 'eines', noun: 'gen' },
+  kein: { m: 'kein', f: 'keine', n: 'kein', noun: 'sg' },
+  keinen: { m: 'keinen', f: 'keine', n: 'kein', noun: 'obl' },
+  keinem: { m: 'keinem', f: 'keiner', n: 'keinem', noun: 'obl' },
+  diesen: { m: 'diesen', f: 'diese', n: 'dieses', noun: 'obl' },
+  diesem: { m: 'diesem', f: 'dieser', n: 'diesem', noun: 'obl' },
+  dieses: { m: 'dieses', f: 'dieser', n: 'dieses', noun: 'gen' },
+  beim: { m: 'beim', f: 'bei der', n: 'beim', noun: 'obl' },
+  zum: { m: 'zum', f: 'zur', n: 'zum', noun: 'obl' },
+  vom: { m: 'vom', f: 'von der', n: 'vom', noun: 'obl' },
+  neuer: { m: 'neuer', f: 'neue', n: 'neues', noun: 'sg' },
+  neuen: { m: 'neuen', f: 'neue', n: 'neues', noun: 'obl' },
+  einenNeuen: { m: 'einen neuen', f: 'eine neue', n: 'ein neues', noun: 'obl' },
+  einenAnderen: { m: 'einen anderen', f: 'eine andere', n: 'ein anderes', noun: 'obl' }
+}
+
+/** Pronouns standing for the noun: "er" / "sie" / "es" */
+const GERMAN_PRONOUNS: Record<string, Record<Gender, string>> = {
+  er: { m: 'er', f: 'sie', n: 'es' }
+}
+
+function germanNoun(spec: GermanSpec): Record<string, string> {
+  const forms: Record<string, string> = {
+    sg: spec.sg,
+    pl: spec.pl,
+    gen: spec.gen ?? (spec.gender === 'f' ? spec.sg : `${spec.sg}s`),
+    obl: spec.obl ?? spec.sg,
+    plDat: spec.plDat ?? (/[ns]$/.test(spec.pl) ? spec.pl : `${spec.pl}n`),
+    compound: spec.compound ?? spec.sg
+  }
+  for (const [key, article] of Object.entries(GERMAN_ARTICLES)) {
+    forms[key] = `${article[spec.gender]} ${forms[article.noun]}`
+  }
+  for (const [key, pronoun] of Object.entries(GERMAN_PRONOUNS)) forms[key] = pronoun[spec.gender]
+  return forms
+}
+
+function englishNoun(sg: string, pl: string, article: 'a' | 'an' = 'a'): Record<string, string> {
+  return { sg, pl, a: `${article} ${sg}`, the: `the ${sg}` }
+}
+
+type Nouns = Record<string, Record<string, string>>
+type EditionNouns = { de: Nouns; en: Nouns }
+
+/** The nouns of each edition that has its own wording; music uses the main app's texts */
+export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> = {
+  general: {
+    de: {
+      K: germanNoun({ sg: 'Kunde', pl: 'Kunden', gender: 'm', gen: 'Kunden', obl: 'Kunden' }),
+      A: germanNoun({ sg: 'Auftrag', pl: 'Aufträge', gender: 'm', compound: 'Auftrags' }),
+      O: germanNoun({ sg: 'Einsatzort', pl: 'Einsatzorte', gender: 'm' })
+    },
+    en: {
+      k: englishNoun('customer', 'customers'),
+      a: englishNoun('job', 'jobs'),
+      o: englishNoun('site', 'sites')
+    }
+  },
+  rental: {
+    de: {
+      K: germanNoun({ sg: 'Gast', pl: 'Gäste', gender: 'm', gen: 'Gastes', plDat: 'Gästen' }),
+      A: germanNoun({ sg: 'Buchung', pl: 'Buchungen', gender: 'f', compound: 'Buchungs' }),
+      O: germanNoun({ sg: 'Unterkunft', pl: 'Unterkünfte', gender: 'f', plDat: 'Unterkünften' })
+    },
+    en: {
+      k: englishNoun('guest', 'guests'),
+      a: englishNoun('booking', 'bookings'),
+      o: englishNoun('property', 'properties')
+    }
+  }
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+/** Fills the [X.form] tokens of a template with one edition's nouns in one language */
+export function fill(template: string, nouns: Nouns): string {
+  return template.replace(/\[(\w)\.(\w+)\]/g, (token, noun: string, form: string) => {
+    const forms = nouns[noun]
+    const lower = form.charAt(0).toLowerCase() + form.slice(1)
+    const value =
+      forms?.[form] ?? (forms?.[lower] !== undefined ? capitalize(forms[lower]) : undefined)
+    if (value === undefined) throw new Error(`Unknown edition token ${token} in "${template}"`)
+    return value
+  })
+}
 
 type Entry = readonly [de: string, en: string]
 
-/** German source string -> [general German, general English] */
-export const GENERAL: Readonly<Record<string, Entry>> = {
+/** German source string -> [German template, English template] */
+export const TEMPLATES: Readonly<Record<string, Entry>> = {
   // Single nouns and labels
-  Clubs: ['Einsatzorte', 'Sites'],
-  Festivals: ['Einsatzorte', 'Sites'],
-  Club: ['Einsatzort', 'Site'],
-  Festival: ['Einsatzort', 'Site'],
-  Band: ['Kunde', 'Customer'],
-  Bands: ['Kunden', 'Customers'],
-  Event: ['Auftrag', 'Job'],
-  Events: ['Aufträge', 'Jobs'],
-  'Club / Festival': ['Einsatzort', 'Site'],
-  'Club/Festival': ['Einsatzort', 'Site'],
-  'Club oder Festival': ['Einsatzort', 'Site'],
-  'Clubs und Festivals': ['Einsatzorte', 'Sites'],
-  'Clubs / Festivals': ['Einsatzorte', 'Sites'],
-  'Band / Club / Festival': ['Kunde / Einsatzort', 'Customer / site'],
-  'Club / Festival, Ort': ['Einsatzort, Ort', 'Site, city'],
-  'Event & Band': ['Auftrag & Kunde', 'Job & customer'],
-  Eventname: ['Auftragsname', 'Job name'],
-  'Eventname…': ['Auftragsname…', 'Job name…'],
-  'Bandname *': ['Kundenname *', 'Customer name *'],
+  Clubs: ['[O.pl]', '[o.Pl]'],
+  Festivals: ['[O.pl]', '[o.Pl]'],
+  Club: ['[O.sg]', '[o.Sg]'],
+  Festival: ['[O.sg]', '[o.Sg]'],
+  Band: ['[K.sg]', '[k.Sg]'],
+  Bands: ['[K.pl]', '[k.Pl]'],
+  Event: ['[A.sg]', '[a.Sg]'],
+  Events: ['[A.pl]', '[a.Pl]'],
+  'Club / Festival': ['[O.sg]', '[o.Sg]'],
+  'Club/Festival': ['[O.sg]', '[o.Sg]'],
+  'Club oder Festival': ['[O.sg]', '[o.Sg]'],
+  'Clubs und Festivals': ['[O.pl]', '[o.Pl]'],
+  'Clubs / Festivals': ['[O.pl]', '[o.Pl]'],
+  'Band / Club / Festival': ['[K.sg] / [O.sg]', '[k.Sg] / [o.sg]'],
+  'Club / Festival, Ort': ['[O.sg], Ort', '[o.Sg], city'],
+  'Event & Band': ['[A.sg] & [K.sg]', '[a.Sg] & [k.sg]'],
+  Eventname: ['[A.compound]name', '[a.Sg] name'],
+  'Eventname…': ['[A.compound]name…', '[a.Sg] name…'],
+  'Bandname *': ['Name *', 'Name *'],
   Mitglied: ['Ansprechpartner', 'Contact'],
   Mitglieder: ['Ansprechpartner', 'Contacts'],
   'Mitglied in': ['Ansprechpartner bei', 'Contact at'],
@@ -42,425 +163,422 @@ export const GENERAL: Readonly<Record<string, Entry>> = {
   'Technischer Leiter (TL)': ['Hauptansprechpartner', 'Main contact'],
   'Technischer Leiter von': ['Hauptansprechpartner von', 'Main contact of'],
   'Kein TL hinterlegt': ['Kein Hauptansprechpartner hinterlegt', 'No main contact entered'],
-  'TL der Band': ['Hauptansprechpartner des Kunden', "Customer's main contact"],
-  'z. B. Sänger, TL, Booker': ['z. B. Geschäftsführung, Einkauf', 'e.g. management, purchasing'],
-  'Event-Kalender': ['Auftragskalender', 'Job calendar'],
-  'Empfänger-Band': ['Empfänger-Kunde', 'Recipient customer'],
-  'Firma der Band': ['Firma des Kunden', "Customer's company"],
-  'Dokumente der Band': ['Dokumente des Kunden', 'Customer documents'],
-  'Shows dieser E-Mail': ['Aufträge dieser E-Mail', 'Jobs of this email'],
-  'Nächste Shows': ['Nächste Aufträge', 'Next jobs'],
-  'Nächste Events': ['Nächste Aufträge', 'Next jobs'],
-  'des Festivals': ['des Einsatzorts', 'of the site'],
-  'des Clubs': ['des Einsatzorts', 'of the site'],
-  'auf diesem Festival': ['an diesem Einsatzort', 'at this site'],
-  'in diesem Club': ['an diesem Einsatzort', 'at this site'],
-  'den Club bzw. das Festival': ['den Einsatzort', 'the site'],
-  'vom Club/Festival': ['vom Einsatzort', 'from the site'],
-  'für dieses Event angepasst': ['für diesen Auftrag angepasst', 'adjusted for this job'],
-  'einen anderen Club oder ein anderes Festival': ['einen anderen Einsatzort', 'another site'],
-  'eine andere Band': ['einen anderen Kunden', 'another customer'],
+  'TL der Band': ['Hauptansprechpartner [K.des]', "[k.Sg]'s main contact"],
+  'z. B. Sänger, TL, Booker': ['z. B. Geschäftsführung, Begleitung', 'e.g. management, companion'],
+  'Event-Kalender': ['[A.compound]kalender', '[a.Sg] calendar'],
+  'Empfänger-Band': ['Empfänger ([K.sg])', 'Recipient ([k.sg])'],
+  'Firma der Band': ['Firma [K.des]', "[k.Sg]'s company"],
+  'Dokumente der Band': ['Dokumente [K.des]', '[k.Sg] documents'],
+  'Shows dieser E-Mail': ['[A.pl] dieser E-Mail', '[a.Pl] of this email'],
+  'Nächste Shows': ['Nächste [A.pl]', 'Next [a.pl]'],
+  'Nächste Events': ['Nächste [A.pl]', 'Next [a.pl]'],
+  'des Festivals': ['[O.des]', 'of the [o.sg]'],
+  'des Clubs': ['[O.des]', 'of the [o.sg]'],
+  'auf diesem Festival': ['bei [O.diesem]', 'at this [o.sg]'],
+  'in diesem Club': ['bei [O.diesem]', 'at this [o.sg]'],
+  'den Club bzw. das Festival': ['[O.den]', '[o.the]'],
+  'vom Club/Festival': ['[O.vom]', 'from the [o.sg]'],
+  'für dieses Event angepasst': ['für [A.diesen] angepasst', 'adjusted for this [a.sg]'],
+  'einen anderen Club oder ein anderes Festival': ['[O.einenAnderen]', 'another [o.sg]'],
+  'eine andere Band': ['[K.einenAnderen]', 'another [k.sg]'],
 
   // Lists, filters, search
-  'Bands anzeigen': ['Kunden anzeigen', 'Show customers'],
-  'Alle Bands': ['Alle Kunden', 'All customers'],
-  'Band suchen…': ['Kunden suchen…', 'Search customers…'],
-  'Bands suchen…': ['Kunden suchen…', 'Search customers…'],
-  'Band wählen…': ['Kunden wählen…', 'Choose customer…'],
-  'Band auswählen': ['Kunden auswählen', 'Choose customer'],
-  'Band auswählen…': ['Kunden auswählen…', 'Choose customer…'],
-  'Alle Events': ['Alle Aufträge', 'All jobs'],
-  'Nach Event filtern': ['Nach Auftrag filtern', 'Filter by job'],
-  'Event suchen…': ['Auftrag suchen…', 'Search job…'],
-  'Club / Festival auswählen…': ['Einsatzort auswählen…', 'Choose site…'],
-  'Clubs und Festivals suchen…': ['Einsatzorte suchen…', 'Search sites…'],
-  'Bands filtern…': ['Kunden filtern…', 'Filter customers…'],
-  'Events filtern…': ['Aufträge filtern…', 'Filter jobs…'],
-  'Clubs öffnen': ['Einsatzorte öffnen', 'Open sites'],
-  'Festivals öffnen': ['Einsatzorte öffnen', 'Open sites'],
-  'Alle Events und Deal Memos öffnen': ['Alle Aufträge öffnen', 'Open all jobs'],
-  'Einträge: Events': ['Einträge: Aufträge', 'Entries: jobs'],
+  'Bands anzeigen': ['[K.pl] anzeigen', 'Show [k.pl]'],
+  'Alle Bands': ['Alle [K.pl]', 'All [k.pl]'],
+  'Band suchen…': ['[K.obl] suchen…', 'Search [k.pl]…'],
+  'Bands suchen…': ['[K.pl] suchen…', 'Search [k.pl]…'],
+  'Band wählen…': ['[K.obl] wählen…', 'Choose [k.sg]…'],
+  'Band auswählen': ['[K.obl] auswählen', 'Choose [k.sg]'],
+  'Band auswählen…': ['[K.obl] auswählen…', 'Choose [k.sg]…'],
+  'Alle Events': ['Alle [A.pl]', 'All [a.pl]'],
+  'Nach Event filtern': ['Nach [A.sg] filtern', 'Filter by [a.sg]'],
+  'Event suchen…': ['[A.sg] suchen…', 'Search [a.sg]…'],
+  'Club / Festival auswählen…': ['[O.obl] auswählen…', 'Choose [o.sg]…'],
+  'Clubs und Festivals suchen…': ['[O.pl] suchen…', 'Search [o.pl]…'],
+  'Bands filtern…': ['[K.pl] filtern…', 'Filter [k.pl]…'],
+  'Events filtern…': ['[A.pl] filtern…', 'Filter [a.pl]…'],
+  'Clubs öffnen': ['[O.pl] öffnen', 'Open [o.pl]'],
+  'Festivals öffnen': ['[O.pl] öffnen', 'Open [o.pl]'],
+  'Alle Events und Deal Memos öffnen': ['Alle [A.pl] öffnen', 'Open all [a.pl]'],
+  'Einträge: Events': ['Einträge: [A.pl]', 'Entries: [a.pl]'],
   'Einträge: Firmen / Bands / Clubs / Festivals / Hotels / Rechnungen': [
-    'Einträge: Firmen / Kunden / Einsatzorte / Rechnungen',
-    'Entries: companies / customers / sites / invoices'
+    'Einträge: Firmen / [K.pl] / [O.pl] / Rechnungen',
+    'Entries: companies / [k.pl] / [o.pl] / invoices'
   ],
   'Suchen: Firma, Person, Club, Festival, Band, Event…': [
-    'Suchen: Firma, Person, Einsatzort, Kunde, Auftrag…',
-    'Search: company, person, site, customer, job…'
+    'Suchen: Firma, Person, [O.sg], [K.sg], [A.sg]…',
+    'Search: company, person, [o.sg], [k.sg], [a.sg]…'
   ],
-  'Suchen: Name, Event, Firma…': ['Suchen: Name, Auftrag, Firma…', 'Search: name, job, company…'],
+  'Suchen: Name, Event, Firma…': ['Suchen: Name, [A.sg], Firma…', 'Search: name, [a.sg], company…'],
   'Zuordnen: Firmen, Personen, Clubs, Festivals …': [
-    'Zuordnen: Firmen, Personen, Einsatzorte …',
-    'Assign: companies, people, sites …'
+    'Zuordnen: Firmen, Personen, [O.pl] …',
+    'Assign: companies, people, [o.pl] …'
   ],
-  'Clubs, Festivals, Medien': ['Einsatzorte, Medien', 'Sites, media'],
-  'Nur Clubs und Festivals.': ['Nur Einsatzorte.', 'Sites only.'],
-  'z. B. Clubs Süddeutschland': ['z. B. Kunden Süddeutschland', 'e.g. Customers southern Germany'],
+  'Clubs, Festivals, Medien': ['[O.pl], Medien', '[o.Pl], media'],
+  'Nur Clubs und Festivals.': ['Nur [O.pl].', '[o.Pl] only.'],
+  'z. B. Clubs Süddeutschland': ['z. B. [K.pl] Süddeutschland', 'e.g. [k.Pl] southern Germany'],
   'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros sind die der Events dort.':
     [
-      'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Einsatzorts oder Senders.',
-      'No selection: all. The main address is the email of the site or station.'
+      'Keine Auswahl: alle. Hauptadresse ist die E-Mail [O.des] oder Senders.',
+      'No selection: all. The main address is the email of the [o.sg] or station.'
     ],
   'Keine Genres. Bei Clubs, Festivals, Radio/Medien und Bands eintragen.': [
-    'Keine Kategorien. Bei Einsatzorten, Medien und Kunden eintragen.',
-    'No categories. Enter them for sites, media and customers.'
+    'Keine Kategorien. Bei [O.plDat], Medien und [K.plDat] eintragen.',
+    'No categories. Enter them for [o.pl], media and [k.pl].'
   ],
   'Genres des Clubs, Festivals oder Senders und der Bands, die dort gespielt haben.': [
-    'Kategorien des Einsatzorts oder Senders und der Kunden, für die dort gearbeitet wurde.',
-    'Categories of the site or station and of the customers worked for there.'
+    'Kategorien [O.des] oder Senders und der [K.pl] mit [A.plDat] dort.',
+    'Categories of the [o.sg] or station and of the [k.pl] with [a.pl] there.'
   ],
   'Empfänger für Rundmails aus Clubs, Festivals und Radio/Medien nach Region, Genre, Größe und Buchungen zusammenstellen.':
     [
-      'Empfänger für Rundmails aus Einsatzorten und Medien nach Region, Kategorie, Größe und Aufträgen zusammenstellen.',
-      'Put together recipients for mailings from sites and media by region, category, size and jobs.'
+      'Empfänger für Rundmails aus [O.plDat] und Medien nach Region, Kategorie, Größe und [A.plDat] zusammenstellen.',
+      'Put together recipients for mailings from [o.pl] and media by region, category, size and [a.pl].'
     ],
 
   // Loading, empty and not-found states
-  'Events werden geladen…': ['Aufträge werden geladen…', 'Loading jobs…'],
-  'Bands werden geladen…': ['Kunden werden geladen…', 'Loading customers…'],
-  'Clubs und Festivals werden geladen…': ['Einsatzorte werden geladen…', 'Loading sites…'],
-  'Band wird geladen…': ['Kunde wird geladen…', 'Loading customer…'],
-  'Event wird geladen…': ['Auftrag wird geladen…', 'Loading job…'],
+  'Events werden geladen…': ['[A.pl] werden geladen…', 'Loading [a.pl]…'],
+  'Bands werden geladen…': ['[K.pl] werden geladen…', 'Loading [k.pl]…'],
+  'Clubs und Festivals werden geladen…': ['[O.pl] werden geladen…', 'Loading [o.pl]…'],
+  'Band wird geladen…': ['[K.sg] wird geladen…', 'Loading [k.sg]…'],
+  'Event wird geladen…': ['[A.sg] wird geladen…', 'Loading [a.sg]…'],
   'Anstehende Events werden geladen…': [
-    'Anstehende Aufträge werden geladen…',
-    'Loading upcoming jobs…'
+    'Anstehende [A.pl] werden geladen…',
+    'Loading upcoming [a.pl]…'
   ],
-  'Band nicht gefunden.': ['Kunde nicht gefunden.', 'Customer not found.'],
-  'Event nicht gefunden.': ['Auftrag nicht gefunden.', 'Job not found.'],
-  'Club oder Festival nicht gefunden.': ['Einsatzort nicht gefunden.', 'Site not found.'],
-  'Keine Band zugewiesen': ['Kein Kunde zugewiesen', 'No customer assigned'],
-  'Kein Club / Festival zugewiesen': ['Kein Einsatzort zugewiesen', 'No site assigned'],
-  'Keine Dokumente in der Band.': [
-    'Keine Dokumente beim Kunden.',
-    'No documents for the customer.'
-  ],
+  'Band nicht gefunden.': ['[K.sg] nicht gefunden.', '[k.Sg] not found.'],
+  'Event nicht gefunden.': ['[A.sg] nicht gefunden.', '[a.Sg] not found.'],
+  'Club oder Festival nicht gefunden.': ['[O.sg] nicht gefunden.', '[o.Sg] not found.'],
+  'Keine Band zugewiesen': ['[K.Kein] zugewiesen', 'No [k.sg] assigned'],
+  'Kein Club / Festival zugewiesen': ['[O.Kein] zugewiesen', 'No [o.sg] assigned'],
+  'Keine Dokumente in der Band.': ['Keine Dokumente [K.beim].', 'No documents for the [k.sg].'],
   'Noch keine Dokumente in den Events der Band.': [
-    'Noch keine Dokumente in den Aufträgen des Kunden.',
-    "No documents in the customer's jobs yet."
+    'Noch keine Dokumente in den [A.plDat] [K.des].',
+    "No documents in the [k.sg]'s [a.pl] yet."
   ],
   'Noch keine Events für diese Band.': [
-    'Noch keine Aufträge für diesen Kunden.',
-    'No jobs for this customer yet.'
+    'Noch keine [A.pl] für [K.diesen].',
+    'No [a.pl] for this [k.sg] yet.'
   ],
   'Keine Rechnungen zu Events der Band oder an die Band.': [
-    'Keine Rechnungen zu Aufträgen des Kunden oder an den Kunden.',
-    "No invoices for the customer's jobs or to the customer."
+    'Keine Rechnungen zu [A.plDat] [K.des] oder an [K.den].',
+    "No invoices for the [k.sg]'s [a.pl] or to the [k.sg]."
   ],
-  'Keine Events an diesem Tag.': ['Keine Aufträge an diesem Tag.', 'No jobs on this day.'],
+  'Keine Events an diesem Tag.': ['Keine [A.pl] an diesem Tag.', 'No [a.pl] on this day.'],
   'Keine Events, Agenturbuchungen, Termine oder Wiedervorlagen für diese Auswahl.': [
-    'Keine Aufträge, Termine oder Wiedervorlagen für diese Auswahl.',
-    'No jobs, appointments or follow-ups for this selection.'
+    'Keine [A.pl], Termine oder Wiedervorlagen für diese Auswahl.',
+    'No [a.pl], appointments or follow-ups for this selection.'
   ],
   'Keine anstehenden Events in den nächsten 7 Tagen.': [
-    'Keine anstehenden Aufträge in den nächsten 7 Tagen.',
-    'No upcoming jobs in the next 7 days.'
+    'Keine anstehenden [A.pl] in den nächsten 7 Tagen.',
+    'No upcoming [a.pl] in the next 7 days.'
   ],
   'Keine Events mit dieser Firma als LoPro oder Rechnungsfirma.': [
-    'Keine Aufträge mit dieser Firma als Rechnungsfirma.',
-    'No jobs with this company as invoicing company.'
+    'Keine [A.pl] mit dieser Firma als LoPro oder Rechnungsfirma.',
+    'No [a.pl] with this company as LoPro or invoicing company.'
   ],
   'Keine Events mit dieser Person als LoPro-Kontakt oder Technischer Leiter.': [
-    'Keine Aufträge mit dieser Person als Hauptansprechpartner.',
-    'No jobs with this person as main contact.'
+    'Keine [A.pl] mit dieser Person als LoPro-Kontakt oder Hauptansprechpartner.',
+    'No [a.pl] with this person as LoPro contact or main contact.'
   ],
-  'Noch keine Events {{value}}.': ['Noch keine Aufträge {{value}}.', 'No jobs {{value}} yet.'],
-  'Kein Mitglied einer Band.': [
-    'Bei keinem Kunden Ansprechpartner.',
-    'Not a contact of any customer.'
-  ],
+  'Noch keine Events {{value}}.': ['Noch keine [A.pl] {{value}}.', 'No [a.pl] {{value}} yet.'],
+  'Kein Mitglied einer Band.': ['Bei [K.keinem] Ansprechpartner.', 'Not a contact of any [k.sg].'],
   'Keinem Club und keinem Festival zugeordnet.': [
-    'Keinem Einsatzort zugeordnet.',
-    'Not assigned to any site.'
+    '[O.Keinem] zugeordnet.',
+    'Not assigned to any [o.sg].'
   ],
   'Für keine Band als Technischer Leiter eingetragen.': [
-    'Für keinen Kunden als Hauptansprechpartner eingetragen.',
-    'Not entered as main contact for any customer.'
+    'Für [K.keinen] als Hauptansprechpartner eingetragen.',
+    'Not entered as main contact for any [k.sg].'
   ],
   'Noch keine Rechnungen mit diesem Event verknüpft.': [
-    'Noch keine Rechnungen mit diesem Auftrag verknüpft.',
-    'No invoices linked to this job yet.'
+    'Noch keine Rechnungen mit [A.diesem] verknüpft.',
+    'No invoices linked to this [a.sg] yet.'
   ],
   'Keine offenen Wiedervorlagen. Auf Events, Bands, Clubs, Festivals, Firmen, Personen und Rechnungen über „Wiedervorlage“ anlegen.':
     [
-      'Keine offenen Wiedervorlagen. Auf Aufträgen, Kunden, Einsatzorten, Firmen, Personen und Rechnungen über „Wiedervorlage“ anlegen.',
-      'No open follow-ups. Create them on jobs, customers, sites, companies, people and invoices via “Follow-up”.'
+      'Keine offenen Wiedervorlagen. Auf [A.plDat], [K.plDat], [O.plDat], Firmen, Personen und Rechnungen über „Wiedervorlage“ anlegen.',
+      'No open follow-ups. Create them on [a.pl], [k.pl], [o.pl], companies, people and invoices via “Follow-up”.'
     ],
 
   // Headings and sections
-  'Events der Band': ['Aufträge des Kunden', "Customer's jobs"],
-  'Rechnungen der Band': ['Rechnungen des Kunden', "Customer's invoices"],
-  'Events der Firma': ['Aufträge der Firma', "Company's jobs"],
-  'Events der Person': ['Aufträge der Person', "Person's jobs"],
-  'Events {{value}}': ['Aufträge {{value}}', 'Jobs {{value}}'],
-  'Bands als Technischer Leiter': ['Kunden als Hauptansprechpartner', 'Customers as main contact'],
-  'Dokumente aus Events': ['Dokumente aus Aufträgen', 'Documents from jobs'],
-  'Dokumentliste aus Events': ['Dokumentliste aus Aufträgen', 'Document list from jobs'],
-  'Offene Punkte des Events': ['Offene Punkte des Auftrags', 'Open points of the job'],
-  'Rechnungen für dieses Event': ['Rechnungen für diesen Auftrag', 'Invoices for this job'],
+  'Events der Band': ['[A.pl] [K.des]', "[k.Sg]'s [a.pl]"],
+  'Rechnungen der Band': ['Rechnungen [K.des]', "[k.Sg]'s invoices"],
+  'Events der Firma': ['[A.pl] der Firma', "Company's [a.pl]"],
+  'Events der Person': ['[A.pl] der Person', "Person's [a.pl]"],
+  'Events {{value}}': ['[A.pl] {{value}}', '[a.Pl] {{value}}'],
+  'Bands als Technischer Leiter': ['[K.pl] als Hauptansprechpartner', '[k.Pl] as main contact'],
+  'Dokumente aus Events': ['Dokumente aus [A.plDat]', 'Documents from [a.pl]'],
+  'Dokumentliste aus Events': ['Dokumentliste aus [A.plDat]', 'Document list from [a.pl]'],
+  'Offene Punkte des Events': ['Offene Punkte [A.des]', 'Open points of the [a.sg]'],
+  'Rechnungen für dieses Event': ['Rechnungen für [A.diesen]', 'Invoices for this [a.sg]'],
   'Rechnungssteller für dieses Event': [
-    'Rechnungssteller für diesen Auftrag',
-    'Invoicing party for this job'
+    'Rechnungssteller für [A.diesen]',
+    'Invoicing party for this [a.sg]'
   ],
-  'Events nächste 7 Tage': ['Aufträge nächste 7 Tage', 'Jobs next 7 days'],
-  'Events diesen Monat': ['Aufträge diesen Monat', 'Jobs this month'],
-  'Archivierte Events': ['Archivierte Aufträge', 'Archived jobs'],
-  'Event für die Platzhalter': ['Auftrag für die Platzhalter', 'Job for the placeholders'],
-  'Event-Verknüpfung (optional)': ['Auftrags-Verknüpfung (optional)', 'Job link (optional)'],
-  'Keine Event-Verknüpfung': ['Keine Auftrags-Verknüpfung', 'No job link'],
-  'Auto (Event/Standard)': ['Auto (Auftrag/Standard)', 'Auto (job/default)'],
-  'Ohne Event': ['Ohne Auftrag', 'Without job'],
+  'Events nächste 7 Tage': ['[A.pl] nächste 7 Tage', '[a.Pl] next 7 days'],
+  'Events diesen Monat': ['[A.pl] diesen Monat', '[a.Pl] this month'],
+  'Archivierte Events': ['Archivierte [A.pl]', 'Archived [a.pl]'],
+  'Event für die Platzhalter': ['[A.sg] für die Platzhalter', '[a.Sg] for the placeholders'],
+  'Event-Verknüpfung (optional)': ['[A.compound]-Verknüpfung (optional)', '[a.Sg] link (optional)'],
+  'Keine Event-Verknüpfung': ['Keine [A.compound]-Verknüpfung', 'No [a.sg] link'],
+  'Auto (Event/Standard)': ['Auto ([A.sg]/Standard)', 'Auto ([a.sg]/default)'],
+  'Ohne Event': ['Ohne [A.obl]', 'Without [a.sg]'],
   'Kein Event: dessen Platzhalter bleiben stehen.': [
-    'Kein Auftrag: dessen Platzhalter bleiben stehen.',
-    'No job: its placeholders stay as they are.'
+    '[A.Kein]: Die Platzhalter bleiben stehen.',
+    'No [a.sg]: the placeholders stay as they are.'
   ],
   'Bands und Kontakte verwalten.': [
-    'Kunden und Kontakte verwalten.',
-    'Manage customers and contacts.'
+    '[K.pl] und Kontakte verwalten.',
+    'Manage [k.pl] and contacts.'
   ],
-  'Shows, Tours und Deal Memos verwalten.': ['Aufträge verwalten.', 'Manage jobs.'],
+  'Shows, Tours und Deal Memos verwalten.': ['[A.pl] verwalten.', 'Manage [a.pl].'],
   'Alle Festivals und ihre Kapazitäten verwalten.': [
-    'Alle Einsatzorte verwalten.',
-    'Manage all sites.'
+    'Alle [O.pl] verwalten.',
+    'Manage all [o.pl].'
   ],
   'Alle Clubs, Hallen und ihre Kapazitäten verwalten.': [
-    'Alle Einsatzorte verwalten.',
-    'Manage all sites.'
+    'Alle [O.pl] verwalten.',
+    'Manage all [o.pl].'
   ],
   'Details ausfüllen, um eine neue Band anzulegen.': [
-    'Details ausfüllen, um einen neuen Kunden anzulegen.',
-    'Fill in the details to create a new customer.'
+    'Details ausfüllen, um [K.einenNeuen] anzulegen.',
+    'Fill in the details to create a new [k.sg].'
   ],
 
   // Actions and buttons
-  'Neue Band anlegen': ['Neuen Kunden anlegen', 'Create new customer'],
-  '+ Neue Band': ['+ Neuer Kunde', '+ New customer'],
-  'Band bearbeiten': ['Kunden bearbeiten', 'Edit customer'],
-  'Zurück zu den Bands': ['Zurück zu den Kunden', 'Back to customers'],
-  'Zurück zu den Events': ['Zurück zu den Aufträgen', 'Back to jobs'],
-  'Zurück zu den Clubs': ['Zurück zu den Einsatzorten', 'Back to sites'],
-  'Neuen Club / Festival anlegen': ['Neuen Einsatzort anlegen', 'Create new site'],
-  'Neues Event anlegen': ['Neuen Auftrag anlegen', 'Create new job'],
-  'Event anlegen': ['Auftrag anlegen', 'Create job'],
-  '+ Event anlegen': ['+ Auftrag anlegen', '+ Create job'],
-  '+ Neues Event': ['+ Neuer Auftrag', '+ New job'],
-  'Event duplizieren': ['Auftrag duplizieren', 'Duplicate job'],
-  'Event öffnen': ['Auftrag öffnen', 'Open job'],
-  'Event aus dieser Mail anlegen': ['Auftrag aus dieser Mail anlegen', 'Create job from this mail'],
-  'Zur Band hinzufügen': ['Beim Kunden hinzufügen', 'Add to customer'],
-  'Zu Club / Festival hinzufügen': ['Zum Einsatzort hinzufügen', 'Add to site'],
-  'Zu den Dokumenten des Events': ['Zu den Dokumenten des Auftrags', "To the job's documents"],
+  'Neue Band anlegen': ['[K.Neuen] anlegen', 'Create new [k.sg]'],
+  '+ Neue Band': ['+ [K.Neuer]', '+ New [k.sg]'],
+  'Band bearbeiten': ['[K.obl] bearbeiten', 'Edit [k.sg]'],
+  'Zurück zu den Bands': ['Zurück zu den [K.plDat]', 'Back to [k.pl]'],
+  'Zurück zu den Events': ['Zurück zu den [A.plDat]', 'Back to [a.pl]'],
+  'Zurück zu den Clubs': ['Zurück zu den [O.plDat]', 'Back to [o.pl]'],
+  'Neuen Club / Festival anlegen': ['[O.Neuen] anlegen', 'Create new [o.sg]'],
+  'Neues Event anlegen': ['[A.Neuen] anlegen', 'Create new [a.sg]'],
+  'Event anlegen': ['[A.obl] anlegen', 'Create [a.sg]'],
+  '+ Event anlegen': ['+ [A.obl] anlegen', '+ Create [a.sg]'],
+  '+ Neues Event': ['+ [A.Neuer]', '+ New [a.sg]'],
+  'Event duplizieren': ['[A.obl] duplizieren', 'Duplicate [a.sg]'],
+  'Event öffnen': ['[A.obl] öffnen', 'Open [a.sg]'],
+  'Event aus dieser Mail anlegen': [
+    '[A.obl] aus dieser Mail anlegen',
+    'Create [a.sg] from this mail'
+  ],
+  'Zur Band hinzufügen': ['[K.Beim] hinzufügen', 'Add to [k.sg]'],
+  'Zu Club / Festival hinzufügen': ['[O.Zum] hinzufügen', 'Add to [o.sg]'],
+  'Zu den Dokumenten des Events': ['Zu den Dokumenten [A.des]', "To the [a.sg]'s documents"],
   'Neues Datum mit Band, Deal und LoPro dieses Events': [
-    'Neues Datum mit Kunde und Konditionen dieses Auftrags',
-    "New date with this job's customer and terms"
+    'Neues Datum mit [K.sg], Konditionen und LoPro [A.dieses]',
+    "New date with this [a.sg]'s [k.sg], terms and LoPro"
   ],
   'Absender als Kontakt vor Ort der Show eintragen': [
-    'Absender als Kontakt vor Ort des Auftrags eintragen',
-    "Enter the sender as the job's on-site contact"
+    'Absender als Kontakt vor Ort [A.des] eintragen',
+    "Enter the sender as the [a.sg]'s on-site contact"
   ],
 
   // Toasts and confirmations
-  'Event aktualisiert': ['Auftrag aktualisiert', 'Job updated'],
-  'Event "{{name}}" erstellt': ['Auftrag "{{name}}" erstellt', 'Job "{{name}}" created'],
-  'Event erstellt': ['Auftrag erstellt', 'Job created'],
+  'Event aktualisiert': ['[A.sg] aktualisiert', '[a.Sg] updated'],
+  'Event "{{name}}" erstellt': ['[A.sg] "{{name}}" erstellt', '[a.Sg] "{{name}}" created'],
+  'Event erstellt': ['[A.sg] erstellt', '[a.Sg] created'],
   'Event konnte nicht erstellt werden': [
-    'Auftrag konnte nicht erstellt werden',
-    'Job could not be created'
+    '[A.sg] konnte nicht erstellt werden',
+    '[a.Sg] could not be created'
   ],
-  'Event gelöscht': ['Auftrag gelöscht', 'Job deleted'],
+  'Event gelöscht': ['[A.sg] gelöscht', '[a.Sg] deleted'],
   'Event konnte nicht gelöscht werden': [
-    'Auftrag konnte nicht gelöscht werden',
-    'Job could not be deleted'
+    '[A.sg] konnte nicht gelöscht werden',
+    '[a.Sg] could not be deleted'
   ],
-  'Event archiviert': ['Auftrag archiviert', 'Job archived'],
+  'Event archiviert': ['[A.sg] archiviert', '[a.Sg] archived'],
   'Event konnte nicht archiviert werden': [
-    'Auftrag konnte nicht archiviert werden',
-    'Job could not be archived'
+    '[A.sg] konnte nicht archiviert werden',
+    '[a.Sg] could not be archived'
   ],
   'Events konnten nicht archiviert werden': [
-    'Aufträge konnten nicht archiviert werden',
-    'Jobs could not be archived'
+    '[A.pl] konnten nicht archiviert werden',
+    '[a.Pl] could not be archived'
   ],
-  'Event wiederhergestellt': ['Auftrag wiederhergestellt', 'Job restored'],
+  'Event wiederhergestellt': ['[A.sg] wiederhergestellt', '[a.Sg] restored'],
   'Event konnte nicht wiederhergestellt werden': [
-    'Auftrag konnte nicht wiederhergestellt werden',
-    'Job could not be restored'
+    '[A.sg] konnte nicht wiederhergestellt werden',
+    '[a.Sg] could not be restored'
   ],
-  'Event „{{name}}“ löschen?': ['Auftrag „{{name}}“ löschen?', 'Delete job “{{name}}”?'],
-  'Event „{{name}}“ archivieren?': ['Auftrag „{{name}}“ archivieren?', 'Archive job “{{name}}”?'],
-  'Band "{{name}}" erstellt': ['Kunde "{{name}}" erstellt', 'Customer "{{name}}" created'],
+  'Event „{{name}}“ löschen?': ['[A.sg] „{{name}}“ löschen?', 'Delete [a.sg] “{{name}}”?'],
+  'Event „{{name}}“ archivieren?': ['[A.sg] „{{name}}“ archivieren?', 'Archive [a.sg] “{{name}}”?'],
+  'Band "{{name}}" erstellt': ['[K.sg] "{{name}}" erstellt', '[k.Sg] "{{name}}" created'],
   'Band konnte nicht erstellt werden': [
-    'Kunde konnte nicht erstellt werden',
-    'Customer could not be created'
+    '[K.sg] konnte nicht erstellt werden',
+    '[k.Sg] could not be created'
   ],
   'Club / Festival konnte nicht angelegt werden': [
-    'Einsatzort konnte nicht angelegt werden',
-    'Site could not be created'
+    '[O.sg] konnte nicht angelegt werden',
+    '[o.Sg] could not be created'
   ],
-  'Zur Band hinzugefügt': ['Beim Kunden hinzugefügt', 'Added to customer'],
-  'Zu Club / Festival hinzugefügt': ['Zum Einsatzort hinzugefügt', 'Added to site'],
+  'Zur Band hinzugefügt': ['[K.Beim] hinzugefügt', 'Added to [k.sg]'],
+  'Zu Club / Festival hinzugefügt': ['[O.Zum] hinzugefügt', 'Added to [o.sg]'],
   'Entwurf für dieses Event angelegt': [
-    'Entwurf für diesen Auftrag angelegt',
-    'Draft for this job created'
+    'Entwurf für [A.diesen] angelegt',
+    'Draft for this [a.sg] created'
   ],
-  'Mail dem Event zugeordnet': ['Mail dem Auftrag zugeordnet', 'Mail assigned to the job'],
+  'Mail dem Event zugeordnet': ['Mail [A.dem] zugeordnet', 'Mail assigned to the [a.sg]'],
   'Mail konnte dem Event nicht zugeordnet werden': [
-    'Mail konnte dem Auftrag nicht zugeordnet werden',
-    'Mail could not be assigned to the job'
+    'Mail konnte [A.dem] nicht zugeordnet werden',
+    'Mail could not be assigned to the [a.sg]'
   ],
   'Event anlegen geht nicht: die Mail hat keine Message-ID': [
-    'Auftrag anlegen geht nicht: die Mail hat keine Message-ID',
-    'Cannot create a job: the mail has no Message-ID'
+    '[A.obl] anlegen geht nicht: die Mail hat keine Message-ID',
+    'Cannot create [a.a]: the mail has no Message-ID'
   ],
   'Bitte eine Empfänger-Band auswählen': [
-    'Bitte einen Empfänger-Kunden auswählen',
-    'Please choose a recipient customer'
+    'Bitte [K.einen] als Empfänger auswählen',
+    'Please choose [k.a] as recipient'
   ],
   'Das Event wird gerade bearbeitet. Ungespeicherte Änderungen gehen verloren.': [
-    'Der Auftrag wird gerade bearbeitet. Ungespeicherte Änderungen gehen verloren.',
-    'The job is being edited. Unsaved changes will be lost.'
+    '[A.Der] wird gerade bearbeitet. Ungespeicherte Änderungen gehen verloren.',
+    'The [a.sg] is being edited. Unsaved changes will be lost.'
   ],
   'Das Event verschwindet aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und es lässt sich jederzeit wiederherstellen.':
     [
-      'Der Auftrag verschwindet aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und er lässt sich jederzeit wiederherstellen.',
-      'The job disappears from the lists and the calendar. Invoices, documents and follow-ups are kept, and it can be restored at any time.'
+      '[A.Der] verschwindet aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und [A.er] lässt sich jederzeit wiederherstellen.',
+      'The [a.sg] disappears from the lists and the calendar. Invoices, documents and follow-ups are kept, and it can be restored at any time.'
     ],
   'Die Events verschwinden aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und sie lassen sich jederzeit wiederherstellen.':
     [
-      'Die Aufträge verschwinden aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und sie lassen sich jederzeit wiederherstellen.',
-      'The jobs disappear from the lists and the calendar. Invoices, documents and follow-ups are kept, and they can be restored at any time.'
+      'Die [A.pl] verschwinden aus den Listen und dem Kalender. Rechnungen, Dokumente und Wiedervorlagen bleiben erhalten, und sie lassen sich jederzeit wiederherstellen.',
+      'The [a.pl] disappear from the lists and the calendar. Invoices, documents and follow-ups are kept, and they can be restored at any time.'
     ],
   'Archivierte Events sind aus den Listen und dem Kalender verschwunden. Rechnungen, Dokumente und Wiedervorlagen sind erhalten.':
     [
-      'Archivierte Aufträge sind aus den Listen und dem Kalender verschwunden. Rechnungen, Dokumente und Wiedervorlagen sind erhalten.',
-      'Archived jobs have disappeared from the lists and the calendar. Invoices, documents and follow-ups are kept.'
+      'Archivierte [A.pl] sind aus den Listen und dem Kalender verschwunden. Rechnungen, Dokumente und Wiedervorlagen sind erhalten.',
+      'Archived [a.pl] have disappeared from the lists and the calendar. Invoices, documents and follow-ups are kept.'
     ],
   'Der Status jedes ausgewählten Events wird geändert.': [
-    'Der Status jedes ausgewählten Auftrags wird geändert.',
-    'The status of each selected job is changed.'
+    'Der Status aller ausgewählten [A.pl] wird geändert.',
+    'The status of each selected [a.sg] is changed.'
   ],
 
   // Forms and hints
   'Zusätzliche Anmerkungen zu diesem Event…': [
-    'Zusätzliche Anmerkungen zu diesem Auftrag…',
-    'Additional notes on this job…'
+    'Zusätzliche Anmerkungen zu [A.diesem]…',
+    'Additional notes on this [a.sg]…'
   ],
   'Zusätzliche vertragliche Vereinbarungen für dieses Event…': [
-    'Zusätzliche vertragliche Vereinbarungen für diesen Auftrag…',
-    'Additional contractual agreements for this job…'
+    'Zusätzliche vertragliche Vereinbarungen für [A.diesen]…',
+    'Additional contractual agreements for this [a.sg]…'
   ],
   'Die finanzielle Aufteilung oder Gagenvereinbarung für diese Show.': [
-    'Die Vergütungsvereinbarung für diesen Auftrag.',
-    'The fee agreement for this job.'
+    'Die Preisvereinbarung für [A.diesen].',
+    'The price agreement for this [a.sg].'
   ],
   'Die finanzielle Aufteilung oder Vergütungsvereinbarung für diese Show (optional).': [
-    'Die Vergütungsvereinbarung für diesen Auftrag (optional).',
-    'The fee agreement for this job (optional).'
+    'Die Preisvereinbarung für [A.diesen] (optional).',
+    'The price agreement for this [a.sg] (optional).'
   ],
   'Welche Printmaterialien müssen für diese Show bereitgestellt werden?': [
-    'Welche Printmaterialien müssen für diesen Auftrag bereitgestellt werden?',
-    'Which print materials need to be provided for this job?'
+    'Welche Printmaterialien müssen für [A.diesen] bereitgestellt werden?',
+    'Which print materials need to be provided for this [a.sg]?'
   ],
   'Erscheint im Auftrittsvertrag als vereinbarte Gage': [
-    'Die vereinbarte Vergütung',
-    'The agreed fee'
+    'Der vereinbarte Preis',
+    'The agreed price'
   ],
   '{{bandManagementName}} (Management der Band)': [
-    '{{bandManagementName}} (Vertretung des Kunden)',
-    "{{bandManagementName}} (customer's representative)"
+    '{{bandManagementName}} (Vertretung [K.des])',
+    "{{bandManagementName}} ([k.sg]'s representative)"
   ],
   'Vertritt die Band in diesem Vertrag (Briefkopf, „vertreten durch“, Unterschrift VP1). Nur setzen, wenn es vom Management der Band abweicht.':
     [
-      'Vertritt den Kunden bei diesem Auftrag. Nur setzen, wenn es von der Vertretung des Kunden abweicht.',
-      "Represents the customer for this job. Only set it if it differs from the customer's representative."
+      'Vertritt [K.den] bei [A.diesem]. Nur setzen, wenn es von der Vertretung [K.des] abweicht.',
+      "Represents the [k.sg] for this [a.sg]. Only set it if it differs from the [k.sg]'s representative."
     ],
   'Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben.':
     [
-      'Vertritt den Kunden. Einzelne Aufträge können das überschreiben.',
-      'Represents the customer. Single jobs can override it.'
+      'Vertritt [K.den]. Einzelne [A.pl] können das überschreiben.',
+      'Represents the [k.sg]. Single [a.pl] can override it.'
     ],
   'Erscheint über der Unterschriftszeile der Band im Auftrittsvertrag.': [
-    'Erscheint über der Unterschriftszeile des Kunden.',
-    "Appears above the customer's signature line."
+    'Erscheint über der Unterschriftszeile [K.des].',
+    "Appears above the [k.sg]'s signature line."
   ],
   'Band, Deal, LoPro, Preise und Notizen sind übernommen. Datum und Club / Festival bitte neu wählen.':
     [
-      'Kunde, Konditionen, LoPro und Notizen sind übernommen. Datum und Einsatzort bitte neu wählen.',
-      'Customer, terms, LoPro and notes are taken over. Please choose the date and site again.'
+      '[K.sg], Konditionen, LoPro und Notizen sind übernommen. Datum und [O.obl] bitte neu wählen.',
+      '[k.Sg], terms, LoPro and notes are taken over. Please choose the date and [o.sg] again.'
     ],
   'Der LoPro (Local Promoter) ist die Person und/oder Firma, die vor Ort für die Show verantwortlich ist.':
     [
-      'Der LoPro ist die Person und/oder Firma, die vor Ort für den Auftrag verantwortlich ist.',
-      'The LoPro is the person and/or company responsible for the job on site.'
+      'Der LoPro ist die Person und/oder Firma, die vor Ort für [A.den] verantwortlich ist.',
+      'The LoPro is the person and/or company responsible for the [a.sg] on site.'
     ],
   'Wer am Showtag im Club ansprechbar ist – nicht der Veranstalter.': [
-    'Wer am Einsatztag vor Ort ansprechbar ist.',
-    'Who can be reached on site on the day of the job.'
+    'Wer vor Ort ansprechbar ist.',
+    'Who can be reached on site.'
   ],
-  'Letzte Show im Club:': ['Letzter Auftrag an diesem Einsatzort:', 'Last job at this site:'],
+  'Letzte Show im Club:': ['Zuletzt bei [O.diesem]:', 'Last time at this [o.sg]:'],
   'Die abgerechneten Tickets stehen jetzt auch als Verkaufsmeldung beim Event.': [
-    'Die abgerechneten Tickets stehen jetzt auch als Verkaufsmeldung beim Auftrag.',
-    'The tickets settled now also show as a sales report on the job.'
+    'Die abgerechneten Tickets stehen jetzt auch als Verkaufsmeldung [A.beim].',
+    'The tickets settled now also show as a sales report on the [a.sg].'
   ],
   'Die Band hat keinen Managementvertrag. Die Beteiligung wird aus dem Vertrag berechnet (Bands › Managementvertrag).':
     [
-      'Der Kunde hat keinen Vertretungsvertrag. Die Beteiligung wird aus dem Vertrag berechnet.',
-      'The customer has no representation contract. The share is calculated from the contract.'
+      '[K.Der] hat keinen Vertretungsvertrag. Die Beteiligung wird aus dem Vertrag berechnet.',
+      'The [k.sg] has no representation contract. The share is calculated from the contract.'
     ],
   'Aus der E-Mail vorausgefüllt – bitte prüfen. Die Mail wird dem Event zugeordnet.': [
-    'Aus der E-Mail vorausgefüllt – bitte prüfen. Die Mail wird dem Auftrag zugeordnet.',
-    'Prefilled from the email – please check. The mail will be assigned to the job.'
+    'Aus der E-Mail vorausgefüllt – bitte prüfen. Die Mail wird [A.dem] zugeordnet.',
+    'Prefilled from the email – please check. The mail will be assigned to the [a.sg].'
   ],
   'weitere Mitglieder der Band darüber': [
-    'weitere Ansprechpartner des Kunden darüber',
-    'further contacts of the customer above'
+    'weitere Ansprechpartner [K.des] darüber',
+    'further contacts of the [k.sg] above'
   ],
   'Eine CSV-Liste mit Clubs, Festivals, Bands, Firmen oder Personen übernehmen.': [
-    'Eine CSV-Liste mit Einsatzorten, Kunden, Firmen oder Personen übernehmen.',
-    'Take over a CSV list of sites, customers, companies or people.'
+    'Eine CSV-Liste mit [O.plDat], [K.plDat], Firmen oder Personen übernehmen.',
+    'Take over a CSV list of [o.pl], [k.pl], companies or people.'
   ],
   ', verwaltet im Dokumente-Tab der Band.': [
-    ', verwaltet im Dokumente-Tab des Kunden.',
-    ", managed in the customer's Documents tab."
+    ', verwaltet im Dokumente-Tab [K.des].',
+    ", managed in the [k.sg]'s Documents tab."
   ],
   'Zugeordnete Dateien und Dateien der Events, an denen dieser Eintrag beteiligt ist. Sie liegen dort, wo sie abgelegt wurden (Spalte „Quelle“).':
     [
-      'Zugeordnete Dateien und Dateien der Aufträge, an denen dieser Eintrag beteiligt ist. Sie liegen dort, wo sie abgelegt wurden (Spalte „Quelle“).',
-      'Assigned files and files of the jobs this entry takes part in. They stay where they were filed (column “Source”).'
+      'Zugeordnete Dateien und Dateien der [A.pl], an denen dieser Eintrag beteiligt ist. Sie liegen dort, wo sie abgelegt wurden (Spalte „Quelle“).',
+      'Assigned files and files of the [a.pl] this entry takes part in. They stay where they were filed (column “Source”).'
     ],
   'Die Datei bleibt, wo sie liegt. Zugeordnete Firmen, Personen, Clubs, Festivals, Bands und Events zeigen sie unter „Verträge & Dokumente“.':
     [
-      'Die Datei bleibt, wo sie liegt. Zugeordnete Firmen, Personen, Einsatzorte, Kunden und Aufträge zeigen sie unter „Verträge & Dokumente“.',
-      'The file stays where it is. Assigned companies, people, sites, customers and jobs show it under “Contracts & documents”.'
+      'Die Datei bleibt, wo sie liegt. Zugeordnete Firmen, Personen, [O.pl], [K.pl] und [A.pl] zeigen sie unter „Verträge & Dokumente“.',
+      'The file stays where it is. Assigned companies, people, [o.pl], [k.pl] and [a.pl] show it under “Contracts & documents”.'
     ],
   'Es gibt eine Firma mit dem Namen dieses Eintrags. Ist das die Firma des Clubs? Verknüpft stehen ihre Ansprechpartner und Angaben auch hier.':
     [
-      'Es gibt eine Firma mit dem Namen dieses Eintrags. Ist das die Firma des Einsatzorts? Verknüpft stehen ihre Ansprechpartner und Angaben auch hier.',
-      "There is a company with this entry's name. Is it the site's company? Once linked, its contacts and details show here too."
+      'Es gibt eine Firma mit dem Namen dieses Eintrags. Ist das die Firma [O.des]? Verknüpft stehen ihre Ansprechpartner und Angaben auch hier.',
+      "There is a company with this entry's name. Is it the [o.sg]'s company? Once linked, its contacts and details show here too."
     ],
   'Tag anklicken, um seine Events, Termine und Wiedervorlagen zu sehen oder dort etwas Neues anzulegen (Doppelklick legt direkt ein Event an).':
     [
-      'Tag anklicken, um seine Aufträge, Termine und Wiedervorlagen zu sehen oder dort etwas Neues anzulegen (Doppelklick legt direkt einen Auftrag an).',
-      'Click a day to see its jobs, appointments and follow-ups or to add something new there (double-click creates a job directly).'
+      'Tag anklicken, um seine [A.pl], Termine und Wiedervorlagen zu sehen oder dort etwas Neues anzulegen (Doppelklick legt direkt [A.einen] an).',
+      'Click a day to see its [a.pl], appointments and follow-ups or to add something new there (double-click creates [a.a] directly).'
     ],
   'Nur Events der Auswahl. Termine, Wiedervorlagen und abonnierte Kalender gehören zu keiner Band und keiner Tour – unter „Kalender“ lassen sie sich dazuwählen.':
     [
-      'Nur Aufträge der Auswahl. Termine, Wiedervorlagen und abonnierte Kalender gehören zu keinem Kunden und keinem Projekt – unter „Kalender“ lassen sie sich dazuwählen.',
-      'Only jobs of the selection. Appointments, follow-ups and subscribed calendars belong to no customer or project – add them under “Calendars”.'
+      'Nur [A.pl] der Auswahl. Termine, Wiedervorlagen und abonnierte Kalender gehören zu [K.keinem] und keinem Projekt – unter „Kalender“ lassen sie sich dazuwählen.',
+      'Only [a.pl] of the selection. Appointments, follow-ups and subscribed calendars belong to no [k.sg] or project – add them under “Calendars”.'
     ],
 
   // Settings
-  '{{events}} Events': ['{{events}} Aufträge', '{{events}} jobs'],
+  '{{events}} Events': ['{{events}} [A.pl]', '{{events}} [a.pl]'],
   'Alle Events als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu schreibt.': [
-    'Alle Aufträge als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu schreibt.',
-    'All jobs as a calendar file (.ics), which Bookingium rewrites on every change.'
+    'Alle [A.pl] als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu schreibt.',
+    'All [a.pl] as a calendar file (.ics), which Bookingium rewrites on every change.'
   ],
   'Zuletzt geschrieben {{value}} · {{events}} Events{{value2}}{{value3}}': [
-    'Zuletzt geschrieben {{value}} · {{events}} Aufträge{{value2}}{{value3}}',
-    'Last written {{value}} · {{events}} jobs{{value2}}{{value3}}'
+    'Zuletzt geschrieben {{value}} · {{events}} [A.pl]{{value2}}{{value3}}',
+    'Last written {{value}} · {{events}} [a.pl]{{value2}}{{value3}}'
   ],
   'Wird beim nächsten Ändern eines Events geschrieben.': [
-    'Wird beim nächsten Ändern eines Auftrags geschrieben.',
-    'Will be written the next time a job changes.'
+    'Wird beim nächsten Ändern [A.eines] geschrieben.',
+    'Will be written the next time [a.a] changes.'
   ],
   'Stellt Rechnungen aus und vertritt Bands ohne eigenes Management in Verträgen. Ihre Daten, das Logo und die Bankverbindung stehen auf jeder Rechnung.':
     [
@@ -468,105 +586,105 @@ export const GENERAL: Readonly<Record<string, Entry>> = {
       'Issues invoices. Its details, logo and bank details appear on every invoice.'
     ],
   'Hotel spätestens (Tage vor der Show)': [
-    'Hotel spätestens (Tage vor dem Auftrag)',
-    'Hotel at the latest (days before the job)'
+    'Hotel spätestens (Tage vor [A.dem])',
+    'Hotel at the latest (days before the [a.sg])'
   ],
   'Eine bestätigte Show, die näher liegt und noch kein Hotel hat, steht unter „Offene Punkte“ auf dem Dashboard.':
     [
-      'Ein bestätigter Auftrag, der näher liegt und noch kein Hotel hat, steht unter „Offene Punkte“ auf dem Dashboard.',
-      'A confirmed job that is closer and has no hotel yet appears under “Open points” on the dashboard.'
+      'Bestätigte [A.pl], die näher liegen und noch kein Hotel haben, stehen unter „Offene Punkte“ auf dem Dashboard.',
+      'Confirmed [a.pl] that are closer and have no hotel yet appear under “Open points” on the dashboard.'
     ],
   'Einträge mit gleichem Namen (bei Firmen ohne Rechtsform, also „Beispiel GmbH“ = „Beispiel“). Zusammenführen übernimmt Events, Rechnungen, Kontakte und Dokumente in einen Eintrag.':
     [
-      'Einträge mit gleichem Namen (bei Firmen ohne Rechtsform, also „Beispiel GmbH“ = „Beispiel“). Zusammenführen übernimmt Aufträge, Rechnungen, Kontakte und Dokumente in einen Eintrag.',
-      'Entries with the same name (for companies without the legal form, so “Example Ltd” = “Example”). Merging moves jobs, invoices, contacts and documents into one entry.'
+      'Einträge mit gleichem Namen (bei Firmen ohne Rechtsform, also „Beispiel GmbH“ = „Beispiel“). Zusammenführen übernimmt [A.pl], Rechnungen, Kontakte und Dokumente in einen Eintrag.',
+      'Entries with the same name (for companies without the legal form, so “Example Ltd” = “Example”). Merging moves [a.pl], invoices, contacts and documents into one entry.'
     ],
   'Jeder Mitarbeiter bekommt einen eigenen Abgleich-Ordner, den dieser Computer nur mit freigegebenen Daten füllt: die für ihn freigegebenen Kontakte, die Events freigegebener Bands mit Club, Veranstalter und Hotel, und was einzeln freigegeben ist. Was er anlegt oder ändert, kommt in die Datenbank der Firma. Rechnungen legt er nur als Entwurf an, löschen kann er nur Eigenes.':
     [
-      'Jeder Mitarbeiter bekommt einen eigenen Abgleich-Ordner, den dieser Computer nur mit freigegebenen Daten füllt: die für ihn freigegebenen Kontakte, die Aufträge freigegebener Kunden mit Einsatzort, und was einzeln freigegeben ist. Was er anlegt oder ändert, kommt in die Datenbank der Firma. Rechnungen legt er nur als Entwurf an, löschen kann er nur Eigenes.',
-      "Each staff member gets a sync folder of their own, which this computer fills with shared data only: the contacts shared with them, the jobs of shared customers with their site, and whatever is shared individually. What they create or change goes into the company's database. They create invoices as drafts only and can only delete their own entries."
+      'Jeder Mitarbeiter bekommt einen eigenen Abgleich-Ordner, den dieser Computer nur mit freigegebenen Daten füllt: die für ihn freigegebenen Kontakte, die [A.pl] freigegebener [K.pl] samt [O.sg], und was einzeln freigegeben ist. Was er anlegt oder ändert, kommt in die Datenbank der Firma. Rechnungen legt er nur als Entwurf an, löschen kann er nur Eigenes.',
+      "Each staff member gets a sync folder of their own, which this computer fills with shared data only: the contacts shared with them, the [a.pl] of shared [k.pl] with their [o.sg], and whatever is shared individually. What they create or change goes into the company's database. They create invoices as drafts only and can only delete their own entries."
     ],
   'Das Postfach in Bookingium: E-Mails lesen, durchsuchen, Personen, Events und Rechnungen zuordnen und senden.':
     [
-      'Das Postfach in Bookingium: E-Mails lesen, durchsuchen, Personen, Aufträge und Rechnungen zuordnen und senden.',
-      'The mailbox in Bookingium: read and search emails, assign them to people, jobs and invoices, and send.'
+      'Das Postfach in Bookingium: E-Mails lesen, durchsuchen, Personen, [A.pl] und Rechnungen zuordnen und senden.',
+      'The mailbox in Bookingium: read and search emails, assign them to people, [a.pl] and invoices, and send.'
     ],
-  'z. B. Anfragen Festival': ['z. B. Anfragen Einsatzort', 'e.g. Site requests'],
+  'z. B. Anfragen Festival': ['z. B. Anfragen [O.sg]', 'e.g. [o.Sg] requests'],
   'Neue E-Mails im Posteingang automatisch verschieben, markieren oder einer Person, Firma, Band, einem Club oder Event zuordnen. Die Regeln eines Kontos laufen nach jedem Abruf in ihrer Reihenfolge; verschoben wird nach der ersten passenden Regel mit Ordner.':
     [
-      'Neue E-Mails im Posteingang automatisch verschieben, markieren oder einer Person, Firma, einem Kunden, Einsatzort oder Auftrag zuordnen. Die Regeln eines Kontos laufen nach jedem Abruf in ihrer Reihenfolge; verschoben wird nach der ersten passenden Regel mit Ordner.',
-      "Automatically move or flag new emails in the inbox, or assign them to a person, company, customer, site or job. An account's rules run after every fetch in their order; mail is moved by the first matching rule with a folder."
+      'Neue E-Mails im Posteingang automatisch verschieben, markieren oder einer Person, Firma, [K.einem], [O.einem] oder [A.einem] zuordnen. Die Regeln eines Kontos laufen nach jedem Abruf in ihrer Reihenfolge; verschoben wird nach der ersten passenden Regel mit Ordner.',
+      "Automatically move or flag new emails in the inbox, or assign them to a person, company, [k.sg], [o.sg] or [a.sg]. An account's rules run after every fetch in their order; mail is moved by the first matching rule with a folder."
     ],
   '. Die Werte kommen aus dem Event, das Sie beim Einfügen wählen; ohne Event bleiben dessen Platzhalter stehen.':
     [
-      '. Die Werte kommen aus dem Auftrag, den Sie beim Einfügen wählen; ohne Auftrag bleiben dessen Platzhalter stehen.',
-      '. The values come from the job you choose when inserting; without a job, its placeholders stay as they are.'
+      '. Die Werte kommen aus der Auswahl beim Einfügen ([A.sg]); ohne Auswahl bleiben die Platzhalter stehen.',
+      '. The values come from the [a.sg] you choose when inserting; without one, the placeholders stay as they are.'
     ],
   'Etwa Bestätigungen oder Absagen. Beim Schreiben fügt „Vorlage einfügen“ sie ein, mit den Daten eines Events in den Platzhaltern.':
     [
-      'Etwa Bestätigungen oder Absagen. Beim Schreiben fügt „Vorlage einfügen“ sie ein, mit den Daten eines Auftrags in den Platzhaltern.',
-      "For instance confirmations or cancellations. While writing, “Insert template” inserts them, with a job's data in the placeholders."
+      'Etwa Bestätigungen oder Absagen. Beim Schreiben fügt „Vorlage einfügen“ sie ein, mit den Daten [A.eines] in den Platzhaltern.',
+      "For instance confirmations or cancellations. While writing, “Insert template” inserts them, with [a.a]'s data in the placeholders."
     ],
   'Dabei: {{others}}. Die Daten dieses Computers werden mit denen der anderen zusammengeführt; Einträge, die es auf beiden gibt (gleiche Band, Person, Firma, gleiches Event, gleiche Rechnungsnummer …), werden erkannt und nur einmal übernommen. Der aktuelle Stand wird vorher gesichert. Bookingium startet dazu neu.':
     [
-      'Dabei: {{others}}. Die Daten dieses Computers werden mit denen der anderen zusammengeführt; Einträge, die es auf beiden gibt (gleicher Kunde, gleiche Person, Firma, gleicher Auftrag, gleiche Rechnungsnummer …), werden erkannt und nur einmal übernommen. Der aktuelle Stand wird vorher gesichert. Bookingium startet dazu neu.',
-      "Taking part: {{others}}. This computer's data is merged with the others'; entries that exist on both (same customer, person, company, job, invoice number …) are recognised and taken over only once. The current state is backed up first. Bookingium restarts for this."
+      'Dabei: {{others}}. Die Daten dieses Computers werden mit denen der anderen zusammengeführt; Einträge, die es auf beiden gibt (gleiche Namen bei [K.plDat], Personen, Firmen und [A.plDat], gleiche Rechnungsnummer …), werden erkannt und nur einmal übernommen. Der aktuelle Stand wird vorher gesichert. Bookingium startet dazu neu.',
+      "Taking part: {{others}}. This computer's data is merged with the others'; entries that exist on both (same [k.sg], person, company, [a.sg], invoice number …) are recognised and taken over only once. The current state is backed up first. Bookingium restarts for this."
     ],
-  'Standard: wie die Band': ['Standard: wie der Kunde', 'Default: like the customer'],
-  'Standard: wie das Event': ['Standard: wie der Auftrag', 'Default: like the job'],
-  'Freigegeben, mit Events und Booking': ['Freigegeben, mit Aufträgen', 'Shared, with jobs'],
+  'Standard: wie die Band': ['Standard: wie [K.der]', 'Default: like the [k.sg]'],
+  'Standard: wie das Event': ['Standard: wie [A.der]', 'Default: like the [a.sg]'],
+  'Freigegeben, mit Events und Booking': ['Freigegeben, mit [A.plDat]', 'Shared, with [a.pl]'],
 
   // Dashboard, open items, tips
   'Show am {{formatShortDate}} vorbei, Rechnung liegt noch als Entwurf vor': [
-    'Auftrag am {{formatShortDate}} vorbei, Rechnung liegt noch als Entwurf vor',
-    'Job on {{formatShortDate}} is over, invoice is still a draft'
+    '[A.sg] am {{formatShortDate}} vorbei, Rechnung liegt noch als Entwurf vor',
+    '[a.Sg] on {{formatShortDate}} is over, invoice is still a draft'
   ],
   'Show am {{formatShortDate}} vorbei, noch keine Rechnung gestellt': [
-    'Auftrag am {{formatShortDate}} vorbei, noch keine Rechnung gestellt',
-    'Job on {{formatShortDate}} is over, no invoice issued yet'
+    '[A.sg] am {{formatShortDate}} vorbei, noch keine Rechnung gestellt',
+    '[a.Sg] on {{formatShortDate}} is over, no invoice issued yet'
   ],
   'Show am {{formatShortDate}}, noch kein Hotel eingetragen': [
-    'Auftrag am {{formatShortDate}}, noch kein Hotel eingetragen',
-    'Job on {{formatShortDate}}, no hotel entered yet'
+    '[A.sg] am {{formatShortDate}}, noch kein Hotel eingetragen',
+    '[a.Sg] on {{formatShortDate}}, no hotel entered yet'
   ],
   'Show am {{formatShortDate}}: Advancing {{value}}angeschrieben, noch keine Antwort': [
-    'Auftrag am {{formatShortDate}}: Vorbereitung {{value}}angeschrieben, noch keine Antwort',
-    'Job on {{formatShortDate}}: preparation {{value}}contacted, no reply yet'
+    '[A.sg] am {{formatShortDate}}: Vorbereitung {{value}}angeschrieben, noch keine Antwort',
+    '[a.Sg] on {{formatShortDate}}: preparation {{value}}contacted, no reply yet'
   ],
   'Show am {{formatShortDate}}: Advancing im Austausch, noch nicht abgeschlossen': [
-    'Auftrag am {{formatShortDate}}: Vorbereitung im Austausch, noch nicht abgeschlossen',
-    'Job on {{formatShortDate}}: preparation in progress, not completed yet'
+    '[A.sg] am {{formatShortDate}}: Vorbereitung im Austausch, noch nicht abgeschlossen',
+    '[a.Sg] on {{formatShortDate}}: preparation in progress, not completed yet'
   ],
   'Show am {{formatShortDate}}: Advancing noch nicht begonnen': [
-    'Auftrag am {{formatShortDate}}: Vorbereitung noch nicht begonnen',
-    'Job on {{formatShortDate}}: preparation not started yet'
+    '[A.sg] am {{formatShortDate}}: Vorbereitung noch nicht begonnen',
+    '[a.Sg] on {{formatShortDate}}: preparation not started yet'
   ],
   'Show am {{formatShortDate}}: letzte Ticketmeldung vom {{formatShortDate2}}': [
-    'Auftrag am {{formatShortDate}}: letzte Ticketmeldung vom {{formatShortDate2}}',
-    'Job on {{formatShortDate}}: last ticket report of {{formatShortDate2}}'
+    '[A.sg] am {{formatShortDate}}: letzte Ticketmeldung vom {{formatShortDate2}}',
+    '[a.Sg] on {{formatShortDate}}: last ticket report of {{formatShortDate2}}'
   ],
   'Show am {{formatShortDate}}: noch keine Ticketmeldung': [
-    'Auftrag am {{formatShortDate}}: noch keine Ticketmeldung',
-    'Job on {{formatShortDate}}: no ticket report yet'
+    '[A.sg] am {{formatShortDate}}: noch keine Ticketmeldung',
+    '[a.Sg] on {{formatShortDate}}: no ticket report yet'
   ],
   'Die Punkte verschwinden aus den offenen Punkten. Auf der Seite des Events lässt sich jeder Haken wieder entfernen, z. B. wenn doch noch eine Abrechnung kommt.':
     [
-      'Die Punkte verschwinden aus den offenen Punkten. Auf der Seite des Auftrags lässt sich jeder Haken wieder entfernen, z. B. wenn doch noch eine Abrechnung kommt.',
-      'The points leave the open points. Each tick can be removed again on the job page, e.g. if a settlement still comes in.'
+      'Die Punkte verschwinden aus den offenen Punkten. Auf der Seite [A.des] lässt sich jeder Haken wieder entfernen, z. B. wenn doch noch eine Abrechnung kommt.',
+      'The points leave the open points. Each tick can be removed again on the [a.sg] page, e.g. if a settlement still comes in.'
     ],
   'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.':
     [
-      'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jeder vergangene Auftrag abgerechnet und keine Wiedervorlage fällig.',
-      'Nothing open: all contracts returned, no advance payment due, every past job settled and no follow-up due.'
+      'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, alle vergangenen [A.pl] abgerechnet und keine Wiedervorlage fällig.',
+      'Nothing open: all contracts returned, no advance payment due, every past [a.sg] settled and no follow-up due.'
     ],
   'Der Stand der Show auf einen Blick': [
-    'Der Stand des Auftrags auf einen Blick',
-    "The job's status at a glance"
+    'Der Stand [A.des] auf einen Blick',
+    "The [a.sg]'s status at a glance"
   ],
   '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen Events, Rechnungen und Dokumenten.':
     [
-      '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen Aufträgen, Rechnungen und Dokumenten.',
-      '“Follow-up” creates a reminder for this entry; it appears on the dashboard on the day. If an entry exists twice, “…” › “Merge” combines both, with all jobs, invoices and documents.'
+      '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen [A.plDat], Rechnungen und Dokumenten.',
+      '“Follow-up” creates a reminder for this entry; it appears on the dashboard on the day. If an entry exists twice, “…” › “Merge” combines both, with all [a.pl], invoices and documents.'
     ],
 
   // The tour field of a job is its project; the tours page itself is music only
@@ -575,8 +693,8 @@ export const GENERAL: Readonly<Record<string, Entry>> = {
   'Alle Touren': ['Alle Projekte', 'All projects'],
   'Tour suchen…': ['Projekt suchen…', 'Search projects…'],
   'Noch keine Tour bei einem Event eingetragen.': [
-    'Noch kein Projekt bei einem Auftrag eingetragen.',
-    'No job names a project yet.'
+    'Noch kein Projekt bei [A.einem] eingetragen.',
+    'No [a.sg] names a project yet.'
   ],
   'Keiner Tour zugeordnet': ['Keinem Projekt zugeordnet', 'Not assigned to a project'],
   'Firma und Management': ['Firma', 'Company'],
@@ -586,9 +704,9 @@ export const GENERAL: Readonly<Record<string, Entry>> = {
 }
 
 /**
- * Strings that name a music word but read right in the general edition too, or belong to a part
- * of the app the general edition hides from inside a shared component (tours, agency bookings,
- * the booking archive, show folders, the map). The guard test accepts them without an entry.
+ * Strings that name a music word but read right in every edition, or belong to a part of the
+ * app the editions hide from inside a shared component (tours, agency bookings, the booking
+ * archive, show folders, the map). The guard test accepts them without an entry.
  */
 export const KEPT_AS_IS: ReadonlySet<string> = new Set([
   // The music edition's own line in the edition choice
@@ -611,9 +729,21 @@ export const KEPT_AS_IS: ReadonlySet<string> = new Set([
   'Festival / Club'
 ])
 
-/** The general edition's text for a German source string, or undefined to use the usual one */
+// Filled once per edition, language and string: t() runs on every render
+const cache = new Map<string, string>()
+
+/** The current edition's text for a German source string, or undefined to use the usual one */
 export function editionText(language: Language, german: string): string | undefined {
-  if (currentEdition() !== 'general') return undefined
-  const entry = GENERAL[german]
-  return entry && (language === 'en' ? entry[1] : entry[0])
+  const edition = currentEdition()
+  if (edition === 'music') return undefined
+  const entry = TEMPLATES[german]
+  if (!entry) return undefined
+  const key = `${edition}\u0000${language}\u0000${german}`
+  let text = cache.get(key)
+  if (text === undefined) {
+    const nouns = NOUNS[edition]
+    text = language === 'en' ? fill(entry[1], nouns.en) : fill(entry[0], nouns.de)
+    cache.set(key, text)
+  }
+  return text
 }

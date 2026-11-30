@@ -13,6 +13,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Music2, MapPin, User, Building2 } from 'lucide-react'
+import { ROUTES } from '@/lib/routing'
 import { toast } from '@/lib/toast'
 import { type InlineComboboxItem } from '@/components/ui/inline-combobox'
 import type { DealMemoDetailDto } from 'src/main/api/schemas/deal_memo.schema'
@@ -33,6 +34,7 @@ import { ReadOnlyField } from './ReadOnlyField'
 import { formatCapacity } from '../../../../main/api/schemas/capacity'
 import { MarketingActions } from '@/components/band/marketing/MarketingActions'
 import { t } from '../../../../main/i18n/translate'
+import { currentEdition } from '../../../../main/edition/edition'
 export interface OverviewTabProps {
   event: DealMemoDetailDto
   isEditing: boolean
@@ -197,7 +199,14 @@ export function OverviewTab({
         <div className="divide-y rounded-lg border">
           <SwappableEntityCard
             compact
-            icon={<Music2 className="h-3.5 w-3.5" />}
+            icon={
+              // Branchenprofil (clone): the customer's icon outside music
+              currentEdition() === 'music' ? (
+                <Music2 className="h-3.5 w-3.5" />
+              ) : (
+                <ROUTES.bands.icon className="h-3.5 w-3.5" />
+              )
+            }
             title={t('Band')}
             currentName={event.bandName}
             currentDetail={event.band?.genre || null}

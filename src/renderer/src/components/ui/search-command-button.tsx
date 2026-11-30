@@ -19,11 +19,8 @@ import {
   DatabaseBackup,
   Disc3,
   FileText,
-  Guitar,
   Hotel,
   Mail,
-  MapPin,
-  Music2,
   Search,
   User,
   type LucideIcon
@@ -42,11 +39,12 @@ import { t } from '../../../../main/i18n/translate'
 type StaticRoute = (typeof ROUTES)[keyof typeof ROUTES]['path']
 
 const RECENT_RECORD_ICONS: Record<RecentRecordKind, LucideIcon> = {
-  event: Music2,
-  band: Guitar,
+  // Branchenprofil (clone): the page icons follow the edition
+  event: ROUTES.events.icon,
+  band: ROUTES.bands.icon,
   company: Building2,
   person: User,
-  venue: MapPin,
+  venue: ROUTES.clubs.icon,
   invoice: FileText,
   release: Disc3
 }
@@ -541,7 +539,7 @@ const SearchButton = () => {
                       )
                     }
                   >
-                    <Music2 />
+                    <ROUTES.events.icon />
                     <span>{event.label}</span>
                     <CommandShortcut>{event.sublabel ?? ''}</CommandShortcut>
                   </CommandItem>
@@ -604,7 +602,7 @@ const SearchButton = () => {
                       )
                     }
                   >
-                    <Guitar />
+                    <ROUTES.bands.icon />
                     <span>{band.label}</span>
                     <CommandShortcut>{t('Bands')}</CommandShortcut>
                   </CommandItem>
@@ -621,7 +619,7 @@ const SearchButton = () => {
                       )
                     }
                   >
-                    <MapPin />
+                    <ROUTES.clubs.icon />
                     <span>{venue.label}</span>
                     <CommandShortcut>{t('Club / Festival')}</CommandShortcut>
                   </CommandItem>

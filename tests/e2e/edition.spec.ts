@@ -1,4 +1,4 @@
-// E2E Branchenprofil (clone): switching to the general edition in Einstellungen › Allgemein
+// E2E Branchenprofil (clone): switching to the general and the rental edition in Einstellungen › Allgemein
 // reloads the window with the general wording (Kunden, Aufträge, Einsatzorte) and without the
 // music modules, the choice survives a restart, and switching back shows the music app again.
 import { test, expect } from '@playwright/test'
@@ -36,6 +36,19 @@ test('switches to the general edition and back', async () => {
     await h.close()
     h = await launchApp({ userData: userData.dir })
     await expect(nav().getByRole('link', { name: 'Kunden' })).toBeVisible({ timeout: 15_000 })
+
+    // The rental edition: guests, bookings, properties
+    await nav().getByRole('link', { name: 'Einstellungen' }).click()
+    await h.page.getByRole('radio', { name: 'Vermietung' }).click()
+    await h.page.getByRole('dialog').getByRole('button', { name: 'Branche wechseln' }).click()
+    await expect(nav().getByRole('link', { name: 'Gäste' })).toBeVisible({ timeout: 15_000 })
+    await expect(nav().getByRole('link', { name: 'Buchungen' })).toBeVisible()
+    await expect(nav().getByRole('link', { name: 'Unterkünfte' })).toBeVisible()
+    await nav().getByRole('link', { name: 'Buchungen' }).click()
+    await expect(h.page.getByRole('button', { name: '+ Neue Buchung' })).toBeVisible({
+      timeout: 15_000
+    })
+    await h.page.screenshot({ path: 'test-results/edition-rental-bookings.png' })
 
     // And back to music
     await nav().getByRole('link', { name: 'Einstellungen' }).click()

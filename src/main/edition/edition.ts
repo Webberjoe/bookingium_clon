@@ -9,7 +9,7 @@
 
 import { z } from 'zod'
 
-export const EditionId = z.enum(['music', 'general'])
+export const EditionId = z.enum(['music', 'general', 'rental'])
 export type EditionId = z.infer<typeof EditionId>
 
 /** Parts of the app an edition can leave out; their data stays */
@@ -56,6 +56,23 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
   },
   general: {
     id: 'general',
+    hiddenModules: [
+      'hotels',
+      'map',
+      'festivals',
+      'contract',
+      'itinerary',
+      'agency',
+      'management',
+      'tours',
+      'releases',
+      'marketing'
+    ],
+    hiddenFields: ['ticketPrices', 'posters']
+  },
+  // Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft für einen Zeitraum
+  rental: {
+    id: 'rental',
     hiddenModules: [
       'hotels',
       'map',
