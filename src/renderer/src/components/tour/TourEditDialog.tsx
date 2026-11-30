@@ -24,8 +24,9 @@ import {
 import type { TourCandidateDto } from '../../../../main/api/schemas/tour_import.schema'
 import { ALL_BANDS, initialTourState, visibleShows, withTourShows } from './tourEdit'
 import { t, uiLocale } from '../../../../main/i18n/translate'
+import { localIsoDate } from '../../../../main/utils/localDate'
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => localIsoDate()
 
 /**
  * "Tour bearbeiten" / "Neue Tour": the tour's name and, ticked in one list, the shows that

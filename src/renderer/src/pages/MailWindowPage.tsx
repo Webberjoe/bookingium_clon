@@ -27,6 +27,18 @@ import { t } from '../../../main/i18n/translate'
 const failed = (title: string) => (error: unknown) =>
   toast.error(title, { description: error instanceof Error ? error.message : undefined })
 
+// #307: main hands an editor over once; StrictMode runs the effect twice, so both runs share
+// the one request
+const handoffs = new Map<string, Promise<unknown>>()
+function takeHandoff(token: string): Promise<unknown> {
+  let taken = handoffs.get(token)
+  if (!taken) {
+    taken = window.api.takeCompose(token)
+    handoffs.set(token, taken)
+  }
+  return taken
+}
+
 /**
  * A mail in its own window (double-click in the list). Answering, forwarding and
  * editing a draft happen in this window; the main window's lists follow through the
@@ -138,8 +150,7 @@ export default function MailWindowPage() {
   useEffect(() => {
     if (!handoff) return
     let current = true
-    window.api
-      .takeCompose(handoff)
+    takeHandoff(handoff)
       .then((state) => {
         if (!current) return
         if (state) {

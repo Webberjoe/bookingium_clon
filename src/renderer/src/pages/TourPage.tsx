@@ -24,6 +24,7 @@ import {
   type TourShowDto
 } from '../../../main/api/schemas/advancing.schema'
 import { t, uiLocale } from '../../../main/i18n/translate'
+import { localIsoDate } from '../../../main/utils/localDate'
 
 const STATUS_CLASS: Record<AdvancingStatus, string> = {
   open: 'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
@@ -33,7 +34,7 @@ const STATUS_CLASS: Record<AdvancingStatus, string> = {
   done: 'border-green-300 bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300'
 }
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => localIsoDate()
 const count = (value: number): string => value.toLocaleString(uiLocale())
 
 /** "Fr. 30.10." */

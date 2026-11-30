@@ -15,6 +15,7 @@ import type {
   SaveTourResult,
   TourCandidateDto
 } from '../api/schemas/tour_import.schema'
+import { localIsoDate } from '../utils/localDate'
 
 /** Tour import (Tourdaten): what a tour sheet is compared with, and writing its plan */
 @injectable()
@@ -205,7 +206,7 @@ export class TourImportRepository {
   /** Writes the plan in one transaction (synchronous: better-sqlite3) */
   applyImport(
     plan: TourImportPlan,
-    today = new Date().toISOString().slice(0, 10)
+    today = localIsoDate()
   ): {
     created: number
     updated: number

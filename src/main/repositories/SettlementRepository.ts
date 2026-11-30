@@ -12,6 +12,7 @@ import {
 } from '../settlement/settlement'
 import { formatMoney } from '../invoice/money'
 import { SettlementInputSchema } from '../api/schemas/settlement.schema'
+import { localIsoDate } from '../utils/localDate'
 
 // #228: a show's settlement (one per event) and the management fee invoice made from it
 
@@ -169,7 +170,7 @@ export class SettlementRepository {
         ? `${formatMoney(fromCents(result.gageCents), input.currency)} zum Kurs ${rateText(input.eurRate ?? 0)}` +
           `${input.eurRateDate ? ` (${germanDate(input.eurRateDate)})` : ''} = ${euro(fee.baseCents)}`
         : euro(fee.baseCents)
-      const issueDate = new Date().toISOString().slice(0, 10)
+      const issueDate = localIsoDate()
       const due = new Date(Date.parse(`${issueDate}T00:00:00Z`) + contract.paymentDays * 86_400_000)
         .toISOString()
         .slice(0, 10)

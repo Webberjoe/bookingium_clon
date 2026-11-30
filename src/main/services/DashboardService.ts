@@ -6,6 +6,7 @@ import { overdueInvoiceWhere } from '../repositories/invoice/queries'
 import { fromCents } from '../einvoice/amounts'
 import { notArchived } from '../repositories/archiveFilter'
 import type { DashboardStatsDto } from '../api/routers/dashboard.router'
+import { localIsoDate } from '../utils/localDate'
 
 @injectable()
 export class DashboardService {
@@ -16,15 +17,13 @@ export class DashboardService {
    */
   async getStats(): Promise<DashboardStatsDto> {
     const today = new Date()
-    const todayStr = today.toISOString().slice(0, 10)
-    const pad = (n: number) => String(n).padStart(2, '0')
-    const localToday = `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
+    // All bounds are local calendar days (toISOString would give the UTC day)
+    const todayStr = localIsoDate(today)
     const in7Days = new Date(today)
     in7Days.setDate(in7Days.getDate() + 7)
-    const in7DaysStr = in7Days.toISOString().slice(0, 10)
+    const in7DaysStr = localIsoDate(in7Days)
     const monthStartStr = todayStr.slice(0, 8) + '01'
-    const nextMonthStart = new Date(today.getFullYear(), today.getMonth() + 1, 1)
-    const nextMonthStartStr = nextMonthStart.toISOString().slice(0, 10)
+    const nextMonthStartStr = localIsoDate(new Date(today.getFullYear(), today.getMonth() + 1, 1))
 
     const [upcoming, pending, thisMonth, openInvoices, overdue, bands, venues, companies, persons] =
       await Promise.all([
@@ -79,7 +78,7 @@ export class DashboardService {
             )
           ),
         // The same invoices as the Dashboard's overdue list (local day)
-        db.select({ n: count() }).from(schema.invoice).where(overdueInvoiceWhere(localToday)),
+        db.select({ n: count() }).from(schema.invoice).where(overdueInvoiceWhere(todayStr)),
         db.select({ n: count() }).from(schema.band),
         db.select({ n: count() }).from(schema.venue),
         db.select({ n: count() }).from(schema.company),

@@ -24,6 +24,7 @@ import {
 } from '../../../../main/api/schemas/advancing.schema'
 import { ExternalDoneToggle } from './ExternalDoneToggle'
 import { t } from '../../../../main/i18n/translate'
+import { localIsoDate } from '../../../../main/utils/localDate'
 
 type Draft = {
   status: AdvancingStatus
@@ -39,7 +40,7 @@ const draftOf = (show: ShowAdvancingDto): Draft => ({
   notes: show.notes
 })
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => localIsoDate()
 
 /**
  * #232: Advancing - agreeing the show with the promoter: how far it is, the contact on site

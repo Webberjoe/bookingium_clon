@@ -17,6 +17,7 @@ import {
   type TourOverviewInput,
   type TourShowDto
 } from '../api/schemas/advancing.schema'
+import { localIsoDate } from '../utils/localDate'
 
 // #232: advancing and tickets of a show, and the tour overview of both
 
@@ -117,7 +118,7 @@ export class AdvancingService {
   }
 
   /** #235: only the stage changes (from a mail); today is the day it was reached */
-  setStage(input: SetStageInput, today = new Date().toISOString().slice(0, 10)): ShowAdvancingDto {
+  setStage(input: SetStageInput, today = localIsoDate()): ShowAdvancingDto {
     const show = this.get(input.eventId)
     return this.saveAdvancing({
       eventId: input.eventId,
@@ -129,7 +130,7 @@ export class AdvancingService {
   }
 
   /** #235: the advancing mail went out - a show not yet further is now "angeschrieben" */
-  markContacted(eventId: number, today = new Date().toISOString().slice(0, 10)): void {
+  markContacted(eventId: number, today = localIsoDate()): void {
     const status = this.repository.statusOf(eventId)
     if (status === null || status === 'open') this.setStage({ eventId, status: 'contacted' }, today)
   }
@@ -152,7 +153,7 @@ export class AdvancingService {
    * the promoter or the contact on site - from a week ago to three months ahead, with what the
    * mail suggests: the next stage, a ticket count
    */
-  forMail(input: MailShowsInput, today = new Date().toISOString().slice(0, 10)): MailShowDto[] {
+  forMail(input: MailShowsInput, today = localIsoDate()): MailShowDto[] {
     const emails = [input.fromEmail, ...input.toEmails]
       .map((email) => email.trim().toLowerCase())
       .filter(Boolean)
