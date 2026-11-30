@@ -1,4 +1,4 @@
-import { BrowserWindow, ipcMain, shell } from 'electron'
+import { BrowserWindow, Menu, clipboard, ipcMain, shell } from 'electron'
 import { join } from 'path'
 import { randomUUID } from 'crypto'
 import { is } from '@electron-toolkit/utils'
@@ -6,6 +6,7 @@ import { createIPCHandler } from 'electron-trpc/main'
 import icon from '../../../resources/icon.png?asset'
 import { router } from '../api/router'
 import { isAppDocument } from '../utils/navigation'
+import { t } from '../i18n/translate'
 import type { WindowFocus } from '../notifications/noticeText'
 
 /**
@@ -136,6 +137,27 @@ export function createAppWindow(
       // Not a valid URL
     }
     return { action: 'deny' }
+  })
+
+  // Right-click on text or a link: Electron shows no menu of its own
+  window.webContents.on('context-menu', (_event, params) => {
+    const { editFlags, isEditable, selectionText, linkURL } = params
+    const items: Electron.MenuItemConstructorOptions[] = []
+    if (linkURL) {
+      items.push({ label: t('Link kopieren'), click: () => clipboard.writeText(linkURL) })
+    }
+    if (isEditable) {
+      items.push(
+        { role: 'cut', label: t('Ausschneiden'), enabled: editFlags.canCut },
+        { role: 'copy', label: t('Kopieren'), enabled: editFlags.canCopy },
+        { role: 'paste', label: t('Einfügen'), enabled: editFlags.canPaste },
+        { type: 'separator' },
+        { role: 'selectAll', label: t('Alles auswählen') }
+      )
+    } else if (selectionText.trim()) {
+      items.push({ role: 'copy', label: t('Kopieren') })
+    }
+    if (items.length) Menu.buildFromTemplate(items).popup({ window })
   })
 
   // Nothing replaces the app's page: a file dropped on the window or a stray link would load
