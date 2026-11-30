@@ -3,10 +3,12 @@ import {
   AlertTriangle,
   Archive,
   ChevronRight,
+  Eraser,
   FileText,
   Folder,
   FolderPlus,
   Inbox,
+  MailOpen,
   Pencil,
   RefreshCw,
   RefreshCwOff,
@@ -24,8 +26,9 @@ import {
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
 import type { FolderNode, FolderSyncMode } from '../../../../main/mailclient/core/types'
-import { folderLabel, isInbox, isTrash, FOLDER_DRAG_TYPE } from './format'
+import { folderLabel, isDrafts, isInbox, isTrash, FOLDER_DRAG_TYPE } from './format'
 import { isProtectedFolder } from '../../../../main/mailclient/core/folders'
+import { t } from '../../../../main/i18n/translate'
 
 // Hovering a dragged mail over a closed folder opens it after this delay
 const EXPAND_DELAY_MS = 700
@@ -85,6 +88,8 @@ function FolderItem({
   overId,
   onOver,
   onEmptyTrash,
+  onMarkFolderRead,
+  onEmptyFolder,
   onFolderAction,
   onSyncMode,
   syncErrors
@@ -104,6 +109,10 @@ function FolderItem({
   onOver: (id: string, over: boolean) => void
   /** B5: "Papierkorb leeren" - only passed for a writable account */
   onEmptyTrash?: (folder: FolderNode) => void
+  /** #240: "Alle als gelesen markieren" */
+  onMarkFolderRead?: (folder: FolderNode) => void
+  /** #240: "Ordner leeren" / "Spam leeren" (to Trash); never offered on Trash and Drafts */
+  onEmptyFolder?: (folder: FolderNode, label: string) => void
   /** B1: create / rename / delete - only passed for a writable account */
   onFolderAction?: (action: FolderAction, folder: FolderNode | null) => void
   /** #158: the folder's sync setting; a local setting, so also for a read-only account */
@@ -230,10 +239,10 @@ function FolderItem({
             className="shrink-0 text-muted-foreground"
             title={
               folder.notDownloaded
-                ? 'Nur beim Öffnen synchronisiert, noch nicht heruntergeladen'
-                : 'Nur beim Öffnen synchronisiert'
+                ? t('Nur beim Öffnen synchronisiert, noch nicht heruntergeladen')
+                : t('Nur beim Öffnen synchronisiert')
             }
-            aria-label="Nur beim Öffnen synchronisiert"
+            aria-label={t('Nur beim Öffnen synchronisiert')}
             data-testid="mail-folder-on-open"
           >
             <RefreshCwOff className="size-3.5" />
@@ -243,8 +252,8 @@ function FolderItem({
         {syncError && (
           <span
             className="shrink-0 text-destructive"
-            title={`Synchronisierung fehlgeschlagen: ${syncError}`}
-            aria-label="Synchronisierung fehlgeschlagen"
+            title={t('Synchronisierung fehlgeschlagen: {{syncError}}', { syncError })}
+            aria-label={t('Synchronisierung fehlgeschlagen')}
             data-testid="mail-folder-sync-error"
           >
             <AlertTriangle className="size-3.5" />
@@ -261,6 +270,7 @@ function FolderItem({
     <li>
       {/* B5: emptying Trash is the only folder action so far, so only it gets a menu */}
       {(onEmptyTrash && isTrash(folder)) ||
+      onMarkFolderRead ||
       onFolderAction ||
       (onSyncMode && !isProtected(folder)) ? (
         <ContextMenu>
@@ -275,14 +285,14 @@ function FolderItem({
                   onSelect={() => onFolderAction('rename', folder)}
                 >
                   <Pencil className="size-4 shrink-0 text-muted-foreground" />
-                  Umbenennen…
+                  {t('Umbenennen…')}
                 </ContextMenuItem>
                 <ContextMenuItem
                   className="gap-2"
                   onSelect={() => onFolderAction('delete', folder)}
                 >
                   <Trash2 className="size-4 shrink-0 text-muted-foreground" />
-                  Löschen…
+                  {t('Löschen…')}
                 </ContextMenuItem>
                 <ContextMenuSeparator />
               </>
@@ -290,13 +300,25 @@ function FolderItem({
             {onFolderAction && (
               <ContextMenuItem className="gap-2" onSelect={() => onFolderAction('create', folder)}>
                 <FolderPlus className="size-4 shrink-0 text-muted-foreground" />
-                Neuer Ordner…
+                {t('Neuer Ordner…')}
+              </ContextMenuItem>
+            )}
+            {onMarkFolderRead && (
+              <ContextMenuItem className="gap-2" onSelect={() => onMarkFolderRead(folder)}>
+                <MailOpen className="size-4 shrink-0 text-muted-foreground" />
+                {t('Alle als gelesen markieren')}
               </ContextMenuItem>
             )}
             {onEmptyTrash && isTrash(folder) && (
               <ContextMenuItem className="gap-2" onSelect={() => onEmptyTrash(folder)}>
                 <Trash2 className="size-4 shrink-0 text-muted-foreground" />
-                Papierkorb leeren
+                {t('Papierkorb leeren')}
+              </ContextMenuItem>
+            )}
+            {onEmptyFolder && !isTrash(folder) && !isDrafts(folder) && (
+              <ContextMenuItem className="gap-2" onSelect={() => onEmptyFolder(folder, label)}>
+                <Eraser className="size-4 shrink-0 text-muted-foreground" />
+                {folder.specialUse?.includes('Junk') ? t('Spam leeren') : t('Ordner leeren')}
               </ContextMenuItem>
             )}
             {/* #158: INBOX and the special-use folders always sync */}
@@ -306,12 +328,12 @@ function FolderItem({
                 {folder.syncMode === 'on_open' ? (
                   <ContextMenuItem className="gap-2" onSelect={() => onSyncMode(folder, 'always')}>
                     <RefreshCw className="size-4 shrink-0 text-muted-foreground" />
-                    Immer synchronisieren
+                    {t('Immer synchronisieren')}
                   </ContextMenuItem>
                 ) : (
                   <ContextMenuItem className="gap-2" onSelect={() => onSyncMode(folder, 'on_open')}>
                     <RefreshCwOff className="size-4 shrink-0 text-muted-foreground" />
-                    Nur beim Öffnen synchronisieren
+                    {t('Nur beim Öffnen synchronisieren')}
                   </ContextMenuItem>
                 )}
               </>
@@ -338,6 +360,8 @@ function FolderItem({
               overId={overId}
               onOver={onOver}
               onEmptyTrash={onEmptyTrash}
+              onMarkFolderRead={onMarkFolderRead}
+              onEmptyFolder={onEmptyFolder}
               onFolderAction={onFolderAction}
               onSyncMode={onSyncMode}
               syncErrors={syncErrors}
@@ -361,10 +385,12 @@ export function FolderTree({
   folderMove,
   focusRef,
   onEmptyTrash,
+  onMarkFolderRead,
+  onEmptyFolder,
   onFolderAction,
   onSyncMode,
   syncErrors,
-  label = 'Ordner'
+  label = t('Ordner')
 }: {
   folders: FolderNode[]
   selectedId: string | null
@@ -376,6 +402,10 @@ export function FolderTree({
   focusRef?: React.RefObject<HTMLUListElement | null>
   /** B5: emptying the Trash, offered only for a writable account */
   onEmptyTrash?: (folder: FolderNode) => void
+  /** #240: "Alle als gelesen markieren" */
+  onMarkFolderRead?: (folder: FolderNode) => void
+  /** #240: "Ordner leeren" / "Spam leeren" (to Trash) */
+  onEmptyFolder?: (folder: FolderNode, label: string) => void
   /** B1: create / rename / delete, offered only for a writable account */
   onFolderAction?: (action: FolderAction, folder: FolderNode | null) => void
   /** #158: "Immer synchronisieren" / "Nur beim Öffnen synchronisieren" */
@@ -442,6 +472,8 @@ export function FolderTree({
           overId={overId}
           onOver={markOver}
           onEmptyTrash={onEmptyTrash}
+          onMarkFolderRead={onMarkFolderRead}
+          onEmptyFolder={onEmptyFolder}
           onFolderAction={onFolderAction}
           onSyncMode={onSyncMode}
           syncErrors={syncErrors}
@@ -451,7 +483,7 @@ export function FolderTree({
           the whole list, so "beside the rows" is not a reachable target. */}
       {folderMove && (
         <li
-          aria-label="Ordner auf die oberste Ebene verschieben"
+          aria-label={t('Ordner auf die oberste Ebene verschieben')}
           className={cn(
             'mt-1 rounded-md border border-dashed px-2 py-1.5 text-xs text-muted-foreground',
             rootOver && 'border-primary bg-primary/10 text-foreground'
@@ -473,7 +505,7 @@ export function FolderTree({
             folderMove.onMove(null)
           }}
         >
-          Auf oberste Ebene ziehen
+          {t('Auf oberste Ebene ziehen')}
         </li>
       )}
     </ul>

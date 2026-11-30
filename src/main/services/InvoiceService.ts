@@ -12,6 +12,7 @@ import {
   type InvoiceEmailKind,
   type InvoiceKind,
   type InvoiceStatus,
+  type SetInvoiceNumberingInput,
   type UpsertCompanyInvoiceSettingsInput,
   type UpdateInvoiceInput
 } from '../api/schemas/invoice.schema'
@@ -89,14 +90,30 @@ export class InvoiceService {
     return updated
   }
 
+  /** #246: an issued invoice written in DATEV (or not), optionally with DATEV's number */
+  async setCreatedInDatev(id: number, createdInDatev: boolean, invoiceNumber?: number | null) {
+    return this.invoiceRepository.setCreatedInDatev(id, createdInDatev, invoiceNumber)
+  }
+
   /**
    * Status-only change (issue, mark paid/overdue, Storno). Cancelling an
    * issued invoice also creates its Stornorechnung.
    */
-  async setInvoiceStatus(id: number, status: InvoiceStatus) {
+  async setInvoiceStatus(id: number, status: InvoiceStatus, datevCancellationNumber?: number) {
     const existing = await this.requireInvoice(id)
     this.assertStatusChange(existing.status as InvoiceStatus, status, existing.kind as InvoiceKind)
-    const updated = await this.invoiceRepository.setStatus(id, status)
+    // An invoice written in DATEV is cancelled there too: its Stornorechnung takes DATEV's number
+    if (
+      status === 'cancelled' &&
+      existing.status !== 'cancelled' &&
+      existing.created_in_datev &&
+      !datevCancellationNumber
+    ) {
+      throw new Error(
+        'Die Rechnung wurde in DATEV erstellt – bitte die Nummer der Stornorechnung aus DATEV eintragen.'
+      )
+    }
+    const updated = await this.invoiceRepository.setStatus(id, status, datevCancellationNumber)
     scheduleFollowUpCalendarUpdate()
     return updated
   }
@@ -117,6 +134,10 @@ export class InvoiceService {
 
   async upsertCompanyInvoiceSettings(input: UpsertCompanyInvoiceSettingsInput) {
     return await this.invoiceSettingsRepository.upsertCompanyInvoiceSettings(input)
+  }
+
+  async setNumberingFormat(input: SetInvoiceNumberingInput) {
+    return await this.invoiceSettingsRepository.setNumbering(input)
   }
 
   /** Overdue invoices with their payment reminders (`today`: local calendar day) */

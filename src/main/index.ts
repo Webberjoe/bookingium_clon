@@ -1,5 +1,5 @@
 import 'reflect-metadata'
-import { app, BrowserWindow, safeStorage, session, shell } from 'electron'
+import { app, BrowserWindow, powerMonitor, safeStorage, session, shell } from 'electron'
 import { join } from 'path'
 import { hostname } from 'os'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
@@ -9,6 +9,7 @@ import { setUpMailWatch, startMailClient, startMailLinking } from './app/mailSer
 import { migrateDatabase } from './app/migrateDatabase'
 import { checkForUpdates, startUpdates } from './app/updates'
 import { setUpReminders } from './app/reminders'
+import { setUpLanguage } from './app/language'
 import { keepInTray, setUpTray } from './app/tray'
 import {
   createMainWindow,
@@ -20,6 +21,7 @@ import {
 import { cleanAttachmentTemp } from './api/routers/mail.router'
 import { seedDatabase } from './db/seed'
 import { registerDocumentMailIpc } from './ipc/documentMail'
+import { registerAdvancingMailIpc } from './ipc/advancingMail'
 import { registerDocumentIpc } from './ipc/documents'
 import { registerImportIpc } from './ipc/import'
 import { registerMailIpc } from './ipc/mail'
@@ -28,6 +30,7 @@ import { mailClient } from './mailclient/MailClientService'
 import { TILE_REQUEST_URLS, tileUserAgent } from './map/tileRequests'
 import { BackupService } from './services/BackupService'
 import { CalendarFeedService } from './services/CalendarFeedService'
+import { CalendarSubscriptionService } from './services/CalendarSubscriptionService'
 import { DocumentService } from './services/DocumentService'
 import { SyncService } from './services/SyncService'
 
@@ -46,6 +49,8 @@ if (process.env.BOOKINGIUM_USER_DATA) {
   app.setPath('userData', join(app.getPath('appData'), 'bookingum-app'))
 }
 startErrorLogging()
+// #254: the UI language of this computer, before any window loads
+setUpLanguage()
 // One app per data folder: a second one would open the same database and mail
 // store. The lock is taken per userData, so tests with their own folder still run
 // next to the app. A second start brings the running window to the front instead.
@@ -57,6 +62,7 @@ registerMailIpc()
 registerDocumentIpc()
 registerPrintIpc()
 registerDocumentMailIpc()
+registerAdvancingMailIpc()
 registerImportIpc()
 
 // #65: closing the main window may only hide it in the tray
@@ -107,6 +113,8 @@ app.whenReady().then(async () => {
     .catch((error) => console.error('Relocating documents failed:', error))
   // Calendar file (Einstellungen › Kalender): refresh with the current events
   void container.resolve(CalendarFeedService).update()
+  // #53: subscribed calendars, fetched now and every half hour
+  container.resolve(CalendarSubscriptionService).start()
   // Demo data belongs to development and the e2e app, which both run unpackaged.
   // An installed app starts with an empty database.
   if (!app.isPackaged) {
@@ -132,6 +140,10 @@ app.whenReady().then(async () => {
       onNewerVersionElsewhere: () => void checkForUpdates()
     })
     .catch((error) => console.error('Starting sync failed:', error))
+  // Waking up (a laptop opened again) or coming back to the window: sync right away
+  powerMonitor.on('resume', () => container.resolve(SyncService).nudge())
+  powerMonitor.on('unlock-screen', () => container.resolve(SyncService).nudge())
+  app.on('browser-window-focus', () => container.resolve(SyncService).nudge())
 
   createMainWindow()
   // Automatic backups: checked after startup, then hourly; each run copies in the background

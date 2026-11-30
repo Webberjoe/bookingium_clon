@@ -14,16 +14,32 @@ import { CompanyKind } from '../api/schemas/company.schema'
 import { VenueKind } from '../api/schemas/venue.schema'
 import { ExternalBookingKind, ExternalBookingStatus } from '../api/schemas/external_booking.schema'
 import { DealMemoStatus } from '../api/schemas/deal_memo.schema'
+import { AdvancingStatus } from '../api/schemas/advancing.schema'
+import { EventStep } from '../api/schemas/event_step.schema'
+import {
+  MarketingActionKind,
+  MarketingActionStatus,
+  MarketingCategory,
+  MarketingPayer,
+  MarketingPriority,
+  MarketingQuality,
+  MarketingStatus
+} from '../api/schemas/marketing.schema'
 import {
   InvoiceEmailKind,
   InvoiceKind,
+  InvoiceNumberFormat,
   InvoiceRecipientKind,
   InvoiceStatus,
   InvoiceTaxCode
 } from '../api/schemas/invoice.schema'
 import { DocumentEmailKind, DocumentEmailLang } from '../api/schemas/mailTemplate.schema'
+import { DatevCategory, DatevTransferStatus } from '../api/schemas/datev.schema'
 // Sync (src/main/sync): ids from this computer's range while sync is on, SQLite's otherwise
 import { nextRowId } from '../sync/ids'
+import { StaffGrantAccess, StaffGrantEntity } from '../api/schemas/staff.schema'
+import { BandAgreementKind } from '../api/schemas/band_agreement.schema'
+import { ReleaseFormat, ReleaseType, WorkRole } from '../api/schemas/release.schema'
 
 /**
  * #151: a CHECK that a text column holds one of a zod enum's values, so the database and
@@ -127,6 +143,9 @@ export const person = sqliteTable(
     notes: text('notes'),
     contact_id: integer('contact_id').references(() => contact.id, { onDelete: 'set null' }),
     address_id: integer('address_id').references(() => address.id, { onDelete: 'set null' }),
+    // Kundennummer, given on the first issued invoice to this customer (or entered, e.g. from
+    // DATEV); one number space across companies, bands and persons
+    customer_number: integer('customer_number'),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -134,7 +153,10 @@ export const person = sqliteTable(
       .default(sql`(datetime('now'))`)
       .notNull()
   },
-  (table) => [index('person_name_idx').on(table.first_name, table.last_name)]
+  (table) => [
+    index('person_name_idx').on(table.first_name, table.last_name),
+    uniqueIndex('person_customer_number_idx').on(table.customer_number)
+  ]
 )
 
 // Company table
@@ -154,6 +176,9 @@ export const company = sqliteTable(
     logo_path: text('logo_path').default('').notNull(),
     signature_path: text('signature_path').default('').notNull(),
     ksk_number: text('ksk_number').default('').notNull(),
+    // Kundennummer, given on the first issued invoice to this customer (or entered, e.g. from
+    // DATEV); one number space across companies, bands and persons
+    customer_number: integer('customer_number'),
     is_default_for_invoicing: integer('is_default_for_invoicing', { mode: 'boolean' })
       .default(false)
       .notNull(),
@@ -172,6 +197,7 @@ export const company = sqliteTable(
   },
   (table) => [
     index('company_name_idx').on(table.name),
+    uniqueIndex('company_customer_number_idx').on(table.customer_number),
     // One company issues invoices by default
     uniqueIndex('company_default_for_invoicing_idx')
       .on(table.is_default_for_invoicing)
@@ -209,6 +235,9 @@ export const band = sqliteTable(
     name: text('name').notNull(),
     founded: text('founded'), // ISO 8601 format: YYYY-MM-DD
     notes: text('notes').default('').notNull(),
+    // Kundennummer of older invoices; an invoice to a band now goes to the band's company, which
+    // holds the number. One number space across companies, bands and persons
+    customer_number: integer('customer_number'),
     company_id: integer('company_id')
       .notNull()
       .references(() => company.id),
@@ -228,7 +257,11 @@ export const band = sqliteTable(
       .default(sql`(datetime('now'))`)
       .notNull()
   },
-  (table) => [index('band_name_idx').on(table.name), index('band_company_idx').on(table.company_id)]
+  (table) => [
+    index('band_name_idx').on(table.name),
+    index('band_company_idx').on(table.company_id),
+    uniqueIndex('band_customer_number_idx').on(table.customer_number)
+  ]
 )
 
 // Band member junction table
@@ -261,6 +294,8 @@ export const venue = sqliteTable(
     // 'venue' (club, hall, theatre, ...) or 'festival'
     kind: text('kind').default('venue').notNull(),
     capacity: integer('capacity'),
+    // #245: lower end of a capacity range ("500–1000"); null for a single number in `capacity`
+    capacity_min: integer('capacity_min'),
     notes: text('notes').default('').notNull(),
     // Radius clause (Gebietsschutz) this venue usually demands, #102: km around it and weeks
     // before/after the show. Null = the global default for the kind (Einstellungen).
@@ -447,6 +482,13 @@ export const deal_memo = sqliteTable(
      * active. A timestamp rather than a boolean, so "when" stays answerable.
      */
     archived_at: text('archived_at'),
+    // The tour the event belongs to ("Frühjahr 2027"), '' for none; the map and the event list
+    // filter by it, the tour import sets it
+    tour: text('tour').default('').notNull(),
+    // #201: when the contract went out (set when bookingum sent its mail, or by hand) and when
+    // it came back signed; a contract sent but not back is an open point
+    contract_sent_at: text('contract_sent_at'), // YYYY-MM-DD
+    contract_returned_at: text('contract_returned_at'), // YYYY-MM-DD
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -462,6 +504,7 @@ export const deal_memo = sqliteTable(
     index('deal_memo_invoice_company_idx').on(table.invoice_company_id),
     index('deal_memo_status_idx').on(table.status),
     index('deal_memo_archived_idx').on(table.archived_at),
+    index('deal_memo_tour_idx').on(table.tour),
     oneOf('deal_memo_status_check', 'status', DealMemoStatus.options)
   ]
 )
@@ -478,7 +521,9 @@ export const deal_memo_deposit = sqliteTable(
       .references(() => deal_memo.id, { onDelete: 'cascade' }),
     position: integer('position').notNull(),
     amount_cents: integer('amount_cents').default(0).notNull(),
-    due_date: text('due_date') // ISO 8601 date
+    due_date: text('due_date'), // ISO 8601 date
+    // #201: when it was paid, null = open; an open one past its due date is an open point
+    paid_at: text('paid_at') // YYYY-MM-DD
   },
   (table) => [index('deal_memo_deposit_deal_memo_idx').on(table.deal_memo_id, table.position)]
 )
@@ -491,7 +536,25 @@ export const company_invoice_settings = sqliteTable(
     company_id: integer('company_id')
       .notNull()
       .references(() => company.id, { onDelete: 'cascade' }),
+    // The next running number (with format `year`, the part after the year)
     next_invoice_number: integer('next_invoice_number').default(1).notNull(),
+    // plain | year (InvoiceNumberFormat): 1040 or 2026813
+    invoice_number_format: text('invoice_number_format').default('plain').notNull(),
+    // Format `year`: the running number is padded to this many digits (2026 + 813)
+    invoice_number_digits: integer('invoice_number_digits').default(3).notNull(),
+    // Format `year`: the running number starts at 1 again in a new year
+    invoice_number_yearly_reset: integer('invoice_number_yearly_reset', { mode: 'boolean' })
+      .default(false)
+      .notNull(),
+    // The issue year of the last number taken (for the yearly restart)
+    invoice_number_year: integer('invoice_number_year'),
+    // The "DATEV Upload Mail" addresses of the company's DATEV client (Mandant), one per document
+    // category, '' for none. datev_upload_email is Rechnungsausgang, where invoices go by default
+    datev_upload_email: text('datev_upload_email').default('').notNull(),
+    datev_upload_email_incoming: text('datev_upload_email_incoming').default('').notNull(),
+    datev_upload_email_cash: text('datev_upload_email_cash').default('').notNull(),
+    datev_upload_email_other: text('datev_upload_email_other').default('').notNull(),
+    datev_upload_email_credit_card: text('datev_upload_email_credit_card').default('').notNull(),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -501,7 +564,16 @@ export const company_invoice_settings = sqliteTable(
   },
   (table) => [
     uniqueIndex('company_invoice_settings_company_unique_idx').on(table.company_id),
-    index('company_invoice_settings_next_number_idx').on(table.next_invoice_number)
+    index('company_invoice_settings_next_number_idx').on(table.next_invoice_number),
+    oneOf(
+      'company_invoice_settings_number_format_check',
+      'invoice_number_format',
+      InvoiceNumberFormat.options
+    ),
+    check(
+      'company_invoice_settings_number_digits_check',
+      sql.raw('"invoice_number_digits" BETWEEN 1 AND 9')
+    )
   ]
 )
 
@@ -519,6 +591,8 @@ export const invoice_party_snapshot = sqliteTable(
       onDelete: 'set null'
     }),
     legal_name: text('legal_name').notNull(),
+    // The recipient's Kundennummer as it was when the invoice was issued
+    customer_number: integer('customer_number'),
     street: text('street').default('').notNull(),
     street_number: text('street_number').default('').notNull(),
     zip_code: text('zip_code').default('').notNull(),
@@ -603,6 +677,8 @@ export const invoice = sqliteTable(
     // list: when "Per E-Mail senden" created it (datetime, UTC), to whom
     emailed_at: text('emailed_at'),
     emailed_to: text('emailed_to').default('').notNull(),
+    // #246: written in DATEV, not here: carries DATEV's number and is never handed to DATEV again
+    created_in_datev: integer('created_in_datev', { mode: 'boolean' }).default(false).notNull(),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -682,6 +758,149 @@ export const invoice_email = sqliteTable(
   (table) => [
     index('invoice_email_invoice_idx').on(table.invoice_id),
     oneOf('invoice_email_kind_check', 'kind', InvoiceEmailKind.options)
+  ]
+)
+
+/**
+ * A business trip (Reisekostenabrechnung, #225 step 2): who travelled where and when, the meals
+ * provided per day and the kilometres driven. travel/allowances.ts computes the per diem and
+ * mileage allowances; the trip's receipts point to it (receipt.trip_id), and the report PDF is
+ * stored as a receipt of its own (receipt.trip_report) and handed to DATEV like any receipt.
+ */
+export const trip = sqliteTable(
+  'trip',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    // The own company that reimburses it; the default company unless another is picked
+    company_id: integer('company_id').references(() => company.id, { onDelete: 'set null' }),
+    person_id: integer('person_id').references(() => person.id, { onDelete: 'set null' }),
+    // Who travelled, as printed (kept when the person is deleted)
+    traveller_name: text('traveller_name').default('').notNull(),
+    purpose: text('purpose').default('').notNull(),
+    destination: text('destination').default('').notNull(),
+    country_code: text('country_code', { length: 2 }).default('DE').notNull(),
+    // Local date and time, "YYYY-MM-DDTHH:MM"
+    start_at: text('start_at').notNull(),
+    end_at: text('end_at').notNull(),
+    // false: over midnight without an overnight stay
+    overnight: integer('overnight', { mode: 'boolean' }).default(true).notNull(),
+    // Per diem rates abroad (BMF table) in cents; null = the domestic rates
+    rate_partial_cents: integer('rate_partial_cents'),
+    rate_full_cents: integer('rate_full_cents'),
+    kilometres: integer('kilometres').default(0).notNull(),
+    vehicle: text('vehicle').default('car').notNull(),
+    // Provided meals by ISO date: {"2026-11-04": {"breakfast": true, ...}}
+    meals: text('meals').default('{}').notNull(),
+    // The DATEV category the report goes to
+    category: text('category').default('other').notNull(),
+    notes: text('notes').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('trip_start_idx').on(table.start_at),
+    oneOf('trip_vehicle_check', 'vehicle', ['car', 'other']),
+    oneOf('trip_category_check', 'category', DatevCategory.options)
+  ]
+)
+
+/**
+ * A received document (Beleg, #225): an incoming invoice, a credit card or cash receipt, a
+ * travel expense. Stored as one PDF (photos are converted on the way in) and handed to DATEV
+ * under its category, like an issued invoice. `file_name` is the name DATEV shows; renaming
+ * it never touches the stored file.
+ */
+export const receipt = sqliteTable(
+  'receipt',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    // The own company whose DATEV client gets it; the default company unless another is picked
+    company_id: integer('company_id').references(() => company.id, { onDelete: 'set null' }),
+    category: text('category').default('incoming').notNull(),
+    // ISO date of the receipt, null when unknown
+    receipt_date: text('receipt_date'),
+    // Gross amount in cents, null when unknown
+    amount_cents: integer('amount_cents'),
+    currency: text('currency').default('EUR').notNull(),
+    // Who issued it: a company of the app, or only a name
+    supplier_company_id: integer('supplier_company_id').references(() => company.id, {
+      onDelete: 'set null'
+    }),
+    supplier_name: text('supplier_name').default('').notNull(),
+    // The supplier's invoice or receipt number
+    reference: text('reference').default('').notNull(),
+    notes: text('notes').default('').notNull(),
+    file_name: text('file_name').notNull(),
+    // Relative to the storage folder, e.g. receipts/2026-11/1234-hotel.pdf
+    file_path: text('file_path').notNull(),
+    file_size: integer('file_size').notNull(),
+    // Set when it came from a mail attachment
+    source_message_id: text('source_message_id'),
+    source_mail_account_id: text('source_mail_account_id'),
+    // #225 step 2: the trip it belongs to; it then goes to DATEV inside the trip's report
+    trip_id: integer('trip_id').references(() => trip.id, { onDelete: 'set null' }),
+    // The trip's report itself (generated PDF), not a receipt of the trip
+    trip_report: integer('trip_report', { mode: 'boolean' }).default(false).notNull(),
+    // #246: uploaded to DATEV directly, so it is not offered for a hand-over from here
+    in_datev: integer('in_datev', { mode: 'boolean' }).default(false).notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('receipt_company_idx').on(table.company_id),
+    index('receipt_trip_idx').on(table.trip_id),
+    index('receipt_date_idx').on(table.receipt_date),
+    index('receipt_supplier_idx').on(table.supplier_company_id),
+    oneOf('receipt_category_check', 'category', DatevCategory.options)
+  ]
+)
+
+/**
+ * A document handed to DATEV Unternehmen online by DATEV Upload Mail: written as `pending`
+ * before the send and set to `sent` when the send is confirmed - right away, or later, when an
+ * unclear send is found in Sent. A send refused before the server took it deletes the row.
+ */
+export const datev_transfer = sqliteTable(
+  'datev_transfer',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    // The document: an issued invoice or a receipt (#225), exactly one of them
+    invoice_id: integer('invoice_id').references(() => invoice.id, { onDelete: 'cascade' }),
+    receipt_id: integer('receipt_id').references(() => receipt.id, { onDelete: 'cascade' }),
+    status: text('status').default('pending').notNull(),
+    // The document category, by the upload address it was mailed to
+    category: text('category').default('outgoing').notNull(),
+    // The upload address it was mailed to
+    to: text('to').notNull(),
+    // The attachment's file name, as DATEV shows it
+    file_name: text('file_name').notNull(),
+    mail_account_id: text('mail_account_id').notNull(),
+    // The send key; the mail core makes it the local part of the Message-ID
+    send_key: text('send_key').notNull(),
+    message_id: text('message_id'),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    sent_at: text('sent_at')
+  },
+  (table) => [
+    index('datev_transfer_invoice_idx').on(table.invoice_id),
+    index('datev_transfer_receipt_idx').on(table.receipt_id),
+    uniqueIndex('datev_transfer_send_key_idx').on(table.send_key),
+    check(
+      'datev_transfer_document_check',
+      sql.raw('("invoice_id" IS NULL) <> ("receipt_id" IS NULL)')
+    ),
+    oneOf('datev_transfer_status_check', 'status', DatevTransferStatus.options),
+    oneOf('datev_transfer_category_check', 'category', DatevCategory.options)
   ]
 )
 
@@ -804,6 +1023,45 @@ export const document = sqliteTable(
     index('document_owner_idx').on(table.owner_type, table.owner_id),
     index('document_type_idx').on(table.document_type),
     index('document_uploaded_at_idx').on(table.uploaded_at)
+  ]
+)
+
+// A document that also belongs to other records than its owner: the contract filed at the
+// event is the promoter's, its contact's and the festival's too. One row per further record,
+// with a real foreign key each (like contact_list_member), so deleting either side removes the
+// link and the sync maps it without help. The file stays where its owner keeps it.
+export const document_link = sqliteTable(
+  'document_link',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    document_id: integer('document_id')
+      .notNull()
+      .references(() => document.id, { onDelete: 'cascade' }),
+    deal_memo_id: integer('deal_memo_id').references(() => deal_memo.id, { onDelete: 'cascade' }),
+    band_id: integer('band_id').references(() => band.id, { onDelete: 'cascade' }),
+    company_id: integer('company_id').references(() => company.id, { onDelete: 'cascade' }),
+    venue_id: integer('venue_id').references(() => venue.id, { onDelete: 'cascade' }),
+    person_id: integer('person_id').references(() => person.id, { onDelete: 'cascade' }),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    // NULLs are distinct in SQLite, so each index only binds rows of its kind
+    uniqueIndex('document_link_event_idx').on(table.document_id, table.deal_memo_id),
+    uniqueIndex('document_link_band_idx').on(table.document_id, table.band_id),
+    uniqueIndex('document_link_company_idx').on(table.document_id, table.company_id),
+    uniqueIndex('document_link_venue_idx').on(table.document_id, table.venue_id),
+    uniqueIndex('document_link_person_idx').on(table.document_id, table.person_id),
+    index('document_link_deal_memo_id_idx').on(table.deal_memo_id),
+    index('document_link_band_id_idx').on(table.band_id),
+    index('document_link_company_id_idx').on(table.company_id),
+    index('document_link_venue_id_idx').on(table.venue_id),
+    index('document_link_person_id_idx').on(table.person_id),
+    check(
+      'document_link_one_record',
+      sql`(${table.deal_memo_id} IS NOT NULL) + (${table.band_id} IS NOT NULL) + (${table.company_id} IS NOT NULL) + (${table.venue_id} IS NOT NULL) + (${table.person_id} IS NOT NULL) = 1`
+    )
   ]
 )
 
@@ -1131,6 +1389,10 @@ export const external_booking = sqliteTable(
     // The file the row last came from, and when
     source_file: text('source_file').notNull().default(''),
     imported_at: text('imported_at').notNull(),
+    // The export's own radius clause (Gebietsschutz); null fields take the kind's default
+    radius_km: integer('radius_km'),
+    radius_weeks_before: integer('radius_weeks_before'),
+    radius_weeks_after: integer('radius_weeks_after'),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -1146,6 +1408,40 @@ export const external_booking = sqliteTable(
     oneOf('external_booking_status_check', 'status', ExternalBookingStatus.options)
   ]
 )
+
+// ========================================
+// #53: subscribed calendars (ICS/webcal), shown read-only in the calendar
+// ========================================
+// The subscription is shared data (synced); what was fetched stays on each computer
+// (calendar_subscription_cache in LOCAL_TABLES): every computer fetches the feed itself.
+
+export const calendar_subscription = sqliteTable('calendar_subscription', {
+  id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+  name: text('name').notNull(),
+  // https URL as entered (webcal:// is turned into https:// when fetching)
+  url: text('url').notNull(),
+  // #rrggbb, how its entries are marked in the calendar
+  color: text('color').notNull().default('#0ea5e9'),
+  enabled: integer('enabled', { mode: 'boolean' }).notNull().default(true),
+  created_at: text('created_at')
+    .default(sql`(datetime('now'))`)
+    .notNull(),
+  updated_at: text('updated_at')
+    .default(sql`(datetime('now'))`)
+    .notNull()
+})
+
+export const calendar_subscription_cache = sqliteTable('calendar_subscription_cache', {
+  subscription_id: integer('subscription_id')
+    .primaryKey()
+    .references(() => calendar_subscription.id, { onDelete: 'cascade' }),
+  // The last feed fetched successfully, '' before the first
+  ics: text('ics').notNull().default(''),
+  fetched_at: text('fetched_at'),
+  // The last attempt, and its error ('' when it worked)
+  attempted_at: text('attempted_at'),
+  error: text('error').notNull().default('')
+})
 
 // ========================================
 // Management contracts (management company <-> band)
@@ -1172,6 +1468,8 @@ export const management_contract = sqliteTable(
     renewal_years: integer('renewal_years').default(1).notNull(),
     notice_months: integer('notice_months').default(6).notNull(),
     commission_percent: real('commission_percent').default(20).notNull(),
+    // #228: the booking agency's commission, taken off the gage before the management fee
+    agency_percent: real('agency_percent').default(15).notNull(),
     excluded_income: text('excluded_income').default('GVL und GEMA Einnahmen').notNull(),
     statement_email: text('statement_email').default('').notNull(),
     settlement_days: integer('settlement_days').default(30).notNull(),
@@ -1212,6 +1510,34 @@ export const management_contract_member = sqliteTable(
   ]
 )
 
+// Publishing and label agreements of a band: the counterparty (publisher or label) and the
+// terms as JSON per kind (band_agreement.schema.ts); the legal text is in the documents
+export const band_agreement = sqliteTable(
+  'band_agreement',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    band_id: integer('band_id')
+      .notNull()
+      .references(() => band.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    company_id: integer('company_id').references(() => company.id, { onDelete: 'set null' }),
+    // Contract start (date of the last signature), once known
+    start_date: text('start_date'),
+    terms: text('terms').default('{}').notNull(),
+    special_clauses: text('special_clauses').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('band_agreement_band_idx').on(table.band_id),
+    oneOf('band_agreement_kind_check', 'kind', BandAgreementKind.options)
+  ]
+)
+
 // Quarterly management share ("Managementbeteiligung"): the invoice billed
 // to the band for one quarter, with the % applied and the band's reported
 // net income it was computed from. Deleting the (draft) invoice removes it.
@@ -1243,6 +1569,123 @@ export const management_share = sqliteTable(
   ]
 )
 
+/**
+ * #228: the promoter's settlement of one show (Konzertabrechnung), as `SettlementInput` JSON
+ * (settlement/settlement.ts computes the rest), and the management fee invoice made from it.
+ * One per event.
+ */
+export const event_settlement = sqliteTable(
+  'event_settlement',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    deal_memo_id: integer('deal_memo_id')
+      .notNull()
+      .references(() => deal_memo.id, { onDelete: 'cascade' }),
+    data: text('data').notNull(),
+    // The promoter's file it was read from, '' when typed in
+    source_file_name: text('source_file_name').default('').notNull(),
+    fee_invoice_id: integer('fee_invoice_id').references(() => invoice.id, {
+      onDelete: 'set null'
+    }),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [uniqueIndex('event_settlement_event_idx').on(table.deal_memo_id)]
+)
+
+// #232: agreeing a show with the promoter (Advancing), one per event
+export const event_advancing = sqliteTable(
+  'event_advancing',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    deal_memo_id: integer('deal_memo_id')
+      .notNull()
+      .references(() => deal_memo.id, { onDelete: 'cascade' }),
+    status: text('status').default('open').notNull(),
+    // ISO day the status was reached, null for unknown
+    status_date: text('status_date'),
+    // Kontakt vor Ort: the person at the venue on the day
+    local_contact_id: integer('local_contact_id').references(() => person.id, {
+      onDelete: 'set null'
+    }),
+    notes: text('notes').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    uniqueIndex('event_advancing_event_idx').on(table.deal_memo_id),
+    index('event_advancing_contact_idx').on(table.local_contact_id),
+    oneOf('event_advancing_status_check', 'status', AdvancingStatus.options)
+  ]
+)
+
+// #232: the ticket quota of a show (Ticketkontingent), one per event
+export const event_ticket_quota = sqliteTable(
+  'event_ticket_quota',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    deal_memo_id: integer('deal_memo_id')
+      .notNull()
+      .references(() => deal_memo.id, { onDelete: 'cascade' }),
+    quota: integer('quota'),
+    // What stands instead of a number ("warten auf Bestätigung")
+    quota_note: text('quota_note').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [uniqueIndex('event_ticket_quota_event_idx').on(table.deal_memo_id)]
+)
+
+// #232: tickets sold as of a day, as the promoter reports them; one report per show and day
+export const ticket_report = sqliteTable(
+  'ticket_report',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    deal_memo_id: integer('deal_memo_id')
+      .notNull()
+      .references(() => deal_memo.id, { onDelete: 'cascade' }),
+    report_date: text('report_date').notNull(),
+    sold: integer('sold').notNull(),
+    note: text('note').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [uniqueIndex('ticket_report_event_day_idx').on(table.deal_memo_id, table.report_date)]
+)
+
+// A step of a show that was done outside the program ("extern erledigt"): one row per event
+// and step; no row = not ticked. A ticked step is no open point (OpenItemsService).
+export const event_step_done = sqliteTable(
+  'event_step_done',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    deal_memo_id: integer('deal_memo_id')
+      .notNull()
+      .references(() => deal_memo.id, { onDelete: 'cascade' }),
+    step: text('step').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    uniqueIndex('event_step_done_event_step_idx').on(table.deal_memo_id, table.step),
+    oneOf('event_step_done_step_check', 'step', EventStep.options)
+  ]
+)
+
 // The band's net income lines for a quarter (e.g. Konzerte, Merchandise)
 export const management_share_income = sqliteTable(
   'management_share_income',
@@ -1256,6 +1699,411 @@ export const management_share_income = sqliteTable(
     net_cents: integer('net_cents').default(0).notNull()
   },
   (table) => [index('management_share_income_share_idx').on(table.share_id)]
+)
+
+// Marketing-Atlas of a band: the head data of the last imported atlas, one per band
+export const marketing_atlas = sqliteTable(
+  'marketing_atlas',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    band_id: integer('band_id')
+      .notNull()
+      .references(() => band.id, { onDelete: 'cascade' }),
+    stand: text('stand').default('').notNull(),
+    run: integer('run'),
+    lead: text('lead').default('').notNull(),
+    // JSON: facts [[label, text]], refs [text], tabs [{id,label,lead}], runs, excluded
+    facts: text('facts').default('[]').notNull(),
+    refs: text('refs').default('[]').notNull(),
+    tabs: text('tabs').default('[]').notNull(),
+    runs: text('runs').default('[]').notNull(),
+    excluded: text('excluded').default('[]').notNull(),
+    source_name: text('source_name').default('').notNull(),
+    imported_at: text('imported_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [uniqueIndex('marketing_atlas_band_idx').on(table.band_id)]
+)
+
+// One researched channel of a band's atlas (a radio, podcast, festival …) and how far the team
+// got with it. A newer atlas updates the texts by item_key and keeps status and links.
+export const marketing_item = sqliteTable(
+  'marketing_item',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    band_id: integer('band_id')
+      .notNull()
+      .references(() => band.id, { onDelete: 'cascade' }),
+    // category + normalized name: the same entry in the next atlas
+    item_key: text('item_key').notNull(),
+    category: text('category').notNull(),
+    group_name: text('group_name').default('').notNull(),
+    name: text('name').notNull(),
+    country: text('country').default('').notNull(),
+    type: text('type').default('').notNull(),
+    priority: text('priority').default('C').notNull(),
+    reason: text('reason').default('').notNull(),
+    approach: text('approach').default('').notNull(),
+    timing: text('timing').default('').notNull(),
+    quality: text('quality').default('w').notNull(),
+    source_url: text('source_url').default('').notNull(),
+    contact_email: text('contact_email').default('').notNull(),
+    contact_url: text('contact_url').default('').notNull(),
+    contact_note: text('contact_note').default('').notNull(),
+    active_note: text('active_note').default('').notNull(),
+    status: text('status').default('open').notNull(),
+    status_note: text('status_note').default('').notNull(),
+    status_date: text('status_date'),
+    company_id: integer('company_id').references(() => company.id, { onDelete: 'set null' }),
+    venue_id: integer('venue_id').references(() => venue.id, { onDelete: 'set null' }),
+    in_atlas: integer('in_atlas', { mode: 'boolean' }).default(true).notNull(),
+    // on the band's working list; the rest of the atlas waits in the pool
+    picked: integer('picked', { mode: 'boolean' }).default(false).notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    uniqueIndex('marketing_item_key_idx').on(table.band_id, table.item_key),
+    index('marketing_item_company_idx').on(table.company_id),
+    index('marketing_item_venue_idx').on(table.venue_id),
+    oneOf('marketing_item_category_check', 'category', MarketingCategory.options),
+    oneOf('marketing_item_priority_check', 'priority', MarketingPriority.options),
+    oneOf('marketing_item_quality_check', 'quality', MarketingQuality.options),
+    oneOf('marketing_item_status_check', 'status', MarketingStatus.options)
+  ]
+)
+
+// What a band's atlas and entries looked like before the last import, so it can be taken back
+// ("Letzten Import zurücknehmen"). Stays on the computer that imported (LOCAL_TABLES).
+export const marketing_import_undo = sqliteTable('marketing_import_undo', {
+  band_id: integer('band_id')
+    .primaryKey()
+    .references(() => band.id, { onDelete: 'cascade' }),
+  // JSON: { atlas: row | null, items: row[] }
+  snapshot: text('snapshot').notNull(),
+  created_at: text('created_at')
+    .default(sql`(datetime('now'))`)
+    .notNull()
+})
+
+// A measure booked for a band: radio spot, poster, ad … for a show (and its tour), a tour or a
+// release, with partner, period, cost, receipt and the invoice that passes the cost on
+export const marketing_action = sqliteTable(
+  'marketing_action',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    band_id: integer('band_id')
+      .notNull()
+      .references(() => band.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    title: text('title').notNull(),
+    status: text('status').default('planned').notNull(),
+    deal_memo_id: integer('deal_memo_id').references(() => deal_memo.id, { onDelete: 'set null' }),
+    tour: text('tour').default('').notNull(),
+    release: text('release').default('').notNull(),
+    // #289: the release it is for; the text above stays for a release not kept in the app
+    release_id: integer('release_id').references((): AnySQLiteColumn => release.id, {
+      onDelete: 'set null'
+    }),
+    company_id: integer('company_id').references(() => company.id, { onDelete: 'set null' }),
+    marketing_item_id: integer('marketing_item_id').references(() => marketing_item.id, {
+      onDelete: 'set null'
+    }),
+    start_date: text('start_date'),
+    end_date: text('end_date'),
+    region: text('region').default('').notNull(),
+    cost_cents: integer('cost_cents'),
+    payer: text('payer').default('us').notNull(),
+    receipt_id: integer('receipt_id').references(() => receipt.id, { onDelete: 'set null' }),
+    invoice_id: integer('invoice_id').references(() => invoice.id, { onDelete: 'set null' }),
+    notes: text('notes').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('marketing_action_band_idx').on(table.band_id),
+    index('marketing_action_event_idx').on(table.deal_memo_id),
+    index('marketing_action_company_idx').on(table.company_id),
+    index('marketing_action_item_idx').on(table.marketing_item_id),
+    index('marketing_action_receipt_idx').on(table.receipt_id),
+    index('marketing_action_invoice_idx').on(table.invoice_id),
+    index('marketing_action_release_idx').on(table.release_id),
+    oneOf('marketing_action_kind_check', 'kind', MarketingActionKind.options),
+    oneOf('marketing_action_status_check', 'status', MarketingActionStatus.options),
+    oneOf('marketing_action_payer_check', 'payer', MarketingPayer.options)
+  ]
+)
+
+// ========================================
+// Releases (#289)
+// ========================================
+// The label copy of a record: the release, the products it comes out as (each with its own
+// UPC and catalogue number), the tracks they share, who performed and who wrote them.
+
+export const release = sqliteTable(
+  'release',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    // set null: deleting a band must not take the release archive with it
+    band_id: integer('band_id').references(() => band.id, { onDelete: 'set null' }),
+    artist_name: text('artist_name').default('').notNull(),
+    title: text('title').notNull(),
+    version: text('version').default('').notNull(),
+    release_type: text('release_type').default('album').notNull(),
+    release_date: text('release_date'),
+    original_release_date: text('original_release_date'),
+    preorder_d2c_date: text('preorder_d2c_date'),
+    preorder_retail_date: text('preorder_retail_date'),
+    preorder_digital_date: text('preorder_digital_date'),
+    // the label as printed; empty means the name of the label's company
+    label: text('label').default('').notNull(),
+    // set null: deleting the label's company keeps the release with its printed label
+    label_company_id: integer('label_company_id').references(() => company.id, {
+      onDelete: 'set null'
+    }),
+    catalog_number: text('catalog_number').default('').notNull(),
+    p_line: text('p_line').default('').notNull(),
+    c_line: text('c_line').default('').notNull(),
+    genre: text('genre').default('').notNull(),
+    sub_genre: text('sub_genre').default('').notNull(),
+    metadata_language: text('metadata_language').default('').notNull(),
+    recording_country: text('recording_country').default('').notNull(),
+    project_number: text('project_number').default('').notNull(),
+    notes: text('notes').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('release_band_idx').on(table.band_id),
+    index('release_label_company_idx').on(table.label_company_id),
+    index('release_title_idx').on(table.title),
+    index('release_catalog_number_idx').on(table.catalog_number),
+    index('release_date_idx').on(table.release_date),
+    oneOf('release_type_check', 'release_type', ReleaseType.options)
+  ]
+)
+
+export const release_track = sqliteTable(
+  'release_track',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    release_id: integer('release_id')
+      .notNull()
+      .references(() => release.id, { onDelete: 'cascade' }),
+    // the release's own order of its tracks; a product's tracklist has its own
+    position: integer('position').default(0).notNull(),
+    title: text('title').notNull(),
+    version: text('version').default('').notNull(),
+    duration_seconds: integer('duration_seconds'),
+    isrc: text('isrc').default('').notNull(),
+    explicit: integer('explicit', { mode: 'boolean' }).default(false).notNull(),
+    genre: text('genre').default('').notNull(),
+    p_line: text('p_line').default('').notNull(),
+    c_line: text('c_line').default('').notNull(),
+    video_isrc: text('video_isrc').default('').notNull(),
+    lyrics: text('lyrics').default('').notNull(),
+    notes: text('notes').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('release_track_release_idx').on(table.release_id, table.position),
+    index('release_track_isrc_idx').on(table.isrc)
+  ]
+)
+
+export const release_product = sqliteTable(
+  'release_product',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    release_id: integer('release_id')
+      .notNull()
+      .references(() => release.id, { onDelete: 'cascade' }),
+    position: integer('position').default(0).notNull(),
+    format: text('format').default('digital').notNull(),
+    title: text('title').default('').notNull(),
+    packaging: text('packaging').default('').notNull(),
+    color: text('color').default('').notNull(),
+    upc: text('upc').default('').notNull(),
+    catalog_number: text('catalog_number').default('').notNull(),
+    territory: text('territory').default('').notNull(),
+    disc_count: integer('disc_count'),
+    release_date: text('release_date'),
+    price_code: text('price_code').default('').notNull(),
+    box_lot: integer('box_lot'),
+    notes: text('notes').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('release_product_release_idx').on(table.release_id, table.position),
+    index('release_product_upc_idx').on(table.upc),
+    index('release_product_catalog_number_idx').on(table.catalog_number),
+    oneOf('release_product_format_check', 'format', ReleaseFormat.options)
+  ]
+)
+
+// A product's tracklist: which of the release's tracks, in which order, on which disc and side
+export const release_product_track = sqliteTable(
+  'release_product_track',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    product_id: integer('product_id')
+      .notNull()
+      .references(() => release_product.id, { onDelete: 'cascade' }),
+    track_id: integer('track_id')
+      .notNull()
+      .references(() => release_track.id, { onDelete: 'cascade' }),
+    position: integer('position').default(0).notNull(),
+    disc: integer('disc').default(1).notNull(),
+    side: text('side').default('').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    uniqueIndex('release_product_track_idx').on(table.product_id, table.track_id),
+    index('release_product_track_track_idx').on(table.track_id)
+  ]
+)
+
+// Who took part: in the release as a whole (track_id null: producer, mix, artwork …) or in
+// one track (primary artist, featuring, guest musician)
+export const release_contributor = sqliteTable(
+  'release_contributor',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    release_id: integer('release_id')
+      .notNull()
+      .references(() => release.id, { onDelete: 'cascade' }),
+    track_id: integer('track_id').references(() => release_track.id, { onDelete: 'cascade' }),
+    position: integer('position').default(0).notNull(),
+    name: text('name').notNull(),
+    role: text('role').default('').notNull(),
+    instrument: text('instrument').default('').notNull(),
+    person_id: integer('person_id').references(() => person.id, { onDelete: 'set null' }),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('release_contributor_release_idx').on(table.release_id),
+    index('release_contributor_track_idx').on(table.track_id),
+    index('release_contributor_person_idx').on(table.person_id)
+  ]
+)
+
+// The shares in the work behind a track (lyrics, music) as the copy states them
+export const release_work_share = sqliteTable(
+  'release_work_share',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    track_id: integer('track_id')
+      .notNull()
+      .references(() => release_track.id, { onDelete: 'cascade' }),
+    position: integer('position').default(0).notNull(),
+    name: text('name').notNull(),
+    role: text('role').default('composer').notNull(),
+    share_percent: real('share_percent'),
+    society: text('society').default('').notNull(),
+    ipi: text('ipi').default('').notNull(),
+    publisher: text('publisher').default('').notNull(),
+    country: text('country').default('').notNull(),
+    person_id: integer('person_id').references(() => person.id, { onDelete: 'set null' }),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('release_work_share_track_idx').on(table.track_id),
+    index('release_work_share_person_idx').on(table.person_id),
+    oneOf('release_work_share_role_check', 'role', WorkRole.options)
+  ]
+)
+
+// ========================================
+// Employees (#262)
+// ========================================
+// An employee's computer syncs through a folder of its own, served by one admin computer
+// (src/main/staff). These rows are shared between the admin computers and never reach an
+// employee's computer (staff/policy.ts).
+
+export const employee = sqliteTable(
+  'employee',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    name: text('name').notNull(),
+    // The id range of the employee's computer (sync/ids.ts), chosen when the employee is added:
+    // a row in it was created by the employee
+    id_prefix: integer('id_prefix').notNull(),
+    // The sync device id of the admin computer serving the employee's folder
+    bridge_device: text('bridge_device').notNull().default(''),
+    // Access taken away: the folder is no longer served, the computer clears its data
+    revoked_at: text('revoked_at'),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [uniqueIndex('employee_id_prefix_idx').on(table.id_prefix)]
+)
+
+// A record shown to (shared) or hidden from (internal) an employee, against the rules of
+// staff/policy.ts; without an employee, for all of them
+export const staff_grant = sqliteTable(
+  'staff_grant',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    employee_id: integer('employee_id').references(() => employee.id, { onDelete: 'cascade' }),
+    entity: text('entity').notNull(),
+    entity_id: integer('entity_id').notNull(),
+    access: text('access').notNull(),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    uniqueIndex('staff_grant_target_idx').on(
+      sql`coalesce(${table.employee_id}, 0)`,
+      table.entity,
+      table.entity_id
+    ),
+    index('staff_grant_entity_idx').on(table.entity, table.entity_id),
+    oneOf('staff_grant_entity_check', 'entity', StaffGrantEntity.options),
+    oneOf('staff_grant_access_check', 'access', StaffGrantAccess.options)
+  ]
 )
 
 // ========================================
@@ -1285,6 +2133,7 @@ export const schema = {
   deal_memo_deposit,
   itinerary,
   document,
+  document_link,
   company_invoice_settings,
   invoice,
   invoice_party_snapshot,
@@ -1292,10 +2141,28 @@ export const schema = {
   invoice_email,
   invoice_email_pending,
   invoice_status_change,
+  trip,
+  receipt,
+  datev_transfer,
   management_contract,
   management_contract_member,
+  band_agreement,
   management_share,
   management_share_income,
+  event_settlement,
+  event_advancing,
+  event_ticket_quota,
+  ticket_report,
+  event_step_done,
+  marketing_atlas,
+  marketing_item,
+  marketing_action,
+  release,
+  release_track,
+  release_product,
+  release_product_track,
+  release_contributor,
+  release_work_share,
   app_setting,
   contact_list,
   contact_list_member,
@@ -1303,7 +2170,12 @@ export const schema = {
   follow_up,
   appointment,
   external_booking,
+  calendar_subscription,
+  calendar_subscription_cache,
+  marketing_import_undo,
   mail_template,
   mail_rule,
-  mail_rule_hit
+  mail_rule_hit,
+  employee,
+  staff_grant
 }

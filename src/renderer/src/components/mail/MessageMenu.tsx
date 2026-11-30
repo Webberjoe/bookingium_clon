@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react'
 import {
   Archive,
+  FilePen,
   Flag,
   FolderInput,
   Forward,
@@ -8,6 +9,9 @@ import {
   MailOpen,
   Reply,
   ReplyAll,
+  ShieldAlert,
+  ShieldBan,
+  ShieldCheck,
   SquareArrowOutUpRight,
   Trash2
 } from 'lucide-react'
@@ -20,7 +24,9 @@ import {
   ContextMenuSubTrigger
 } from '@/components/ui/context-menu'
 import type { FolderNode, MessageListItem } from '../../../../main/mailclient/core/types'
+import { SHORTCUT_HINTS } from './shortcuts'
 import { folderLabel } from './format'
+import { t } from '../../../../main/i18n/translate'
 
 /**
  * What can be done with the selected mails; an absent action is not offered
@@ -28,7 +34,7 @@ import { folderLabel } from './format'
  */
 export type MailActions = {
   openWindow: (id: number) => void
-  compose?: (id: number, kind: 'reply' | 'replyAll' | 'forward') => void
+  compose?: (id: number, kind: 'reply' | 'replyAll' | 'forward' | 'editAsNew') => void
   markRead?: (ids: number[], read: boolean) => void
   markFlagged?: (ids: number[], flagged: boolean) => void
   move?: (ids: number[], folder: FolderNode) => void
@@ -36,6 +42,12 @@ export type MailActions = {
   toTrash?: (ids: number[]) => void
   /** B5: permanent deletion - only offered inside Trash, and only for writable accounts */
   expunge?: (ids: number[]) => void
+  /** #214: to the account's Junk folder (mails not in it yet) */
+  toSpam?: (ids: number[]) => void
+  /** #214: from Junk back to the inbox */
+  notSpam?: (ids: number[]) => void
+  /** #214: a rule that moves each new mail of this sender (or its domain) to Junk; one mail only */
+  blockSender?: (id: number, scope: 'sender' | 'domain') => void
 }
 
 // Icons in the menu like in the app's buttons
@@ -53,13 +65,14 @@ export function MessageMenu({
   actions: MailActions
 }) {
   if (items.length === 0) {
-    return <ContextMenuItem disabled>Keine E-Mail ausgewählt</ContextMenuItem>
+    return <ContextMenuItem disabled>{t('Keine E-Mail ausgewählt')}</ContextMenuItem>
   }
   const ids = items.map((m) => m.id)
   const one = items.length === 1 ? items[0] : null
   const anyUnread = items.some((m) => !m.isRead)
   const anyUnflagged = items.some((m) => !m.isFlagged)
   const { compose, markRead, markFlagged, move, archive, toTrash, expunge } = actions
+  const { toSpam, notSpam, blockSender } = actions
 
   // Groups between separators; empty ones are left out
   const groups: ReactNode[][] = [
@@ -71,7 +84,7 @@ export function MessageMenu({
             onSelect={() => actions.openWindow(one.id)}
           >
             <SquareArrowOutUpRight />
-            In eigenem Fenster öffnen
+            {t('In eigenem Fenster öffnen')}
           </ContextMenuItem>
         ]
       : [],
@@ -79,7 +92,7 @@ export function MessageMenu({
       ? [
           <ContextMenuItem key="reply" className={ITEM} onSelect={() => compose(one.id, 'reply')}>
             <Reply />
-            Antworten
+            {t('Antworten')}
           </ContextMenuItem>,
           <ContextMenuItem
             key="replyAll"
@@ -87,7 +100,7 @@ export function MessageMenu({
             onSelect={() => compose(one.id, 'replyAll')}
           >
             <ReplyAll />
-            Allen antworten
+            {t('Allen antworten')}
           </ContextMenuItem>,
           <ContextMenuItem
             key="forward"
@@ -95,7 +108,15 @@ export function MessageMenu({
             onSelect={() => compose(one.id, 'forward')}
           >
             <Forward />
-            Weiterleiten
+            {t('Weiterleiten')}
+          </ContextMenuItem>,
+          <ContextMenuItem
+            key="editAsNew"
+            className={ITEM}
+            onSelect={() => compose(one.id, 'editAsNew')}
+          >
+            <FilePen />
+            {t('Als neue Nachricht bearbeiten')}
           </ContextMenuItem>
         ]
       : [],
@@ -103,7 +124,7 @@ export function MessageMenu({
       markRead && (
         <ContextMenuItem key="read" className={ITEM} onSelect={() => markRead(ids, anyUnread)}>
           {anyUnread ? <MailOpen /> : <Mail />}
-          {anyUnread ? 'Als gelesen markieren' : 'Als ungelesen markieren'}
+          {anyUnread ? t('Als gelesen markieren') : t('Als ungelesen markieren')}
         </ContextMenuItem>
       ),
       markFlagged && (
@@ -113,7 +134,8 @@ export function MessageMenu({
           onSelect={() => markFlagged(ids, anyUnflagged)}
         >
           <Flag />
-          {anyUnflagged ? 'Markieren' : 'Markierung entfernen'}
+          {anyUnflagged ? t('Markieren') : t('Markierung entfernen')}
+          <ContextMenuShortcut>{SHORTCUT_HINTS.toggleFlag}</ContextMenuShortcut>
         </ContextMenuItem>
       )
     ].filter(Boolean),
@@ -122,7 +144,7 @@ export function MessageMenu({
         <ContextMenuSub key="move">
           <ContextMenuSubTrigger className={ITEM}>
             <FolderInput />
-            Verschieben nach
+            {t('Verschieben nach')}
           </ContextMenuSubTrigger>
           <ContextMenuSubContent className="max-h-80 w-56 overflow-y-auto">
             {folders.map((f) => (
@@ -143,21 +165,51 @@ export function MessageMenu({
       archive && (
         <ContextMenuItem key="archive" className={ITEM} onSelect={() => archive(ids)}>
           <Archive />
-          Archivieren
+          {t('Archivieren')}
+          <ContextMenuShortcut>{SHORTCUT_HINTS.archive}</ContextMenuShortcut>
         </ContextMenuItem>
+      ),
+      toSpam && (
+        <ContextMenuItem key="spam" className={ITEM} onSelect={() => toSpam(ids)}>
+          <ShieldAlert />
+          {t('Spam')}
+          <ContextMenuShortcut>{SHORTCUT_HINTS.spam}</ContextMenuShortcut>
+        </ContextMenuItem>
+      ),
+      notSpam && (
+        <ContextMenuItem key="notSpam" className={ITEM} onSelect={() => notSpam(ids)}>
+          <ShieldCheck />
+          {t('Kein Spam')}
+        </ContextMenuItem>
+      ),
+      one && blockSender && (
+        <ContextMenuSub key="block">
+          <ContextMenuSubTrigger className={ITEM}>
+            <ShieldBan />
+            {t('Absender immer als Spam')}
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent className="w-56">
+            <ContextMenuItem onSelect={() => blockSender(one.id, 'sender')}>
+              {t('Nur diese Adresse')}
+            </ContextMenuItem>
+            <ContextMenuItem onSelect={() => blockSender(one.id, 'domain')}>
+              {t('Die ganze Domain')}
+            </ContextMenuItem>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
       ),
       toTrash && (
         <ContextMenuItem key="trash" className={ITEM} onSelect={() => toTrash(ids)}>
           <Trash2 />
-          In den Papierkorb
-          <ContextMenuShortcut>Entf</ContextMenuShortcut>
+          {t('In den Papierkorb')}
+          <ContextMenuShortcut>{t('Entf')}</ContextMenuShortcut>
         </ContextMenuItem>
       ),
       // B5: permanent deletion is only offered inside Trash
       expunge && (
         <ContextMenuItem key="expunge" className={ITEM} onSelect={() => expunge(ids)}>
           <Trash2 />
-          Endgültig löschen
+          {t('Endgültig löschen')}
         </ContextMenuItem>
       )
     ].filter(Boolean)

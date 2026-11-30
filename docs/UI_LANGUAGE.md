@@ -1,8 +1,42 @@
 # UI language
 
-The app is German-only, with no i18n framework: user-visible strings are plain
-German literals. Code, identifiers, comments, commit messages and docs are
-English.
+German is the app's source language and its default. Code, identifiers,
+comments, commit messages and docs are English.
+
+## English UI (#254)
+
+The UI can be switched to English in Einstellungen › Darstellung (per computer,
+stored in `<userData>/ui-language.json`, not in the synced database).
+
+- A UI string is still written as German text, wrapped in `t()` from
+  `src/main/i18n/translate.ts`: `t('Kalender')`. The German text is the key, so
+  a string on screen can still be found by searching for its German wording,
+  and a missing translation shows German.
+- Values go in as `{{placeholders}}`, never by concatenation:
+  `t('{{count}} {{noun}} ausgewählt', { count, noun })`. Values go in as they
+  would in a template literal; a number that needs grouping is formatted by the
+  caller with `uiLocale()`. Singular and plural stay two literals in a ternary.
+- Pass the literal itself to `t()` (or a ternary of literals);
+  `tests/i18n_guard.test.ts` checks every one has an English entry, every entry
+  is used, and both name the same placeholders.
+- The language is set before the first renderer module runs and switching it
+  reloads the window, so module-level label maps may call `t()` directly.
+- Dates and numbers in the UI use `uiLocale()` (`de-DE` or `en-GB`), not a
+  literal `'de-DE'`. Documents for third parties (contracts, invoices,
+  e-invoices, reminders, email templates) keep their own language, and so do
+  input fields that parse German decimals, until they are converted.
+- `TERMS` gives the nouns of the current language (`TERMS_DE`, `TERMS_EN`);
+  `AVOIDED_WORDS_EN` keeps competing English words out of `en.ts`.
+- The English texts live in `src/main/i18n/en/<area>.ts`, one module per
+  renderer folder; texts of the shell and shared fragments stay in `en.ts`.
+- Label maps in `src/main/api/schemas` (`VENUE_KIND_LABELS`, `DATEV_CATEGORY_LABELS`, …)
+  call `t()` too. The main process evaluates them before it reads the language,
+  so CSV exports, the calendar file and mails built in main stay German.
+- Text that ends up on a document or in stored data stays German literal, not
+  `t()`: `TAX_CODE_LABELS` and the invoice units (printed on invoices; the
+  invoice editor has its own `TAX_CODE_UI_LABELS`), the default line item text.
+- Not translated yet: messages built in the main process (zod errors, errors
+  from services). They reach the UI in German.
 
 ## Rules
 
@@ -17,8 +51,11 @@ English.
    `aria-label` attributes.
 3. **Keep the domain's anglicisms:** Event, Band, Booking, Deal, Deal Memo,
    Rider, Stageplot, Showtime, Local Promoter.
-4. **Exception:** the English agency invoice template (`AGENCY_STRINGS.en` in
-   `AgencyInvoiceTemplate.tsx`) stays English.
+4. **Exception:** documents for third parties (invoices, contracts) are
+   printed in the document language picked on their print page, not in the
+   UI language. Their English words (`AGENCY_STRINGS.en`,
+   `LETTER_STRINGS.en`, `STANDARD_STRINGS.en`, the `en` labels of
+   `taxSummary.ts`) stay English and never go through the UI translation.
 5. Formal address ("Sie") where the app speaks to the user („Bitte legen Sie
    zuerst eine Firma an.“, „Geben Sie mindestens eine Bedingung an.“). Page
    and sheet descriptions are not addressed to anyone: they name the task in
@@ -166,48 +203,53 @@ singular of its list („Band“, „Festival“, „Firma“):
 
 ### Invoices
 
-| English                                            | German                                                            |
-| -------------------------------------------------- | ----------------------------------------------------------------- |
-| Invoice / invoice number                           | Rechnung / Rechnungsnr.                                           |
-| Issuer / recipient                                 | Rechnungssteller / Rechnungsempfänger                             |
-| Status draft / issued / paid / overdue / cancelled | Entwurf / gestellt / bezahlt / überfällig / storniert (Storno)    |
-| Issue date / due date / period                     | Rechnungsdatum / Fällig / Zeitraum                                |
-| Line items                                         | Positionen                                                        |
-| Net / VAT / gross                                  | Netto / MwSt. (USt.) / Brutto                                     |
-| Payment terms                                      | Zahlungsbedingungen                                               |
-| Invoice numbering                                  | Rechnungsnummerierung                                             |
-| E-invoice (ZUGFeRD)                                | E-Rechnung                                                        |
-| What the e-invoice still needs                     | Für die E-Rechnung fehlt: …                                       |
-| Buyer reference / routing id                       | Käuferreferenz / Leitweg-ID                                       |
-| Tax note (reverse charge, exemption reason)        | Steuerhinweis                                                     |
-| Invoice contact person                             | Ansprechpartner für Rechnungen                                    |
-| Payment QR code (EPC QR / GiroCode)                | QR-Code zum Bezahlen; on the invoice „Bequem bezahlen“            |
-| XRechnung (public-sector buyer)                    | XRechnung (öffentlicher Auftraggeber)                             |
-| Send invoice by email                              | Per E-Mail senden; toast „E-Mail in Outlook geöffnet“ etc.        |
-| Send contract by email (language of the email)     | Per E-Mail senden; Sprache der E-Mail: Deutsch / Englisch         |
-| Mail program (setting)                             | Mailprogramm: Automatisch / Outlook (klassisch) / Thunderbird / … |
-| Email template placeholders                        | Platzhalter, e.g. {Rechnungsnummer}, {Betrag}, {Absender}         |
-| Invoice was emailed                                | E-Mail erstellt am 20.10.2026 an …                                |
-| Open an invoice (Dashboard, management share)      | Rechnung öffnen; page header „Per E-Mail senden…“ (to print page) |
-| Invoice history on its page                        | Verlauf                                                           |
-| History entries                                    | Angelegt / Gestellt / E-Mail erstellt / Als bezahlt markiert      |
-| History entries (cont.)                            | Als überfällig markiert / Wieder offen (gestellt) / Storniert     |
-| Payment reminder / dunning letter                  | Zahlungserinnerung / Mahnung (2. Mahnung, …)                      |
-| Offer the next one (page header, Dashboard)        | Zahlungserinnerung senden… / Mahnung senden…                      |
-| Its button on the print page                       | Zahlungserinnerung per E-Mail senden / Mahnung per E-Mail senden  |
-| Dashboard card / overdue since                     | Überfällige Rechnungen / Fällig seit 14.10.2026                   |
-| Payment deadline in the reminder text              | Frist ({Frist}: in 7 Tagen)                                       |
-| History entries for reminders                      | Zahlungserinnerung erstellt / Mahnung erstellt                    |
-| Stornorechnung's first entry                       | Gestellt als Storno zu Rechnung #1040                             |
-| Back to the list from a detail page                | Alle Rechnungen (Alle Firmen, …)                                  |
-| Draft sheet title                                  | Entwurf bearbeiten                                                |
-| Cancellation invoice (kind `cancellation`)         | Stornorechnung; badge „Storno zu #1040“                           |
-| Tax note presets                                   | Reverse Charge / § 4 Nr. 20 a UStG / Nicht steuerbar              |
-| Unit (`service`, `piece`, `hour`, `day`, …)        | Einheit (Pauschale, Stück, Stunde, Tag, Monat, Kilometer)         |
-| Tax code (`TAX_CODE_LABELS`)                       | Steuerschlüssel                                                   |
-| `standard` / `reduced` / `zero_rated`              | Regelsatz / ermäßigt / Nullsatz                                   |
-| `reverse_charge` / `exempt` / `not_taxable`        | Reverse Charge / steuerfrei / nicht steuerbar                     |
-| `intra_community` / `export` / `other`             | innergemeinschaftliche Lieferung / Ausfuhr (Drittland) / sonstig  |
+| English                                            | German                                                                   |
+| -------------------------------------------------- | ------------------------------------------------------------------------ |
+| Invoice / invoice number                           | Rechnung / Rechnungsnr.                                                  |
+| Issuer / recipient                                 | Rechnungssteller / Rechnungsempfänger                                    |
+| Status draft / issued / paid / overdue / cancelled | Entwurf / gestellt / bezahlt / überfällig / storniert (Storno)           |
+| Issue date / due date / period                     | Rechnungsdatum / Fällig / Zeitraum                                       |
+| Line items                                         | Positionen                                                               |
+| Net / VAT / gross                                  | Netto / MwSt. (USt.) / Brutto                                            |
+| Payment terms                                      | Zahlungsbedingungen                                                      |
+| Invoice numbering                                  | Rechnungsnummerierung                                                    |
+| E-invoice (ZUGFeRD)                                | E-Rechnung                                                               |
+| What the e-invoice still needs                     | Für die E-Rechnung fehlt: …                                              |
+| Buyer reference / routing id                       | Käuferreferenz / Leitweg-ID                                              |
+| Tax note (reverse charge, exemption reason)        | Steuerhinweis                                                            |
+| Invoice contact person                             | Ansprechpartner für Rechnungen                                           |
+| Payment QR code (EPC QR / GiroCode)                | QR-Code zum Bezahlen; on the invoice „Bequem bezahlen“                   |
+| XRechnung (public-sector buyer)                    | XRechnung (öffentlicher Auftraggeber)                                    |
+| Send invoice by email                              | Per E-Mail senden; toast „E-Mail in Outlook geöffnet“ etc.               |
+| Hand an invoice to DATEV (Upload Mail)             | An DATEV übergeben; toast „An DATEV übergeben“                           |
+| DATEV in the Verlauf / still unconfirmed           | An DATEV übergeben / Übergabe an DATEV wird bestätigt                    |
+| DATEV settings card (Einstellungen › Rechnungen)   | DATEV; Firma (DATEV-Mandant); Upload-Mail-Adresse                        |
+| Invoice number format                              | Fortlaufend / Jahr + laufende Nummer; Stellen; Jedes Jahr bei 1 beginnen |
+| Customer number                                    | Kundennummer; Nächste Kundennummer                                       |
+| Send contract by email (language of the email)     | Per E-Mail senden; Sprache der E-Mail: Deutsch / Englisch                |
+| Mail program (setting)                             | Mailprogramm: Automatisch / Outlook (klassisch) / Thunderbird / …        |
+| Email template placeholders                        | Platzhalter, e.g. {Rechnungsnummer}, {Betrag}, {Absender}                |
+| Invoice was emailed                                | E-Mail erstellt am 20.10.2026 an …                                       |
+| Open an invoice (Dashboard, management share)      | Rechnung öffnen; page header „Per E-Mail senden…“ (to print page)        |
+| Invoice history on its page                        | Verlauf                                                                  |
+| History entries                                    | Angelegt / Gestellt / E-Mail erstellt / Als bezahlt markiert             |
+| History entries (cont.)                            | Als überfällig markiert / Wieder offen (gestellt) / Storniert            |
+| Payment reminder / dunning letter                  | Zahlungserinnerung / Mahnung (2. Mahnung, …)                             |
+| Offer the next one (page header, Dashboard)        | Zahlungserinnerung senden… / Mahnung senden…                             |
+| Its button on the print page                       | Zahlungserinnerung per E-Mail senden / Mahnung per E-Mail senden         |
+| Dashboard card / overdue since                     | Überfällige Rechnungen / Fällig seit 14.10.2026                          |
+| Payment deadline in the reminder text              | Frist ({Frist}: in 7 Tagen)                                              |
+| History entries for reminders                      | Zahlungserinnerung erstellt / Mahnung erstellt                           |
+| Stornorechnung's first entry                       | Gestellt als Storno zu Rechnung #1040                                    |
+| Back to the list from a detail page                | Alle Rechnungen (Alle Firmen, …)                                         |
+| Draft sheet title                                  | Entwurf bearbeiten                                                       |
+| Cancellation invoice (kind `cancellation`)         | Stornorechnung; badge „Storno zu #1040“                                  |
+| Tax note presets                                   | Reverse Charge / § 4 Nr. 20 a UStG / Nicht steuerbar                     |
+| Unit (`service`, `piece`, `hour`, `day`, …)        | Einheit (Pauschale, Stück, Stunde, Tag, Monat, Kilometer)                |
+| Tax code (`TAX_CODE_LABELS`)                       | Steuerschlüssel                                                          |
+| `standard` / `reduced` / `zero_rated`              | Regelsatz / ermäßigt / Nullsatz                                          |
+| `reverse_charge` / `exempt` / `not_taxable`        | Reverse Charge / steuerfrei / nicht steuerbar                            |
+| `intra_community` / `export` / `other`             | innergemeinschaftliche Lieferung / Ausfuhr (Drittland) / sonstig         |
 
 ### Mail templates
 

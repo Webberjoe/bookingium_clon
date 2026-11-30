@@ -7,6 +7,7 @@ import { MessageView } from './MessageView'
 import { SelectionActions } from './SelectionActions'
 import type { MailActions } from './MessageMenu'
 import { archiveableIds } from './archiveActions'
+import { inboxOf, junkFolderOf, spamTargets } from './spamActions'
 import { type ComposeState, composeTo } from './composeDraft'
 import type { ReadingActions } from './readingActions'
 import { EMPTY_SELECTION, type Selection } from './selection'
@@ -17,6 +18,7 @@ import type {
   MessageDetail,
   MessageListItem
 } from '../../../../main/mailclient/core/types'
+import { t } from '../../../../main/i18n/translate'
 
 /** The open editor; a new key mounts a fresh one, `draftId` when it shows a mail from Drafts */
 export type OpenCompose = { key: number; state: ComposeState; draftId?: number }
@@ -66,11 +68,38 @@ export function ReadingPane({
   markRead: MessageActionsHook['markRead']
   markFlagged: MessageActionsHook['markFlagged']
   moveAway: MessageActionsHook['moveAway']
-  composeFrom: (message: MessageDetail, kind: 'reply' | 'replyAll' | 'forward') => void
+  composeFrom: (
+    message: MessageDetail,
+    kind: 'reply' | 'replyAll' | 'forward' | 'editAsNew'
+  ) => void
   startCompose: (state: ComposeState) => void
   refreshLists: () => void
 }) {
   const navigate = useNavigate()
+
+  // #214: "Spam" for an open mail outside Junk, "Kein Spam" inside it; neither without a Junk
+  // folder or on a read-only account
+  const spamHandlers = (): {
+    onSpam?: (id: number) => void
+    onNotSpam?: (id: number) => void
+  } => {
+    const open = listItems.find((m) => m.id === selectedId)
+    const junk = junkFolderOf(allFolders)
+    const inbox = inboxOf(allFolders)
+    if (!canWrite || !open || !junk) return {}
+    const { toSpam, notSpam } = spamTargets([open], allFolders)
+    return {
+      onSpam:
+        toSpam.length > 0
+          ? (id) => void moveAway([id], { kind: 'folder', folder: junk })
+          : undefined,
+      onNotSpam:
+        notSpam.length > 0 && inbox
+          ? (id) => void moveAway([id], { kind: 'folder', folder: inbox })
+          : undefined
+    }
+  }
+
   return (
     <div className="flex min-w-0 flex-1 flex-col">
       {compose ? (
@@ -84,6 +113,7 @@ export function ReadingPane({
             if (compose.draftId !== undefined) setSelection(EMPTY_SELECTION)
           }}
           onStored={refreshLists}
+          canPopOut
         />
       ) : selectedId !== null ? (
         <MessageView
@@ -109,6 +139,7 @@ export function ReadingPane({
               ? (id) => void moveAway([id], { kind: 'archive' })
               : undefined
           }
+          {...spamHandlers()}
           onMarkUnread={(id) => markRead([id], false)}
           onCompose={reading.canCompose ? composeFrom : undefined}
           onWriteTo={
@@ -129,7 +160,7 @@ export function ReadingPane({
       ) : (
         <div className="m-auto flex flex-col items-center gap-2 text-sm text-muted-foreground">
           <Mail className="size-10 stroke-1" aria-hidden />
-          <p>Keine E-Mail ausgewählt.</p>
+          <p>{t('Keine E-Mail ausgewählt.')}</p>
         </div>
       )}
     </div>

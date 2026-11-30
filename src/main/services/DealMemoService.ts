@@ -2,15 +2,28 @@ import { injectable, inject } from 'tsyringe'
 import { scheduleCalendarUpdate } from './CalendarFeedService'
 import { removeOwnerFolder } from '../utils/documentStorage'
 import { DealMemoRepository } from '../repositories/DealMemoRepository'
-import type { CreateDealMemoInput, UpdateDealMemoInput } from '../api/schemas/deal_memo.schema'
+import type {
+  CreateDealMemoInput,
+  SetDealMemoStatusesInput,
+  UpdateDealMemoInput
+} from '../api/schemas/deal_memo.schema'
 import type { PaginationInput } from '../api/schemas/base.schema'
 
 @injectable()
 export class DealMemoService {
   constructor(@inject(DealMemoRepository) private dealMemoRepository: DealMemoRepository) {}
 
-  async getAllDealMemosPaginated(pagination: PaginationInput) {
+  async getAllDealMemosPaginated(pagination: PaginationInput & { tour?: string }) {
     return await this.dealMemoRepository.getAllPaginated(pagination)
+  }
+
+  /** The calendar's events in a date range (yyyy-MM-dd) */
+  async listDealMemosBetween(from: string, to: string) {
+    return await this.dealMemoRepository.listBetween(from, to)
+  }
+
+  async listTours() {
+    return await this.dealMemoRepository.listTours()
   }
 
   async listDealMemosByBand(bandId: number) {
@@ -67,6 +80,27 @@ export class DealMemoService {
     const result = await this.dealMemoRepository.restore(id)
     scheduleCalendarUpdate()
     return result
+  }
+
+  /** #200: statuses of several events; returns the statuses they had (for "Rückgängig") */
+  setDealMemoStatuses(input: SetDealMemoStatusesInput) {
+    const before = this.dealMemoRepository.setStatuses(input.changes)
+    if (before.length > 0) scheduleCalendarUpdate()
+    return { changes: before }
+  }
+
+  /** #200: archives several events (D3: nothing is lost); returns the ones archived now */
+  archiveDealMemos(ids: number[]) {
+    const archived = this.dealMemoRepository.archiveMany(ids)
+    if (archived.length > 0) scheduleCalendarUpdate()
+    return { ids: archived }
+  }
+
+  /** #200: restores several archived events; returns the ones restored now */
+  restoreDealMemos(ids: number[]) {
+    const restored = this.dealMemoRepository.restoreMany(ids)
+    if (restored.length > 0) scheduleCalendarUpdate()
+    return { ids: restored }
   }
 
   async listArchivedDealMemos() {

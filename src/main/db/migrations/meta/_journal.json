@@ -323,6 +323,188 @@
       "when": 1794681044603,
       "tag": "0045_external_booking_checks",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "6",
+      "when": 1794930406029,
+      "tag": "0046_tour_and_agency_radius",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "6",
+      "when": 1794991303427,
+      "tag": "0047_datev_upload_mail",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "6",
+      "when": 1794993422254,
+      "tag": "0048_datev_categories",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "6",
+      "when": 1795004024783,
+      "tag": "0049_open_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "6",
+      "when": 1795012582064,
+      "tag": "0050_receipts",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "6",
+      "when": 1795029626504,
+      "tag": "0051_trips",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "6",
+      "when": 1795030267447,
+      "tag": "0052_settlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "6",
+      "when": 1795079281169,
+      "tag": "0053_advancing_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "6",
+      "when": 1795089582942,
+      "tag": "0054_venue_capacity_range",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "6",
+      "when": 1795099831199,
+      "tag": "0055_created_in_datev",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "6",
+      "when": 1795101995736,
+      "tag": "0056_marketing_atlas",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "6",
+      "when": 1795103844180,
+      "tag": "0057_marketing_action",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "6",
+      "when": 1795114615502,
+      "tag": "0058_event_step_done",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "6",
+      "when": 1795206575883,
+      "tag": "0059_event_step_settlement",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "6",
+      "when": 1795208786007,
+      "tag": "0060_document_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "6",
+      "when": 1795425934034,
+      "tag": "0061_staff_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "6",
+      "when": 1795428929043,
+      "tag": "0062_band_agreement",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "6",
+      "when": 1795508764248,
+      "tag": "0063_staff_contact_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "6",
+      "when": 1795509698684,
+      "tag": "0064_marketing_picked",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "6",
+      "when": 1795509709066,
+      "tag": "0065_marketing_picked_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "6",
+      "when": 1795512016499,
+      "tag": "0066_calendar_subscriptions",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "6",
+      "when": 1795516444046,
+      "tag": "0067_releases",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "6",
+      "when": 1795516450864,
+      "tag": "0068_release_document_trigger",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "6",
+      "when": 1795518502333,
+      "tag": "0069_marketing_action_release",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "6",
+      "when": 1795536819005,
+      "tag": "0070_release_label_company",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "6",
+      "when": 1795600146534,
+      "tag": "0071_marketing_import_undo",
+      "breakpoints": true
     }
   ]
 }

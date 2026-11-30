@@ -1,5 +1,10 @@
 import type { InvoiceDto } from '../../../main/api/schemas/invoice.schema'
+import {
+  DATEV_CATEGORY_LABELS,
+  type DatevTransferDto
+} from '../../../main/api/schemas/datev.schema'
 import { INVOICE_EMAIL_LABELS, invoiceNumberLabel } from './invoiceLabels'
+import { t } from '../../../main/i18n/translate'
 
 /** One line of an invoice's Verlauf */
 export type InvoiceHistoryEntry = {
@@ -26,47 +31,54 @@ type HistorySource = Pick<
 
 /**
  * The invoice's Verlauf, oldest first: created, each email (the invoice's,
- * Zahlungserinnerungen, Mahnungen), each status it moved to. Same-moment
+ * Zahlungserinnerungen, Mahnungen), each hand-over to DATEV, each status it moved to. Same-moment
  * entries keep that order, as a Zahlungserinnerung is recorded before the
  * „überfällig“ it causes (a plain date counts as the start of its day; older
  * rows have whole seconds, newer ones milliseconds).
  */
-export function invoiceHistory(invoice: HistorySource): InvoiceHistoryEntry[] {
+export function invoiceHistory(
+  invoice: HistorySource,
+  datevTransfers: readonly Pick<DatevTransferDto, 'createdAt' | 'sentAt' | 'to' | 'category'>[] = []
+): InvoiceHistoryEntry[] {
   let issuedBefore = false
   const statuses = invoice.statusChanges.map((change): InvoiceHistoryEntry => {
     switch (change.status) {
       case 'issued': {
         const entry: InvoiceHistoryEntry = {
           at: change.createdAt,
-          label: issuedBefore ? 'Wieder offen (gestellt)' : 'Gestellt'
+          label: issuedBefore ? t('Wieder offen (gestellt)') : t('Gestellt')
         }
         if (!issuedBefore && invoice.kind === 'cancellation' && invoice.cancelsInvoiceId) {
-          entry.label = 'Gestellt als Storno zu'
+          entry.label = t('Gestellt als Storno zu')
           entry.link = {
             invoiceId: invoice.cancelsInvoiceId,
-            label: `Rechnung ${invoiceNumberLabel(invoice.cancelsInvoiceNumber)}`
+            label: t('Rechnung {{invoiceNumberLabel}}', {
+              invoiceNumberLabel: invoiceNumberLabel(invoice.cancelsInvoiceNumber)
+            })
           }
         }
         issuedBefore = true
         return entry
       }
       case 'paid':
-        return { at: change.createdAt, label: 'Als bezahlt markiert' }
+        return { at: change.createdAt, label: t('Als bezahlt markiert') }
       case 'overdue':
-        return { at: change.createdAt, label: 'Als überfällig markiert' }
+        return { at: change.createdAt, label: t('Als überfällig markiert') }
       case 'cancelled':
         return {
           at: change.createdAt,
-          label: 'Storniert',
+          label: t('Storniert'),
           ...(invoice.cancelledByInvoiceId && {
             link: {
               invoiceId: invoice.cancelledByInvoiceId,
-              label: `Stornorechnung ${invoiceNumberLabel(invoice.cancelledByInvoiceNumber)}`
+              label: t('Stornorechnung {{invoiceNumberLabel}}', {
+                invoiceNumberLabel: invoiceNumberLabel(invoice.cancelledByInvoiceNumber)
+              })
             }
           })
         }
       default:
-        return { at: change.createdAt, label: 'Entwurf' }
+        return { at: change.createdAt, label: t('Entwurf') }
     }
   })
   const emails = [...invoice.emails].reverse().map(
@@ -76,6 +88,19 @@ export function invoiceHistory(invoice: HistorySource): InvoiceHistoryEntry[] {
       ...(email.to && { detail: `an ${email.to}` })
     })
   )
-  const later = [...emails, ...statuses].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0))
-  return [{ at: invoice.createdAt, label: 'Angelegt' }, ...later]
+  // A hand-over still waiting for its send to be confirmed shows when it started
+  const datev = datevTransfers.map(
+    (transfer): InvoiceHistoryEntry => ({
+      at: transfer.sentAt ?? transfer.createdAt,
+      label: transfer.sentAt ? t('An DATEV übergeben') : t('Übergabe an DATEV wird bestätigt'),
+      detail: t('{{value}}, an {{to}}', {
+        value: DATEV_CATEGORY_LABELS[transfer.category],
+        to: transfer.to
+      })
+    })
+  )
+  const later = [...emails, ...datev, ...statuses].sort((a, b) =>
+    a.at < b.at ? -1 : a.at > b.at ? 1 : 0
+  )
+  return [{ at: invoice.createdAt, label: t('Angelegt') }, ...later]
 }

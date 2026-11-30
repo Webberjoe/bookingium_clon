@@ -3,6 +3,13 @@ import { exposeElectronTRPC } from 'electron-trpc/main'
 
 // Custom APIs for renderer
 const api = {
+  /** #254: the UI language, read synchronously before the renderer's first module runs */
+  getLanguage: (): string => ipcRenderer.sendSync('i18n:getLanguage'),
+
+  /** #254: stores the UI language and reloads this window */
+  setLanguage: (language: 'de' | 'en'): Promise<void> =>
+    ipcRenderer.invoke('i18n:setLanguage', language),
+
   // Local path of a dropped file (File.path no longer exists since Electron 32)
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
 
@@ -37,12 +44,21 @@ const api = {
     kind: 'invoice' | 'reminder' | 'dunning' = 'invoice'
   ) => ipcRenderer.invoke('invoice:email', { invoiceId, fileName, lang, kind }),
 
+  sendInvoiceToDatev: (
+    invoiceId: number,
+    fileName: string,
+    category: 'outgoing' | 'incoming' | 'cash' | 'other' | 'credit_card' = 'outgoing'
+  ) => ipcRenderer.invoke('invoice:datev', { invoiceId, fileName, category }),
+
   sendContractEmail: (
     contract: 'concert' | 'management',
     id: number,
     fileName: string,
     lang: 'de' | 'en'
   ) => ipcRenderer.invoke('contract:email', { contract, id, fileName, lang }),
+
+  /** #235: the advancing mail of a show in the compose window */
+  sendAdvancingEmail: (eventId: number) => ipcRenderer.invoke('advancing:email', { eventId }),
 
   /** Copy a mail's link address; the main process holds the clipboard and re-checks the scheme */
   copyMailLink: (url: string): Promise<{ success: boolean; error?: string }> =>
@@ -51,10 +67,22 @@ const api = {
   openMailWindow: (accountId: string, messageId: number) =>
     ipcRenderer.invoke('mail:openWindow', { accountId, messageId }),
 
+  /** #307: hand an open editor to a window of its own */
+  popOutCompose: (accountId: string, state: unknown) =>
+    ipcRenderer.invoke('mail:popOutCompose', { accountId, state }),
+
+  /** #307: the editor this window was opened for (once) */
+  takeCompose: (token: string) => ipcRenderer.invoke('mail:takeCompose', { token }),
+
   /** The draft is stored; close the window main was holding open */
   closeMailWindow: () => ipcRenderer.send('mail:closeWindow'),
 
-  pickImportFile: () => ipcRenderer.invoke('import:pickFile'),
+  pickImportFile: (droppedPath?: string) => ipcRenderer.invoke('import:pickFile', droppedPath),
+  pickEInvoiceFile: () => ipcRenderer.invoke('einvoice:pickFile'),
+  pickLabelCopyFile: () => ipcRenderer.invoke('release:pickLabelCopy'),
+  pickSettlementFile: () => ipcRenderer.invoke('settlement:pickFile'),
+  pickReceiptFiles: () => ipcRenderer.invoke('receipt:pickFiles'),
+  pickShowFolder: (mode: 'folder' | 'files') => ipcRenderer.invoke('showFolder:pick', mode),
 
   /** An error nothing caught, for the local error log */
   reportError: (report: { message: string; stack?: string }) =>

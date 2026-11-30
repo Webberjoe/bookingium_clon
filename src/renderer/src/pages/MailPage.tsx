@@ -9,10 +9,12 @@ import { Spinner } from '@/components/ui/spinner'
 import { readingActions } from '@/components/mail/readingActions'
 import { withWholeMessage } from '@/components/mail/completion'
 import { archiveableIds } from '@/components/mail/archiveActions'
+import { blockRule, inboxOf, junkFolderOf, spamTargets } from '@/components/mail/spamActions'
 import {
   type ComposeState,
   emptyCompose,
   forwardCompose,
+  editAsNewCompose,
   fromSavedDraft,
   replyCompose,
   withSignature
@@ -39,6 +41,8 @@ import { useInboxUnread } from '@/hooks/useMailUnreadCount'
 import { PAGE_SIZE } from '@/components/mail/paging'
 import { isDrafts, isInbox, isTrash, messageKey } from '@/components/mail/format'
 import type { MessageDetail, MessageListItem } from '../../../main/mailclient/core/types'
+import type { QuickActions } from '@/components/mail/MessageList'
+import { t } from '../../../main/i18n/translate'
 
 // Pane widths in px; the user can drag them, see PaneResizer
 const FOLDER_PANE = { initial: 224, min: 160, max: 480 }
@@ -52,6 +56,12 @@ export default function MailPage() {
 function MailClient() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const utils = trpcReact.useUtils()
+  // #214: "Absender immer als Spam" is an ordinary mail rule
+  const saveRule = trpcReact.mailRule.save.useMutation({
+    onError: (error) =>
+      toast.error(t('Regel konnte nicht angelegt werden'), { description: error.message })
+  })
   const accounts = trpcReact.mail.accounts.list.useQuery()
   // Each account's INBOX unread in the picker, the menu badge's numbers (#88)
   const inboxUnread = useInboxUnread().accounts
@@ -133,17 +143,26 @@ function MailClient() {
   const search = useMailSearch({ accountId, ready })
   const { searchRef, searching, results, clearSearch } = search
 
-  const { setHiddenIds, listItems, markRead, markFlagged, moveAway, expunge, emptyTrash } =
-    useMessageActions({
-      accountId,
-      searching,
-      results,
-      messages,
-      allFolders,
-      setSelection,
-      refreshLists,
-      failed
-    })
+  const {
+    setHiddenIds,
+    listItems,
+    markRead,
+    markFlagged,
+    moveAway,
+    expunge,
+    emptyTrash,
+    markFolderRead,
+    emptyFolder
+  } = useMessageActions({
+    accountId,
+    searching,
+    results,
+    messages,
+    allFolders,
+    setSelection,
+    refreshLists,
+    failed
+  })
 
   const { movingFolder, setMovingFolder, moveFolderTo, folderAction, setSyncMode } =
     useFolderActions({
@@ -200,7 +219,7 @@ function MailClient() {
         .then((draft) => {
           if (openedId.current === id) startCompose(fromSavedDraft(draft), id)
         })
-        .catch(failed('Entwurf konnte nicht geöffnet werden'))
+        .catch(failed(t('Entwurf konnte nicht geöffnet werden')))
     }
   }
 
@@ -220,14 +239,14 @@ function MailClient() {
   const folderOf = (item: MessageListItem) => allFolders.find((f) => f.id === item.folderId)
 
   // Reply and forward from the menu need the whole mail
-  const composeFromList = (id: number, kind: 'reply' | 'replyAll' | 'forward') => {
+  const composeFromList = (id: number, kind: 'reply' | 'replyAll' | 'forward' | 'editAsNew') => {
     queryClient
       .fetchQuery({
         queryKey: messageKey(accountId, id),
         queryFn: () => mailApi.getMessage(id, accountId)
       })
       .then((message) =>
-        kind === 'forward'
+        kind === 'forward' || kind === 'editAsNew'
           ? // S1: a forward carries the files, so a mail stored without them is downloaded first
             withWholeMessage(
               message,
@@ -235,15 +254,15 @@ function MailClient() {
                 complete: () => mailApi.completeMessage(id, accountId),
                 busy: (on) =>
                   on
-                    ? toast.loading('Nachricht wird geladen…', { id: `complete-${id}` })
+                    ? toast.loading(t('Nachricht wird geladen…'), { id: `complete-${id}` })
                     : toast.dismiss(`complete-${id}`),
                 adopt: (whole) => queryClient.setQueryData(messageKey(accountId, id), whole)
               },
               (whole) => composeFrom(whole, kind)
-            ).catch(failed('Anhänge konnten nicht geladen werden'))
+            ).catch(failed(t('Anhänge konnten nicht geladen werden')))
           : composeFrom(message, kind)
       )
-      .catch(failed('Die E-Mail konnte nicht geladen werden'))
+      .catch(failed(t('Die E-Mail konnte nicht geladen werden')))
   }
 
   // What the menu and the bulk pane offer for the selected mails
@@ -253,6 +272,30 @@ function MailClient() {
   const archiveable = archiveableIds(selectedItems, allFolders)
   // B5: permanent deletion is offered only for mails that are in Trash
   const inTrashItems = selectedItems.filter((m) => isTrash(folderOf(m)))
+  // #214: Spam / Kein Spam need the account's Junk folder; "Kein Spam" goes back to the inbox
+  const junk = junkFolderOf(allFolders)
+  const inbox = inboxOf(allFolders)
+  const spam = spamTargets(selectedItems, allFolders)
+  const blockSender = (id: number, scope: 'sender' | 'domain') => {
+    const item = listItems.find((m) => m.id === id)
+    const rule = item && junk ? blockRule(accountId, item.fromEmail, scope, junk) : null
+    if (!item || !rule) {
+      toast.error(t('Für diesen Absender lässt sich keine Regel anlegen'))
+      return
+    }
+    saveRule.mutate(rule, {
+      onSuccess: () => {
+        void utils.mailRule.list.invalidate()
+        toast.success(t('Regel angelegt'), {
+          description: t(
+            'Neue Mails dieses Absenders landen ab jetzt im Spam-Ordner. Ändern oder löschen unter Einstellungen › E-Mail › E-Mail-Regeln.'
+          )
+        })
+        if (item.folderId !== junk?.id && junk)
+          void moveAway([id], { kind: 'folder', folder: junk })
+      }
+    })
+  }
   const selectedActions: MailActions = canWrite
     ? {
         openWindow,
@@ -280,16 +323,54 @@ function MailClient() {
         expunge:
           inTrashItems.length > 0
             ? (ids) => void expunge(ids.filter((id) => inTrashItems.some((m) => m.id === id)))
-            : undefined
+            : undefined,
+        toSpam:
+          junk && spam.toSpam.length > 0
+            ? (ids) =>
+                void moveAway(
+                  ids.filter((id) => spam.toSpam.includes(id)),
+                  { kind: 'folder', folder: junk }
+                )
+            : undefined,
+        notSpam:
+          inbox && spam.notSpam.length > 0
+            ? (ids) =>
+                void moveAway(
+                  ids.filter((id) => spam.notSpam.includes(id)),
+                  { kind: 'folder', folder: inbox }
+                )
+            : undefined,
+        blockSender: junk ? blockSender : undefined
       }
     : { openWindow }
 
-  const composeFrom = (message: MessageDetail, kind: 'reply' | 'replyAll' | 'forward') => {
+  /** #240: the buttons on a row under the pointer act on that row, selected or not */
+  const quickActions: QuickActions | undefined = canWrite
+    ? {
+        archive: hasArchive
+          ? (m) =>
+              archiveableIds([m], allFolders).length > 0
+                ? void moveAway([m.id], { kind: 'archive' })
+                : toast.info(t('Diese E-Mail ist schon im Archiv.'))
+          : undefined,
+        trash: (m) =>
+          isTrash(folderOf(m)) ? void expunge([m.id]) : void moveAway([m.id], { kind: 'delete' }),
+        toggleRead: (m) => markRead([m.id], !m.isRead),
+        toggleFlag: (m) => markFlagged([m.id], !m.isFlagged)
+      }
+    : undefined
+
+  const composeFrom = (
+    message: MessageDetail,
+    kind: 'reply' | 'replyAll' | 'forward' | 'editAsNew'
+  ) => {
     openedId.current = null
     startCompose(
       kind === 'forward'
         ? forwardCompose(message)
-        : replyCompose(message, { all: kind === 'replyAll', ownEmail: account?.email ?? '' })
+        : kind === 'editAsNew'
+          ? editAsNewCompose(message)
+          : replyCompose(message, { all: kind === 'replyAll', ownEmail: account?.email ?? '' })
     )
   }
 
@@ -338,8 +419,8 @@ function MailClient() {
     if (!state) return
     const target = canWrite ? account : accounts.data?.find((a) => readingActions(a).canWrite)
     if (!target) {
-      toast.error('Kein E-Mail-Konto, das senden kann', {
-        description: 'Konten unter Einstellungen › E-Mail.'
+      toast.error(t('Kein E-Mail-Konto, das senden kann'), {
+        description: t('Konten unter Einstellungen › E-Mail.')
       })
       return
     }
@@ -386,7 +467,16 @@ function MailClient() {
     trashable,
     moveAway,
     startCompose,
-    composeFromList
+    composeFromList,
+    archive: selectedActions.archive,
+    toggleFlag: canWrite
+      ? (ids) =>
+          markFlagged(
+            ids,
+            selectedItems.some((m) => !m.isFlagged)
+          )
+      : undefined,
+    toSpam: selectedActions.toSpam
   })
 
   if (accounts.isLoading) {
@@ -401,9 +491,11 @@ function MailClient() {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <h1 className="text-2xl font-bold">E-Mail</h1>
-        <p className="text-sm text-muted-foreground">Es ist noch kein Postfach eingerichtet.</p>
+        <p className="text-sm text-muted-foreground">
+          {t('Es ist noch kein Postfach eingerichtet.')}
+        </p>
         <Button onClick={() => void navigate({ to: '/settings', search: { tab: 'email' } })}>
-          Postfach einrichten
+          {t('Postfach einrichten')}
         </Button>
       </div>
     )
@@ -428,6 +520,8 @@ function MailClient() {
       selectedId={searching ? null : folderId}
       onSelect={chooseFolder}
       onEmptyTrash={canWrite ? (folder) => void emptyTrash(folder) : undefined}
+      onMarkFolderRead={canWrite ? (folder) => void markFolderRead(folder) : undefined}
+      onEmptyFolder={canWrite ? (folder, label) => void emptyFolder(folder, label) : undefined}
       onFolderAction={canWrite ? (action, folder) => void folderAction(action, folder) : undefined}
       onSyncMode={(folder, mode) => void setSyncMode(folder, mode)}
       syncErrors={folderSyncErrors}
@@ -499,7 +593,7 @@ function MailClient() {
         />
 
         <PaneResizer
-          label="Breite der Ordnerliste"
+          label={t('Breite der Ordnerliste')}
           className="hidden lg:block"
           width={folderWidth}
           defaultWidth={FOLDER_PANE.initial}
@@ -526,12 +620,13 @@ function MailClient() {
           openWindow={openWindow}
           selectedItems={selectedItems}
           selectedActions={selectedActions}
+          quickActions={quickActions}
           setMovingFolder={setMovingFolder}
           setDragged={setDragged}
           syncStatus={syncStatus}
         />
         <PaneResizer
-          label="Breite der Nachrichtenliste"
+          label={t('Breite der Nachrichtenliste')}
           width={listWidth}
           defaultWidth={LIST_PANE.initial}
           min={LIST_PANE.min}

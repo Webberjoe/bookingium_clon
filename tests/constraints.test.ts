@@ -56,6 +56,18 @@ describe('enum columns', () => {
       'invoice_status_change_status_check'
     ],
     [
+      "insert into company_invoice_settings (company_id, invoice_number_format) values (1, 'monthly')",
+      'company_invoice_settings_number_format_check'
+    ],
+    [
+      'insert into company_invoice_settings (company_id, invoice_number_digits) values (1, 0)',
+      'company_invoice_settings_number_digits_check'
+    ],
+    [
+      "insert into datev_transfer (invoice_id, status, \"to\", file_name, mail_account_id, send_key) values (1, 'failed', 'u@x', 'R.pdf', 'a', 'k')",
+      'datev_transfer_status_check'
+    ],
+    [
       "insert into mail_template (name, kind, lang) values ('X', 'offer', 'de')",
       'mail_template_kind_check'
     ],
@@ -70,6 +82,23 @@ describe('enum columns', () => {
     [
       "insert into external_booking (band_id, date, status, agency, source_key, imported_at) values (1, '2026-11-01', 'option', 'A', 'k2', '2026-11-01 10:00:00')",
       'external_booking_status_check'
+    ],
+    [
+      "insert into event_step_done (deal_memo_id, step) values (1, 'marketing')",
+      'event_step_done_step_check'
+    ],
+    [
+      "insert into band_agreement (band_id, kind) values (1, 'merchandising')",
+      'band_agreement_kind_check'
+    ],
+    ["insert into release (title, release_type) values ('X', 'mixtape')", 'release_type_check'],
+    [
+      "insert into release_product (release_id, format) values (1, 'mp3')",
+      'release_product_format_check'
+    ],
+    [
+      "insert into release_work_share (track_id, name, role) values (1, 'X', 'writer')",
+      'release_work_share_role_check'
     ]
   ])('%s', (sql, constraint) => {
     expect(run(sql)).toThrow(CHECK)

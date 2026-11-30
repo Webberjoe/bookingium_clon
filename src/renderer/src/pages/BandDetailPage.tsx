@@ -10,24 +10,45 @@ import { BandForm } from '@/components/forms/BandForm'
 import { useFormSheet } from '@/hooks/useFormSheet'
 import { MembersPanel } from '@/components/MembersSheet'
 import { ManagementContractPanel } from '@/components/band/ManagementContractSheet'
+import { BandAgreementPanel } from '@/components/band/BandAgreementPanel'
 import { BandDocumentsView } from '@/components/documents/BandDocumentsView'
-import { isBandTab } from '@/components/band/constants'
+import { BAND_TAB_ALIASES, isBandTab } from '@/components/band/constants'
+import { FactSheet, LinkList, TabSection } from '@/components/detail/CompactParts'
+import {
+  eventItems,
+  openInvoices,
+  upcoming,
+  useInvoiceItems
+} from '@/components/detail/relatedLinks'
+import { sumCounts } from '@/hooks/useTabCounts'
 import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
-import { Empty, EventsTable, InfoCard } from '@/components/detail/DetailParts'
+import { MarketingTab } from '@/components/band/marketing/MarketingTab'
+import { BandReleasesTab } from '@/components/release/BandReleasesTab'
+import { EventsTable } from '@/components/detail/DetailParts'
+import { eventPlace } from '@/components/event-list/pastEvent'
 import type { BandDto } from '../../../main/api/schemas/band.schema'
+import { t } from '../../../main/i18n/translate'
 
-/** Overview: who the band is, who bills and represents it */
+/**
+ * Overview: the band's data in one sheet, its members, the next shows and what is still unpaid.
+ * Everything long (all events, contracts, marketing) has its own tab.
+ */
 function OverviewTab({ band }: { band: BandDto }) {
+  const navigate = useNavigate()
   const companies = trpcReact.company.getListItems.useQuery()
   const persons = trpcReact.person.getListItems.useQuery()
+  const events = trpcReact.dealMemo.listByBand.useQuery(band.id)
+  const invoices = trpcReact.invoice.listByBand.useQuery(band.id)
+  const next = upcoming(events.data)
+  const unpaid = openInvoices(invoices.data)
+  const invoiceItems = useInvoiceItems(unpaid)
   const companyName = (id: number | null) =>
     id === null ? null : (companies.data?.find((company) => company.id === id)?.name ?? '…')
   const responsible = persons.data?.find((person) => person.id === band.responsiblePersonId)
 
-  const companyLink = (id: number | null, fallback: string) => {
+  const companyLink = (id: number | null) => {
     const name = companyName(id)
-    if (id === null || name === null)
-      return <span className="text-muted-foreground">{fallback}</span>
+    if (id === null || name === null) return null
     return (
       <Link
         to="/companies/$companyId"
@@ -38,36 +59,83 @@ function OverviewTab({ band }: { band: BandDto }) {
       </Link>
     )
   }
+  const toTab = (tab: 'events' | 'invoices') =>
+    navigate({ to: '.', search: { tab } as never, replace: true })
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <InfoCard label="Firma der Band">{companyLink(band.companyId, '–')}</InfoCard>
-      <InfoCard label="Management (vertreten durch)">
-        {companyLink(band.managementCompanyId, 'Standardfirma (keine eigene hinterlegt)')}
-      </InfoCard>
-      <InfoCard label="Technischer Leiter">
-        {responsible ? (
-          <Link
-            to="/persons/$personId"
-            params={{ personId: String(responsible.id) }}
-            className="font-medium hover:underline"
-          >
-            {responsible.firstName} {responsible.lastName}
-          </Link>
-        ) : (
-          <Empty />
-        )}
-      </InfoCard>
-      <InfoCard label="Genre / Gründung">
-        {[band.genre, band.founded && formatLooseDate(band.founded)]
-          .filter(Boolean)
-          .join(' · ') || <Empty />}
-      </InfoCard>
-      <div className="md:col-span-2">
-        <InfoCard label="Anmerkungen">
-          {band.notes ? <p className="whitespace-pre-wrap">{band.notes}</p> : <Empty />}
-        </InfoCard>
+    <div className="space-y-6">
+      <FactSheet
+        groups={[
+          {
+            title: t('Band'),
+            facts: [
+              [t('Genre'), band.genre],
+              [t('Gegründet'), band.founded && formatLooseDate(band.founded)],
+              [
+                t('Technischer Leiter'),
+                responsible && (
+                  <Link
+                    to="/persons/$personId"
+                    params={{ personId: String(responsible.id) }}
+                    className="font-medium hover:underline"
+                  >
+                    {responsible.firstName} {responsible.lastName}
+                  </Link>
+                )
+              ]
+            ]
+          },
+          {
+            title: t('Firma und Management'),
+            facts: [
+              [t('Firma der Band'), companyLink(band.companyId)],
+              [
+                t('Management'),
+                companyLink(band.managementCompanyId) ?? (
+                  <span className="text-muted-foreground">{t('Standardfirma')}</span>
+                )
+              ]
+            ]
+          },
+          {
+            title: t('Anmerkungen'),
+            facts: [
+              [t('Notiz'), band.notes && <span className="whitespace-pre-wrap">{band.notes}</span>]
+            ]
+          }
+        ]}
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <LinkList
+          title={t('Nächste Shows')}
+          items={eventItems(next)}
+          action={
+            <button
+              type="button"
+              className="text-sm text-primary hover:underline"
+              onClick={() => toTab('events')}
+            >
+              {t('Alle Events')}
+            </button>
+          }
+        />
+        <LinkList
+          title={t('Offene Rechnungen')}
+          items={invoiceItems}
+          action={
+            <button
+              type="button"
+              className="text-sm text-primary hover:underline"
+              onClick={() => toTab('invoices')}
+            >
+              {t('Verträge & Rechnungen')}
+            </button>
+          }
+        />
       </div>
+      <TabSection id="section-members" title={t('Mitglieder')}>
+        <MembersPanel entityType="band" entityId={band.id} />
+      </TabSection>
     </div>
   )
 }
@@ -77,23 +145,36 @@ function EventsTab({ bandId }: { bandId: number }) {
   const events = trpcReact.dealMemo.listByBand.useQuery(bandId)
   return (
     <EventsTable
-      label="Events der Band"
+      label={t('Events der Band')}
       query={events}
-      empty="Noch keine Events für diese Band."
-      columns={[{ header: 'Club / Festival', cell: (event) => event.venueName ?? '–' }]}
+      empty={t('Noch keine Events für diese Band.')}
+      columns={[{ header: t('Club / Festival, Ort'), cell: (event) => eventPlace(event) }]}
     />
   )
 }
 
-/** Invoices for the band's events or addressed to the band; a click opens the print view */
-function InvoicesTab({ bandId }: { bandId: number }) {
+/** Management, publishing and label contracts and the invoices for the band's events or addressed to the band */
+function MoneyTab({ bandId }: { bandId: number }) {
   const invoices = trpcReact.invoice.listByBand.useQuery(bandId)
   return (
-    <RecordInvoicesTable
-      label="Rechnungen der Band"
-      query={invoices}
-      empty="Keine Rechnungen zu Events der Band oder an die Band."
-    />
+    <div className="space-y-10">
+      <TabSection id="section-contracts" title={t('Managementverträge')}>
+        <ManagementContractPanel bandId={bandId} />
+      </TabSection>
+      <TabSection title={t('Verlagsverträge')}>
+        <BandAgreementPanel bandId={bandId} kind="publishing" />
+      </TabSection>
+      <TabSection title={t('Labelverträge')}>
+        <BandAgreementPanel bandId={bandId} kind="label" />
+      </TabSection>
+      <TabSection title={t('Rechnungen')}>
+        <RecordInvoicesTable
+          label={t('Rechnungen der Band')}
+          query={invoices}
+          empty={t('Keine Rechnungen zu Events der Band oder an die Band.')}
+        />
+      </TabSection>
+    </div>
   )
 }
 
@@ -114,7 +195,7 @@ export default function BandDetailPage() {
   const mutations = useRecordMutations({
     procedures: trpcReact.band,
     utils: utils.band,
-    noun: 'Band',
+    noun: t('Band'),
     label: (band: BandDto) => band.name,
     deleteInput: (band) => band.id,
     onSaved: sheet.close,
@@ -127,48 +208,53 @@ export default function BandDetailPage() {
     <RecordDetailPage
       id={id}
       query={band}
-      loading="Band wird geladen…"
-      notFound={{ text: 'Band nicht gefunden.', backLabel: 'Zurück zu den Bands', onBack: toList }}
+      loading={t('Band wird geladen…')}
+      notFound={{
+        text: t('Band nicht gefunden.'),
+        backLabel: t('Zurück zu den Bands'),
+        onBack: toList
+      }}
     >
       {(band) => (
         <RecordDetail
           record={{ type: 'band', id: band.id, name: band.name }}
-          back={{ label: 'Alle Bands', onBack: toList }}
+          back={{ label: t('Alle Bands'), onBack: toList }}
           subtitle={band.genre}
           onEdit={() => sheet.openEdit(band)}
           onDelete={() => mutations.deleteNow(band)}
           deleting={mutations.isDeleting}
           isTab={isBandTab}
+          aliases={BAND_TAB_ALIASES}
           tabs={[
-            { id: 'overview', label: 'Übersicht', content: <OverviewTab band={band} /> },
-            {
-              id: 'members',
-              label: 'Mitglieder',
-              count: counts.members,
-              content: <MembersPanel entityType="band" entityId={band.id} />
-            },
+            { id: 'overview', label: t('Übersicht'), content: <OverviewTab band={band} /> },
             {
               id: 'events',
-              label: 'Events',
+              label: t('Events'),
               count: counts.events,
+              hideWhenEmpty: true,
               content: <EventsTab bandId={band.id} />
             },
             {
-              id: 'contracts',
-              label: 'Managementverträge',
-              count: counts.contracts,
-              content: <ManagementContractPanel bandId={band.id} />
+              id: 'marketing',
+              label: t('Marketing'),
+              content: <MarketingTab bandId={band.id} bandName={band.name} />
+            },
+            {
+              id: 'releases',
+              label: t('Releases'),
+              count: counts.releases,
+              content: <BandReleasesTab bandId={band.id} />
             },
             {
               id: 'invoices',
-              label: 'Rechnungen',
-              count: counts.invoices,
-              content: <InvoicesTab bandId={band.id} />
+              label: t('Verträge & Rechnungen'),
+              count: sumCounts(counts.contracts, counts.invoices),
+              content: <MoneyTab bandId={band.id} />
             }
           ]}
           documents={{
             count: counts.documents,
-            title: 'Dokumente der Band',
+            title: t('Dokumente der Band'),
             // The band's own documents above (editable), its events' documents below,
             // filtered by category and event
             extra: <BandDocumentsView bandId={band.id} />
@@ -178,8 +264,8 @@ export default function BandDetailPage() {
             isOpen={sheet.isOpen}
             onClose={sheet.close}
             mode="edit"
-            title="Band bearbeiten"
-            description="Bandinformationen aktualisieren."
+            title={t('Band bearbeiten')}
+            description={t('Bandinformationen aktualisieren.')}
           >
             <BandForm
               mode="edit"

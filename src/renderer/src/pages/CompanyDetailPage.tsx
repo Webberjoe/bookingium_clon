@@ -5,126 +5,179 @@ import { parseRecordId } from '@/lib/recordId'
 import { useCompanyTabCounts } from '@/hooks/useTabCounts'
 import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
 import { RecordDetail, RecordDetailPage } from '@/components/detail/RecordDetailPage'
-import {
-  RelatedBandsTable,
-  RelatedEventsTable,
-  RelatedVenuesTable
-} from '@/components/detail/RelatedTables'
+import { RelatedEventsTable } from '@/components/detail/RelatedTables'
+import { LabelReleasesTable } from '@/components/release/LabelReleasesTable'
 import { FormSheet } from '@/components/form-sheet'
 import { CompanyForm } from '@/components/forms/CompanyForm'
 import { useFormSheet } from '@/hooks/useFormSheet'
 import { MembersPanel } from '@/components/MembersSheet'
-import { isCompanyTab } from '@/components/company/constants'
-import { AddressLines, Empty, Fields, InfoCard } from '@/components/detail/DetailParts'
+import { COMPANY_TAB_ALIASES, isCompanyTab } from '@/components/company/constants'
+import { addressBlock, contactFacts } from '@/components/detail/facts'
+import { FactSheet, LinkList, TabSection } from '@/components/detail/CompactParts'
+import {
+  bandItems,
+  eventItems,
+  openInvoices,
+  upcoming,
+  useInvoiceItems,
+  venueItems
+} from '@/components/detail/relatedLinks'
+import { CompanyMarketingCard } from '@/components/band/marketing/MarketingLinksCard'
+import { VENUE_KIND_LABELS } from '../../../main/api/schemas/venue.schema'
 import type { CompanyDto } from '../../../main/api/schemas/company.schema'
 import { COMPANY_KIND_LABELS } from '../../../main/api/schemas/company.schema'
+import { t } from '../../../main/i18n/translate'
 
-/** Overview: address, contact, tax and register data, bank, invoicing */
+/**
+ * Overview: the company's data in one sheet, then what it is linked to (bands, clubs and
+ * festivals, next events, open invoices) as short lists, then its contacts
+ */
 function OverviewTab({ company }: { company: CompanyDto }) {
+  const navigate = useNavigate()
   const { contact, bank } = company
   const persons = trpcReact.person.getListItems.useQuery(undefined, {
     enabled: company.invoiceContactPersonId !== null
   })
+  const bands = trpcReact.band.listByCompany.useQuery(company.id)
+  const venues = trpcReact.venue.listByCompany.useQuery(company.id)
+  const events = trpcReact.dealMemo.listByCompany.useQuery(company.id)
+  const invoices = trpcReact.invoice.listByCompany.useQuery(company.id)
+  const invoiceItems = useInvoiceItems(openInvoices(invoices.data))
   const invoiceContact = persons.data?.find(
     (person) => person.id === company.invoiceContactPersonId
   )
+  const toTab = (tab: 'events' | 'invoices') =>
+    navigate({ to: '.', search: { tab } as never, replace: true })
+  const bandRows = bands.data?.map((band) => ({
+    ...band,
+    role: [
+      band.companyId === company.id && t('Firma der Band'),
+      band.managementCompanyId === company.id && t('Management')
+    ]
+      .filter(Boolean)
+      .join(' · ')
+  }))
+
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      {company.kind === 'media' && (
-        <InfoCard label="Verteiler">
-          <Fields
-            fields={[
-              ['Art', COMPANY_KIND_LABELS[company.kind]],
-              ['Genres', company.genres]
-            ]}
+    <div className="space-y-6">
+      <FactSheet
+        groups={[
+          {
+            title: t('Kontakt'),
+            facts: [...contactFacts(contact), [t('Adresse'), addressBlock(company.address)]]
+          },
+          {
+            title: t('Rechnungen'),
+            facts: [
+              [t('Standardfirma'), company.isDefaultForInvoicing && t('Ja, für eigene Rechnungen')],
+              [
+                t('Ansprechpartner'),
+                invoiceContact && (
+                  <Link
+                    to="/persons/$personId"
+                    params={{ personId: String(invoiceContact.id) }}
+                    className="font-medium hover:underline"
+                  >
+                    {`${invoiceContact.firstName} ${invoiceContact.lastName}`.trim()}
+                  </Link>
+                )
+              ],
+              [
+                t('Kundennummer'),
+                company.customerNumber == null ? null : String(company.customerNumber)
+              ]
+            ]
+          },
+          {
+            title: t('Steuer & Register'),
+            facts: [
+              ['USt-IdNr.', company.vatId],
+              [t('Steuernummer'), company.taxNumber],
+              [t('Registernummer'), company.commercialRegisterNo],
+              [t('Registergericht'), company.registerCourt],
+              ['KSK-Nr.', company.kskNumber]
+            ]
+          },
+          {
+            title: t('Bankverbindung'),
+            facts: [
+              [t('Bank'), bank?.bankName],
+              [t('Inhaber'), bank?.accountHolder],
+              ['IBAN', bank?.iban],
+              ['BIC', bank?.bic]
+            ]
+          },
+          {
+            title: t('Medien'),
+            facts:
+              company.kind === 'media'
+                ? [
+                    [t('Art'), COMPANY_KIND_LABELS[company.kind]],
+                    [t('Genres'), company.genres]
+                  ]
+                : []
+          },
+          {
+            title: t('Anmerkungen'),
+            facts: [
+              [
+                t('Notiz'),
+                company.notes && <span className="whitespace-pre-wrap">{company.notes}</span>
+              ]
+            ]
+          }
+        ]}
+      />
+      <div className="grid gap-6 lg:grid-cols-2">
+        <div id="section-bands">
+          <LinkList
+            title={t('Bands')}
+            items={bandItems(bandRows, (band) => bandRows?.find((row) => row.id === band.id)?.role)}
           />
-        </InfoCard>
-      )}
-      <InfoCard label="Adresse">
-        <AddressLines address={company.address} />
-      </InfoCard>
-      <InfoCard label="Kontakt">
-        <Fields
-          fields={[
-            ['E-Mail', contact?.email],
-            ['Telefon', contact?.phone],
-            ['Mobil', contact?.mobilePhone],
-            ['Website', contact?.homepage]
-          ]}
-        />
-      </InfoCard>
-      <InfoCard label="Steuer & Register">
-        <Fields
-          fields={[
-            ['USt-IdNr.', company.vatId],
-            ['Steuernummer', company.taxNumber],
-            ['Registernummer', company.commercialRegisterNo],
-            ['Registergericht', company.registerCourt],
-            ['KSK-Nr.', company.kskNumber]
-          ]}
-        />
-      </InfoCard>
-      <InfoCard label="Bankverbindung">
-        <Fields
-          fields={[
-            ['Bank', bank?.bankName],
-            ['Inhaber', bank?.accountHolder],
-            ['IBAN', bank?.iban],
-            ['BIC', bank?.bic]
-          ]}
-        />
-      </InfoCard>
-      <InfoCard label="Rechnungsstellung">
-        {company.isDefaultForInvoicing ? (
-          <span className="font-medium">Standardfirma für Rechnungen</span>
-        ) : (
-          <Empty>Nicht die Standardfirma für Rechnungen</Empty>
-        )}
-        {invoiceContact && (
-          <div className="mt-1">
-            <span className="text-muted-foreground">Ansprechpartner für Rechnungen: </span>
-            <Link
-              to="/persons/$personId"
-              params={{ personId: String(invoiceContact.id) }}
-              className="font-medium hover:underline"
+        </div>
+        <div id="section-venues">
+          <LinkList
+            title={t('Clubs / Festivals')}
+            items={venueItems(venues.data, (venue) => {
+              const row = venues.data?.find((entry) => entry.id === venue.id)
+              return row
+                ? [VENUE_KIND_LABELS[row.kind], row.address?.city].filter(Boolean).join(' · ')
+                : null
+            })}
+          />
+        </div>
+        <LinkList
+          title={t('Nächste Events')}
+          items={eventItems(upcoming(events.data))}
+          action={
+            <button
+              type="button"
+              className="text-sm text-primary hover:underline"
+              onClick={() => toTab('events')}
             >
-              {`${invoiceContact.firstName} ${invoiceContact.lastName}`.trim()}
-            </Link>
-          </div>
-        )}
-      </InfoCard>
-      <InfoCard label="Anmerkungen">
-        {company.notes ? <p className="whitespace-pre-wrap">{company.notes}</p> : <Empty />}
-      </InfoCard>
+              {t('Alle Events')}
+            </button>
+          }
+        />
+        <LinkList
+          title={t('Offene Rechnungen')}
+          items={invoiceItems}
+          action={
+            <button
+              type="button"
+              className="text-sm text-primary hover:underline"
+              onClick={() => toTab('invoices')}
+            >
+              {t('Alle Rechnungen')}
+            </button>
+          }
+        />
+      </div>
+      <CompanyMarketingCard companyId={company.id} />
+      <TabSection id="section-contacts" title={t('Ansprechpartner')}>
+        <MembersPanel entityType="company" entityId={company.id} />
+      </TabSection>
     </div>
-  )
-}
-
-/** Bands the company owns ("Firma der Band") or manages */
-function BandsTab({ companyId }: { companyId: number }) {
-  const bands = trpcReact.band.listByCompany.useQuery(companyId)
-  return (
-    <RelatedBandsTable
-      label="Bands der Firma"
-      query={bands}
-      empty="Keine Bands gehören zu dieser Firma oder werden von ihr gemanagt."
-      roles={(band) => [
-        band.companyId === companyId && 'Firma der Band',
-        band.managementCompanyId === companyId && 'Management'
-      ]}
-    />
-  )
-}
-
-/** Venues the company runs */
-function VenuesTab({ companyId }: { companyId: number }) {
-  const venues = trpcReact.venue.listByCompany.useQuery(companyId)
-  return (
-    <RelatedVenuesTable
-      label="Clubs und Festivals der Firma"
-      query={venues}
-      empty="Keine Clubs und Festivals mit dieser Firma."
-    />
   )
 }
 
@@ -133,12 +186,12 @@ function EventsTab({ companyId }: { companyId: number }) {
   const events = trpcReact.dealMemo.listByCompany.useQuery(companyId)
   return (
     <RelatedEventsTable
-      label="Events der Firma"
+      label={t('Events der Firma')}
       query={events}
-      empty="Keine Events mit dieser Firma als LoPro oder Rechnungsfirma."
+      empty={t('Keine Events mit dieser Firma als LoPro oder Rechnungsfirma.')}
       roles={(event) => [
         event.loProCompanyId === companyId && 'LoPro',
-        event.invoiceCompanyId === companyId && 'Rechnungsfirma'
+        event.invoiceCompanyId === companyId && t('Rechnungsfirma')
       ]}
     />
   )
@@ -149,16 +202,16 @@ function InvoicesTab({ companyId }: { companyId: number }) {
   const invoices = trpcReact.invoice.listByCompany.useQuery(companyId)
   return (
     <RecordInvoicesTable
-      label="Rechnungen der Firma"
+      label={t('Rechnungen der Firma')}
       query={invoices}
-      empty="Keine Rechnungen von oder an diese Firma."
+      empty={t('Keine Rechnungen von oder an diese Firma.')}
     />
   )
 }
 
 /**
- * Company page: everything about one company in tabs (contacts, bands,
- * venues, events, invoices, documents). Quick edits stay in the sheet.
+ * Company page: the overview holds its data, links and contacts; events and invoices (long,
+ * sortable lists) have a tab each, shown once there are any. Quick edits stay in the sheet.
  */
 export default function CompanyDetailPage() {
   const { companyId } = useParams({ strict: false }) as { companyId?: string }
@@ -173,7 +226,7 @@ export default function CompanyDetailPage() {
   const mutations = useRecordMutations({
     procedures: trpcReact.company,
     utils: utils.company,
-    noun: 'Firma',
+    noun: t('Firma'),
     label: (company: CompanyDto) => company.name,
     deleteInput: (company) => ({ id: company.id }),
     onSaved: sheet.close,
@@ -186,20 +239,20 @@ export default function CompanyDetailPage() {
     <RecordDetailPage
       id={id}
       query={company}
-      loading="Firma wird geladen…"
+      loading={t('Firma wird geladen…')}
       notFound={{
-        text: 'Firma nicht gefunden.',
-        backLabel: 'Zurück zu den Firmen',
+        text: t('Firma nicht gefunden.'),
+        backLabel: t('Zurück zu den Firmen'),
         onBack: toList
       }}
     >
       {(company) => (
         <RecordDetail
           record={{ type: 'company', id: company.id, name: company.name }}
-          back={{ label: 'Alle Firmen', onBack: toList }}
+          back={{ label: t('Alle Firmen'), onBack: toList }}
           subtitle={[
             company.address?.city,
-            company.isDefaultForInvoicing && 'Standardfirma für Rechnungen'
+            company.isDefaultForInvoicing && t('Standardfirma für Rechnungen')
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -207,47 +260,39 @@ export default function CompanyDetailPage() {
           onDelete={() => mutations.deleteNow(company)}
           deleting={mutations.isDeleting}
           isTab={isCompanyTab}
+          aliases={COMPANY_TAB_ALIASES}
           tabs={[
-            { id: 'overview', label: 'Übersicht', content: <OverviewTab company={company} /> },
-            {
-              id: 'contacts',
-              label: 'Ansprechpartner',
-              count: counts.contacts,
-              content: <MembersPanel entityType="company" entityId={company.id} />
-            },
-            {
-              id: 'bands',
-              label: 'Bands',
-              count: counts.bands,
-              content: <BandsTab companyId={company.id} />
-            },
-            {
-              id: 'venues',
-              label: 'Clubs / Festivals',
-              count: counts.venues,
-              content: <VenuesTab companyId={company.id} />
-            },
+            { id: 'overview', label: t('Übersicht'), content: <OverviewTab company={company} /> },
             {
               id: 'events',
-              label: 'Events',
+              label: t('Events'),
               count: counts.events,
+              hideWhenEmpty: true,
               content: <EventsTab companyId={company.id} />
             },
             {
               id: 'invoices',
-              label: 'Rechnungen',
+              label: t('Rechnungen'),
               count: counts.invoices,
+              hideWhenEmpty: true,
               content: <InvoicesTab companyId={company.id} />
+            },
+            {
+              id: 'releases',
+              label: t('Releases'),
+              count: counts.releases,
+              hideWhenEmpty: true,
+              content: <LabelReleasesTable companyId={company.id} />
             }
           ]}
-          documents={{ count: counts.documents, title: 'Dokumente der Firma' }}
+          documents={{ count: counts.documents, title: t('Dokumente der Firma') }}
         >
           <FormSheet
             isOpen={sheet.isOpen}
             onClose={sheet.close}
             mode="edit"
-            title="Firma bearbeiten"
-            description="Firmeninformationen aktualisieren."
+            title={t('Firma bearbeiten')}
+            description={t('Firmeninformationen aktualisieren.')}
           >
             <CompanyForm
               company={sheet.selectedItem || undefined}

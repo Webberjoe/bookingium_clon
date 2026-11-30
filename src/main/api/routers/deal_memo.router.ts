@@ -3,20 +3,39 @@ import { container } from 'tsyringe'
 import { z } from 'zod'
 import { DealMemoService } from '../../services/DealMemoService'
 import { DealMemoMapper } from '../mappers/deal_memo.mapper'
-import { CreateDealMemoInput, UpdateDealMemoInput } from '../schemas/deal_memo.schema'
+import {
+  CreateDealMemoInput,
+  DealMemoIdsInput,
+  SetDealMemoStatusesInput,
+  UpdateDealMemoInput
+} from '../schemas/deal_memo.schema'
 import { PaginationInput } from '../schemas/base.schema'
 
 const t = initTRPC.create()
 const dealMemoService = container.resolve(DealMemoService)
 
 export const dealMemoRouter = t.router({
-  getAllPaginated: t.procedure.input(PaginationInput).query(async ({ input }) => {
-    const result = await dealMemoService.getAllDealMemosPaginated(input)
-    return {
-      ...result,
-      items: DealMemoMapper.toListItemDtoList(result.items)
-    }
-  }),
+  getAllPaginated: t.procedure
+    .input(PaginationInput.extend({ tour: z.string().optional() }))
+    .query(async ({ input }) => {
+      const result = await dealMemoService.getAllDealMemosPaginated(input)
+      return {
+        ...result,
+        items: DealMemoMapper.toListItemDtoList(result.items)
+      }
+    }),
+
+  /** The calendar's events from `from` to `to`, all of them (the paged list stops at 100) */
+  listBetween: t.procedure
+    .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
+    .query(async ({ input }) =>
+      DealMemoMapper.toListItemDtoList(
+        await dealMemoService.listDealMemosBetween(input.from, input.to)
+      )
+    ),
+
+  /** Every tour an event names, for the calendar's tour filter */
+  listTours: t.procedure.query(() => dealMemoService.listTours()),
 
   /** A band's events, newest first (band page) */
   listByBand: t.procedure.input(z.number()).query(async ({ input }) => {
@@ -72,6 +91,21 @@ export const dealMemoRouter = t.router({
   archive: t.procedure.input(z.number()).mutation(async ({ input }) => {
     await dealMemoService.archiveDealMemo(input)
   }),
+
+  /** #200: a status per event at once; answers with the statuses they had, to undo it */
+  setStatuses: t.procedure
+    .input(SetDealMemoStatusesInput)
+    .mutation(({ input }) => dealMemoService.setDealMemoStatuses(input)),
+
+  /** #200: archive several events; answers with the ones archived now */
+  archiveMany: t.procedure
+    .input(DealMemoIdsInput)
+    .mutation(({ input }) => dealMemoService.archiveDealMemos(input.ids)),
+
+  /** #200: restore several archived events (undoing archiveMany) */
+  restoreMany: t.procedure
+    .input(DealMemoIdsInput)
+    .mutation(({ input }) => dealMemoService.restoreDealMemos(input.ids)),
 
   /** D3: bring an archived event back */
   restore: t.procedure.input(z.number()).mutation(async ({ input }) => {

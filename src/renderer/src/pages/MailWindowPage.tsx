@@ -14,13 +14,15 @@ import {
   fromSavedDraft,
   replyCompose,
   withSignature,
-  composeTo
+  composeTo,
+  editAsNewCompose
 } from '@/components/mail/composeDraft'
 import { MessageView } from '@/components/mail/MessageView'
 import { flattenFolders, isDrafts, isTrash, messageKey } from '@/components/mail/format'
 import { readingActions } from '@/components/mail/readingActions'
 import { parseComposeRequest } from '@/components/mail/composeRequest'
 import type { MessageDetail } from '../../../main/mailclient/core/types'
+import { t } from '../../../main/i18n/translate'
 
 const failed = (title: string) => (error: unknown) =>
   toast.error(title, { description: error instanceof Error ? error.message : undefined })
@@ -39,6 +41,8 @@ export default function MailWindowPage() {
     draft?: string
     attachment?: string
     record?: string
+    /** #307: an editor handed over from the main window */
+    handoff?: string
   }
   const accountId = search.account ?? ''
   const messageId = Number(search.message)
@@ -97,6 +101,13 @@ export default function MailWindowPage() {
         ? {
             ...emptyCompose(),
             to: composeRequest.to ? [parseAddress(composeRequest.to)] : [],
+            cc: composeRequest.cc
+              ? composeRequest.cc
+                  .split(',')
+                  .map((address) => address.trim())
+                  .filter(Boolean)
+                  .map(parseAddress)
+              : [],
             subject: composeRequest.subject,
             bodyText: composeRequest.body
           }
@@ -114,11 +125,38 @@ export default function MailWindowPage() {
         if (current)
           setCompose({ key: Date.now(), state: fromSavedDraft(draft), closesWindow: true })
       })
-      .catch(failed('Entwurf konnte nicht geöffnet werden'))
+      .catch(failed(t('Entwurf konnte nicht geöffnet werden')))
     return () => {
       current = false
     }
   }, [isSavedDraft, messageId, accountId])
+
+  // #307: an editor handed over from the main window, taken once from main. A reload finds
+  // nothing there any more; its draft is in Drafts by then.
+  const handoff = search.handoff ? String(search.handoff) : ''
+  const [handoffGone, setHandoffGone] = useState(false)
+  useEffect(() => {
+    if (!handoff) return
+    let current = true
+    window.api
+      .takeCompose(handoff)
+      .then((state) => {
+        if (!current) return
+        if (state) {
+          setCompose({ key: Date.now(), state: state as ComposeState, closesWindow: true })
+        } else {
+          setHandoffGone(true)
+        }
+      })
+      .catch(failed(t('Entwurf konnte nicht geöffnet werden')))
+    return () => {
+      current = false
+    }
+  }, [handoff])
+
+  useEffect(() => {
+    if (handoff && compose?.state.subject) document.title = compose.state.subject
+  }, [handoff, compose?.state.subject])
 
   // Changes made in the main window (flag, move) show here too
   trpcReact.mail.events.useSubscription(undefined, {
@@ -138,7 +176,7 @@ export default function MailWindowPage() {
     mailApi
       .markFlagged([id], flagged, accountId)
       .then(() => queryClient.invalidateQueries({ queryKey: messageKey(accountId, id) }))
-      .catch(failed('Markierung fehlgeschlagen'))
+      .catch(failed(t('Markierung fehlgeschlagen')))
   }
 
   // The mail leaves its folder, so its window closes
@@ -146,24 +184,45 @@ export default function MailWindowPage() {
     const move = kind === 'delete' ? mailApi.deleteToTrash : mailApi.archive
     move([id], accountId).then(
       () => window.close(),
-      failed(kind === 'delete' ? 'Löschen fehlgeschlagen' : 'Archivieren fehlgeschlagen')
+      failed(kind === 'delete' ? t('Löschen fehlgeschlagen') : t('Archivieren fehlgeschlagen'))
     )
   }
 
-  const composeFrom = (message: MessageDetail, kind: 'reply' | 'replyAll' | 'forward') =>
+  const composeFrom = (
+    message: MessageDetail,
+    kind: 'reply' | 'replyAll' | 'forward' | 'editAsNew'
+  ) =>
     setCompose({
       key: Date.now(),
       // B8: a reply and a forward carry the signature too, above the quote
-      state: withSignature(
-        kind === 'forward'
-          ? forwardCompose(message)
-          : replyCompose(message, { all: kind === 'replyAll', ownEmail: account?.email ?? '' }),
-        account?.signature
-      )
+      // #240: a mail edited as new has its signature in the text already
+      state:
+        kind === 'editAsNew'
+          ? editAsNewCompose(message)
+          : withSignature(
+              kind === 'forward'
+                ? forwardCompose(message)
+                : replyCompose(message, {
+                    all: kind === 'replyAll',
+                    ownEmail: account?.email ?? ''
+                  }),
+              account?.signature
+            )
     })
 
-  if (!composeRequest && (!accountId || !Number.isSafeInteger(messageId))) {
-    return <p className="p-6 text-sm text-destructive">Diese E-Mail gibt es nicht.</p>
+  if (handoff && !compose) {
+    return handoffGone ? (
+      <p className="p-6 text-sm text-muted-foreground">
+        {t('Der Entwurf liegt im Ordner Entwürfe.')}
+      </p>
+    ) : (
+      <div className="flex h-screen items-center justify-center">
+        <Spinner />
+      </div>
+    )
+  }
+  if (!composeRequest && !handoff && (!accountId || !Number.isSafeInteger(messageId))) {
+    return <p className="p-6 text-sm text-destructive">{t('Diese E-Mail gibt es nicht.')}</p>
   }
   // C1: a compose window needs no message, so it never waits for one
   if (accounts.isLoading || (isSavedDraft && !compose)) {
@@ -177,7 +236,9 @@ export default function MailWindowPage() {
   // through to MessageView with no message id and showed nothing
   if (composeRequest && !canWrite) {
     return (
-      <p className="p-6 text-sm text-destructive">Mit diesem Konto kann nicht gesendet werden.</p>
+      <p className="p-6 text-sm text-destructive">
+        {t('Mit diesem Konto kann nicht gesendet werden.')}
+      </p>
     )
   }
 
@@ -212,7 +273,7 @@ export default function MailWindowPage() {
           onMarkUnread={(id) =>
             void mailApi
               .markRead([id], false, accountId)
-              .catch(failed('Konnte nicht als ungelesen markiert werden'))
+              .catch(failed(t('Konnte nicht als ungelesen markiert werden')))
           }
           onDelete={(id) => moveAway(id, 'delete')}
           onArchive={

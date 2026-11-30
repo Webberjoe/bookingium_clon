@@ -1,4 +1,3 @@
-import { SearchableSelect } from '@/components/ui/searchable-select'
 import { useState } from 'react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
 import {
@@ -15,10 +14,16 @@ import { toast } from '@/lib/toast'
 import { trpcReact } from '@/lib/trpc'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { isSettingsTab, SETTINGS_TAB_LABELS, SETTINGS_TABS } from '@/components/settings/constants'
+import {
+  isSettingsTab,
+  SETTINGS_TAB_LABELS,
+  SETTINGS_TABS,
+  STAFF_LOCKED_TABS
+} from '@/components/settings/constants'
 import {
   Select,
   SelectContent,
@@ -27,78 +32,65 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { InvoiceNumberingCard } from '@/components/invoice/InvoiceNumberingCard'
+import { DatevCard } from '@/components/invoice/DatevCard'
+import { CustomerNumberCard } from '@/components/invoice/CustomerNumberCard'
 import { EInvoiceCard } from '@/components/invoice/EInvoiceCard'
 import { PaymentQrCard } from '@/components/invoice/PaymentQrCard'
 import { InvoiceEmailCard } from '@/components/invoice/InvoiceEmailCard'
 import { ImportDialog } from '@/components/import/ImportDialog'
 import { AppearanceCard } from '@/components/settings/AppearanceCard'
+import { OwnCompanySettings } from '@/components/settings/OwnCompanySettings'
+import { DuplicatesCard } from '@/components/settings/DuplicatesCard'
 import { MailAccountsCard } from '@/components/settings/MailAccountsCard'
 import { MailClientSwitchCard } from '@/components/settings/MailClientSwitchCard'
 import { MailTemplatesCard } from '@/components/settings/MailTemplatesCard'
 import { MailRulesCard } from '@/components/settings/MailRulesCard'
+import { TipsCard } from '@/components/settings/TipsCard'
 import { MapPreviewSwitchCard } from '@/components/settings/MapPreviewSwitchCard'
 import { NotificationsCard } from '@/components/settings/NotificationsCard'
 import { BackupCard } from '@/components/settings/BackupCard'
 import { SyncCard } from '@/components/settings/SyncCard'
 import { UpdatesCard } from '@/components/settings/UpdatesCard'
+import { StaffAccessCard } from '@/components/settings/StaffAccessCard'
+import { EmployeesCard } from '@/components/settings/EmployeesCard'
+import { CalendarShareLink } from '@/components/settings/CalendarShareLink'
+import { CalendarSubscriptionsCard } from '@/components/settings/CalendarSubscriptionsCard'
+import { useStaffAccess } from '@/hooks/useStaffAccess'
 import { IMPORT_COUNTRY_OPTIONS } from '../../../main/api/schemas/import.schema'
 import type { CalendarFeedStatusDto } from '../../../main/api/schemas/settings.schema'
+import { t, uiLocale } from '../../../main/i18n/translate'
 
 const NONE = 'none'
 
 /** Default own company and default country */
 function GeneralCard() {
   const utils = trpcReact.useUtils()
-  const companies = trpcReact.company.getListItems.useQuery()
-  const defaultCompany = trpcReact.company.getDefaultForInvoicing.useQuery()
+  // #262: the own company is company-internal
+  const { locked } = useStaffAccess()
   const settings = trpcReact.settings.get.useQuery()
-
-  const setDefaultCompany = trpcReact.company.setDefaultForInvoicing.useMutation({
-    onSuccess: () => {
-      void utils.company.invalidate()
-      toast.success('Eigene Firma gespeichert')
-    },
-    onError: (error) =>
-      toast.error('Eigene Firma konnte nicht gespeichert werden', { description: error.message })
-  })
 
   const updateSettings = trpcReact.settings.update.useMutation({
     onSuccess: (saved) => {
       utils.settings.get.setData(undefined, saved)
-      toast.success('Einstellung gespeichert')
+      toast.success(t('Einstellung gespeichert'))
     },
     onError: (error) =>
-      toast.error('Einstellung konnte nicht gespeichert werden', { description: error.message })
+      toast.error(t('Einstellung konnte nicht gespeichert werden'), { description: error.message })
   })
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Voreinstellungen</CardTitle>
-        <CardDescription>Gelten für Rechnungen, Verträge und Importe.</CardDescription>
+        <CardTitle>{t('Voreinstellungen')}</CardTitle>
+        <CardDescription>
+          {t('Gelten für Rechnungen, Verträge, Importe und die offenen Punkte.')}
+        </CardDescription>
       </CardHeader>
       <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <div className="space-y-2">
-          <Label htmlFor="settings-own-company">Eigene Firma</Label>
-          <SearchableSelect
-            id="settings-own-company"
-            value={defaultCompany.data?.id ?? null}
-            onChange={(value) => setDefaultCompany.mutate(value)}
-            options={(companies.data ?? []).map((company) => ({
-              value: company.id,
-              label: company.name
-            }))}
-            noneLabel="Keine"
-            searchPlaceholder="Firma suchen…"
-            disabled={defaultCompany.isLoading || setDefaultCompany.isPending}
-          />
-          <p className="text-xs text-muted-foreground">
-            Stellt Rechnungen aus und vertritt Bands ohne eigenes Management in Verträgen.
-          </p>
-        </div>
+        {!locked && <OwnCompanySettings />}
 
         <div className="space-y-2">
-          <Label htmlFor="settings-country">Standardland</Label>
+          <Label htmlFor="settings-country">{t('Standardland')}</Label>
           <Select
             value={settings.data?.defaultCountry || NONE}
             onValueChange={(value) =>
@@ -110,7 +102,7 @@ function GeneralCard() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>Keins</SelectItem>
+              <SelectItem value={NONE}>{t('Keins')}</SelectItem>
               {IMPORT_COUNTRY_OPTIONS.map((country) => (
                 <SelectItem key={country.code} value={country.code}>
                   {country.label}
@@ -119,7 +111,37 @@ function GeneralCard() {
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            Für importierte Einträge ohne Land (außer bei Tabellen namens „international“).
+            {t('Für importierte Einträge ohne Land (außer bei Tabellen namens „international“).')}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="settings-hotel-days">{t('Hotel spätestens (Tage vor der Show)')}</Label>
+          <Input
+            // Remounted with the stored value, so a refused entry springs back
+            key={settings.data?.openItemsHotelDays}
+            id="settings-hotel-days"
+            type="number"
+            min={1}
+            max={365}
+            className="max-w-32"
+            defaultValue={settings.data?.openItemsHotelDays ?? 30}
+            disabled={settings.isLoading || updateSettings.isPending}
+            onBlur={(e) => {
+              const days = Number(e.target.value)
+              if (!Number.isInteger(days) || days < 1 || days > 365) {
+                e.target.value = String(settings.data?.openItemsHotelDays ?? 30)
+                return
+              }
+              if (days !== settings.data?.openItemsHotelDays) {
+                updateSettings.mutate({ openItemsHotelDays: days })
+              }
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t(
+              'Eine bestätigte Show, die näher liegt und noch kein Hotel hat, steht unter „Offene Punkte“ auf dem Dashboard.'
+            )}
           </p>
         </div>
       </CardContent>
@@ -134,38 +156,38 @@ function CalendarCard() {
   const onStatus = (next: CalendarFeedStatusDto) => {
     utils.calendar.status.setData(undefined, next)
     if (next.error)
-      toast.error('Kalender-Datei konnte nicht geschrieben werden', { description: next.error })
+      toast.error(t('Kalender-Datei konnte nicht geschrieben werden'), { description: next.error })
   }
   const choose = trpcReact.calendar.chooseFeedFile.useMutation({
     onSuccess: (next) => {
       onStatus(next)
-      if (next.path && !next.error) toast.success('Kalender-Datei wird jetzt aktuell gehalten')
+      if (next.path && !next.error) toast.success(t('Kalender-Datei wird jetzt aktuell gehalten'))
     }
   })
   const update = trpcReact.calendar.updateFeed.useMutation({
     onSuccess: (next) => {
       onStatus(next)
-      if (!next.error) toast.success('Kalender-Datei aktualisiert')
+      if (!next.error) toast.success(t('Kalender-Datei aktualisiert'))
     }
   })
   const setFollowUps = trpcReact.calendar.setFeedFollowUps.useMutation({
     onSuccess: (next) => {
       onStatus(next)
       void utils.settings.get.invalidate()
-      if (!next.error) toast.success('Einstellung gespeichert')
+      if (!next.error) toast.success(t('Einstellung gespeichert'))
     },
     onError: (error) =>
-      toast.error('Einstellung konnte nicht gespeichert werden', { description: error.message })
+      toast.error(t('Einstellung konnte nicht gespeichert werden'), { description: error.message })
   })
   // #71: own appointments in the file, off by default
   const setAppointments = trpcReact.calendar.setFeedAppointments.useMutation({
     onSuccess: (next) => {
       onStatus(next)
       void utils.settings.get.invalidate()
-      if (!next.error) toast.success('Einstellung gespeichert')
+      if (!next.error) toast.success(t('Einstellung gespeichert'))
     },
     onError: (error) =>
-      toast.error('Einstellung konnte nicht gespeichert werden', { description: error.message })
+      toast.error(t('Einstellung konnte nicht gespeichert werden'), { description: error.message })
   })
   const disable = trpcReact.calendar.disableFeed.useMutation({ onSuccess: onStatus })
   const reveal = trpcReact.calendar.revealFeedFile.useMutation()
@@ -173,15 +195,24 @@ function CalendarCard() {
     onSuccess: (result) => {
       if (result.canceled) return
       const parts = [
-        `${result.events} Events`,
-        result.appointments > 0 && `${result.appointments} Termine`,
-        result.followUps > 0 && `${result.followUps} Wiedervorlagen`
+        t('{{events}} Events', { events: result.events }),
+        result.appointments > 0 &&
+          t('{{appointments}} Termine', { appointments: result.appointments }),
+        result.followUps > 0 && t('{{followUps}} Wiedervorlagen', { followUps: result.followUps })
       ].filter(Boolean)
       toast.success(
-        `${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} und ${parts.at(-1)}` : parts[0]} exportiert`
+        t('{{lists}} exportiert', {
+          lists:
+            parts.length > 1
+              ? t('{{first}} und {{last}}', {
+                  first: parts.slice(0, -1).join(', '),
+                  last: parts.at(-1)
+                })
+              : parts[0]
+        })
       )
     },
-    onError: (error) => toast.error('Export fehlgeschlagen', { description: error.message })
+    onError: (error) => toast.error(t('Export fehlgeschlagen'), { description: error.message })
   })
 
   const feed = status.data
@@ -190,9 +221,11 @@ function CalendarCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Kalender</CardTitle>
+        <CardTitle>{t('Kalender')}</CardTitle>
         <CardDescription>
-          Alle Events als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu schreibt.
+          {t(
+            'Alle Events als Kalender-Datei (.ics), die Bookingium bei jeder Änderung neu schreibt.'
+          )}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -203,30 +236,41 @@ function CalendarCard() {
             </p>
             <p className="text-muted-foreground">
               {feed.lastWrittenAt
-                ? `Zuletzt geschrieben ${new Date(feed.lastWrittenAt).toLocaleString('de-DE')} · ${feed.events} Events${feed.includeAppointments ? ` · ${feed.appointments} Termine` : ''}${feed.includeFollowUps ? ` · ${feed.followUps} Wiedervorlagen` : ''}`
-                : 'Wird beim nächsten Ändern eines Events geschrieben.'}
+                ? t('Zuletzt geschrieben {{value}} · {{events}} Events{{value2}}{{value3}}', {
+                    value: new Date(feed.lastWrittenAt).toLocaleString(uiLocale()),
+                    events: feed.events,
+                    value2: feed.includeAppointments
+                      ? ` · ${t('{{appointments}} Termine', { appointments: feed.appointments })}`
+                      : '',
+                    value3: feed.includeFollowUps
+                      ? ` · ${t('{{followUps}} Wiedervorlagen', { followUps: feed.followUps })}`
+                      : ''
+                  })
+                : t('Wird beim nächsten Ändern eines Events geschrieben.')}
             </p>
             {feed.error && <p className="text-destructive">{feed.error}</p>}
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground">Aus – keine Kalender-Datei festgelegt.</p>
+          <p className="text-sm text-muted-foreground">
+            {t('Aus – keine Kalender-Datei festgelegt.')}
+          </p>
         )}
 
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => choose.mutate()} disabled={choose.isPending}>
             <CalendarDays className="h-4 w-4" />
-            {active ? 'Andere Datei…' : 'Datei festlegen…'}
+            {active ? t('Andere Datei…') : t('Datei festlegen…')}
           </Button>
           {active && (
             <>
               <Button variant="outline" onClick={() => update.mutate()} disabled={update.isPending}>
-                <RefreshCw className="h-4 w-4" /> Jetzt aktualisieren
+                <RefreshCw className="h-4 w-4" /> {t('Jetzt aktualisieren')}
               </Button>
               <Button variant="outline" onClick={() => reveal.mutate()}>
-                <FolderOpen className="h-4 w-4" /> Im Ordner zeigen
+                <FolderOpen className="h-4 w-4" /> {t('Im Ordner zeigen')}
               </Button>
               <Button variant="ghost" onClick={() => disable.mutate()}>
-                Ausschalten
+                {t('Ausschalten')}
               </Button>
             </>
           )}
@@ -235,7 +279,7 @@ function CalendarCard() {
             onClick={() => exportOnce.mutate()}
             disabled={exportOnce.isPending}
           >
-            <Download className="h-4 w-4" /> Einmalig exportieren…
+            <Download className="h-4 w-4" /> {t('Einmalig exportieren…')}
           </Button>
         </div>
 
@@ -248,12 +292,13 @@ function CalendarCard() {
               disabled={status.isLoading || setFollowUps.isPending}
             />
             <Label htmlFor="settings-calendar-follow-ups">
-              Offene Wiedervorlagen mit aufnehmen
+              {t('Offene Wiedervorlagen mit aufnehmen')}
             </Label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Als ganztägige Einträge am Fälligkeitstag, mit der Notiz als Text. Erledigte fallen
-            heraus. Wer die Datei abonniert, sieht dann auch die Notizen.
+            {t(
+              'Als ganztägige Einträge am Fälligkeitstag, mit der Notiz als Text. Erledigte fallen heraus. Wer die Datei abonniert, sieht dann auch die Notizen.'
+            )}
           </p>
         </div>
 
@@ -265,19 +310,23 @@ function CalendarCard() {
               onCheckedChange={(checked) => setAppointments.mutate(checked)}
               disabled={status.isLoading || setAppointments.isPending}
             />
-            <Label htmlFor="settings-calendar-appointments">Eigene Termine mit aufnehmen</Label>
+            <Label htmlFor="settings-calendar-appointments">
+              {t('Eigene Termine mit aufnehmen')}
+            </Label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Mit Titel, Zeit, Ort und Notizen. Wer die Datei abonniert, sieht dann auch diese
-            Angaben; ohne den Schalter bleiben Termine nur in Bookingium.
+            {t(
+              'Mit Titel, Zeit, Ort und Notizen. Wer die Datei abonniert, sieht dann auch diese Angaben; ohne den Schalter bleiben Termine nur in Bookingium.'
+            )}
           </p>
         </div>
 
+        {active && feed && <CalendarShareLink key={feed.path} feed={feed} />}
+
         <p className="text-xs text-muted-foreground">
-          Abonnieren: Thunderbird kann die Datei direkt abonnieren. Outlook und Google Kalender
-          brauchen eine Web-Adresse – z. B. die Datei in einem OneDrive- oder Dropbox-Ordner ablegen
-          und deren direkten Download-Link abonnieren. „Einmalig exportieren“ erzeugt eine Datei zum
-          Importieren (ohne spätere Aktualisierung).
+          {t(
+            'Thunderbird kann die Datei auch direkt abonnieren. „Einmalig exportieren“ erzeugt eine Datei zum Importieren (ohne spätere Aktualisierung).'
+          )}
         </p>
       </CardContent>
     </Card>
@@ -290,57 +339,64 @@ function DataCard() {
   const locations = trpcReact.settings.dataLocations.useQuery()
   const openDataFolder = trpcReact.settings.openDataFolder.useMutation({
     onError: (error) =>
-      toast.error('Ordner konnte nicht geöffnet werden', { description: error.message })
+      toast.error(t('Ordner konnte nicht geöffnet werden'), { description: error.message })
   })
   const openBackup = trpcReact.settings.openBackup.useMutation()
   const openErrorLog = trpcReact.settings.openErrorLog.useMutation({
     onError: (error) =>
-      toast.error('Fehlerprotokoll konnte nicht geöffnet werden', { description: error.message })
+      toast.error(t('Fehlerprotokoll konnte nicht geöffnet werden'), { description: error.message })
   })
   const showExport = useExportToast()
   const exportAll = trpcReact.dataExport.exportAll.useMutation({
     onSuccess: showExport,
-    onError: (error) => toast.error('Export fehlgeschlagen', { description: error.message })
+    onError: (error) => toast.error(t('Export fehlgeschlagen'), { description: error.message })
   })
+  // #262: import and backup are closed in staff access
+  const { locked } = useStaffAccess()
   const createBackup = trpcReact.settings.createBackup.useMutation({
     onSuccess: (result) => {
       if (result.canceled || !result.folder) return
       const folder = result.folder
-      toast.success('Sicherung erstellt', {
+      toast.success(t('Sicherung erstellt'), {
         description: folder,
-        action: { label: 'Öffnen', onClick: () => openBackup.mutate(folder) }
+        action: { label: t('Öffnen'), onClick: () => openBackup.mutate(folder) }
       })
     },
-    onError: (error) => toast.error('Sicherung fehlgeschlagen', { description: error.message })
+    onError: (error) => toast.error(t('Sicherung fehlgeschlagen'), { description: error.message })
   })
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Daten</CardTitle>
+        <CardTitle>{t('Daten')}</CardTitle>
         <CardDescription>
-          Listen importieren und exportieren, Daten sichern und Speicherort.
+          {t('Listen importieren und exportieren, Daten sichern und Speicherort.')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-medium">Import</p>
-            <p className="text-sm text-muted-foreground">
-              CSV-Listen übernehmen, etwa aus Excel; vorhandene Einträge werden nur ergänzt.
-            </p>
+        {!locked && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium">{t('Import')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'CSV-Listen übernehmen, etwa aus Excel; vorhandene Einträge werden nur ergänzt.'
+                )}
+              </p>
+            </div>
+            <Button variant="outline" onClick={() => setImportOpen(true)}>
+              <Upload className="h-4 w-4" /> {t('Daten importieren…')}
+            </Button>
           </div>
-          <Button variant="outline" onClick={() => setImportOpen(true)}>
-            <Upload className="h-4 w-4" /> Daten importieren…
-          </Button>
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-medium">Export</p>
+            <p className="font-medium">{t('Export')}</p>
             <p className="text-sm text-muted-foreground">
-              Alle Listen als CSV-Dateien, eine Datei je Liste in einem neuen Ordner. Einzelne
-              Listen lassen sich auf ihrer Seite exportieren.
+              {t(
+                'Alle Listen als CSV-Dateien, eine Datei je Liste in einem neuen Ordner. Einzelne Listen lassen sich auf ihrer Seite exportieren.'
+              )}
             </p>
           </div>
           <Button
@@ -349,31 +405,34 @@ function DataCard() {
             disabled={exportAll.isPending}
           >
             <Download className="h-4 w-4" />
-            {exportAll.isPending ? 'Wird exportiert…' : 'Alles exportieren…'}
+            {exportAll.isPending ? t('Wird exportiert…') : t('Alles exportieren…')}
           </Button>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="font-medium">Sicherung</p>
-            <p className="text-sm text-muted-foreground">
-              Kopiert Datenbank und Dokumente einmalig in einen neuen Ordner. Solche Sicherungen
-              werden nie automatisch gelöscht.
-            </p>
+        {!locked && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="font-medium">{t('Sicherung')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t(
+                  'Kopiert Datenbank und Dokumente einmalig in einen neuen Ordner. Solche Sicherungen werden nie automatisch gelöscht.'
+                )}
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => createBackup.mutate()}
+              disabled={createBackup.isPending}
+            >
+              <DatabaseBackup className="h-4 w-4" />
+              {createBackup.isPending ? t('Wird gesichert…') : t('Sicherung erstellen…')}
+            </Button>
           </div>
-          <Button
-            variant="outline"
-            onClick={() => createBackup.mutate()}
-            disabled={createBackup.isPending}
-          >
-            <DatabaseBackup className="h-4 w-4" />
-            {createBackup.isPending ? 'Wird gesichert…' : 'Sicherung erstellen…'}
-          </Button>
-        </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-medium">Speicherort</p>
+            <p className="font-medium">{t('Speicherort')}</p>
             <p
               className="truncate font-mono text-xs text-muted-foreground"
               title={locations.data?.dataFolder}
@@ -382,25 +441,26 @@ function DataCard() {
             </p>
           </div>
           <Button variant="outline" onClick={() => openDataFolder.mutate()}>
-            <FolderOpen className="h-4 w-4" /> Datenordner öffnen
+            <FolderOpen className="h-4 w-4" /> {t('Datenordner öffnen')}
           </Button>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-medium">Fehlerprotokoll</p>
+            <p className="font-medium">{t('Fehlerprotokoll')}</p>
             <p className="text-sm text-muted-foreground">
-              Unerwartete Fehler, nur auf diesem Rechner gespeichert, ohne Inhalte von E-Mails. Zum
-              Melden eines Problems die Datei mitschicken.
+              {t(
+                'Unerwartete Fehler, nur auf diesem Rechner gespeichert, ohne Inhalte von E-Mails. Zum Melden eines Problems die Datei mitschicken.'
+              )}
             </p>
           </div>
           <Button variant="outline" onClick={() => openErrorLog.mutate()}>
-            <ScrollText className="h-4 w-4" /> Fehlerprotokoll öffnen
+            <ScrollText className="h-4 w-4" /> {t('Fehlerprotokoll öffnen')}
           </Button>
         </div>
       </CardContent>
 
-      <ImportDialog open={importOpen} onOpenChange={setImportOpen} />
+      {!locked && <ImportDialog open={importOpen} onOpenChange={setImportOpen} />}
     </Card>
   )
 }
@@ -408,14 +468,17 @@ function DataCard() {
 export default function SettingsPage() {
   const navigate = useNavigate()
   const search = useSearch({ strict: false }) as { tab?: string }
-  const activeTab = isSettingsTab(search.tab) ? search.tab : 'general'
+  // #262: in staff access the Rechnungen tab is company-internal and left out
+  const { locked } = useStaffAccess()
+  const tabs = SETTINGS_TABS.filter((tab) => !(locked && STAFF_LOCKED_TABS.includes(tab)))
+  const activeTab = isSettingsTab(search.tab) && tabs.includes(search.tab) ? search.tab : 'general'
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-8 p-6">
       <div>
-        <h1 className="mb-2 text-2xl font-bold">Einstellungen</h1>
+        <h1 className="mb-2 text-2xl font-bold">{t('Einstellungen')}</h1>
         <p className="text-sm text-muted-foreground">
-          Voreinstellungen, Darstellung, Rechnungen, E-Mail, Kalender und Datenverwaltung.
+          {t('Voreinstellungen, Darstellung, Rechnungen, E-Mail, Kalender und Datenverwaltung.')}
         </p>
       </div>
 
@@ -433,7 +496,7 @@ export default function SettingsPage() {
       >
         {/* Tabs wrap onto a second row in narrow windows */}
         <TabsList className="mb-6 h-auto max-w-full flex-wrap justify-start">
-          {SETTINGS_TABS.map((tab) => (
+          {tabs.map((tab) => (
             <TabsTrigger key={tab} value={tab}>
               {SETTINGS_TAB_LABELS[tab]}
             </TabsTrigger>
@@ -443,14 +506,20 @@ export default function SettingsPage() {
         <TabsContent value="general" className="space-y-6">
           <GeneralCard />
           <AppearanceCard />
+          <TipsCard />
           <MapPreviewSwitchCard />
           <NotificationsCard />
+          <StaffAccessCard />
         </TabsContent>
-        <TabsContent value="invoices" className="space-y-6">
-          <InvoiceNumberingCard />
-          <EInvoiceCard />
-          <PaymentQrCard />
-        </TabsContent>
+        {!locked && (
+          <TabsContent value="invoices" className="space-y-6">
+            <InvoiceNumberingCard />
+            <CustomerNumberCard />
+            <EInvoiceCard />
+            <PaymentQrCard />
+            <DatevCard />
+          </TabsContent>
+        )}
         <TabsContent value="email" className="space-y-6">
           <InvoiceEmailCard />
           <MailClientSwitchCard />
@@ -460,11 +529,14 @@ export default function SettingsPage() {
         </TabsContent>
         <TabsContent value="calendar" className="space-y-6">
           <CalendarCard />
+          <CalendarSubscriptionsCard />
         </TabsContent>
         <TabsContent value="data" className="space-y-6">
           <DataCard />
-          <SyncCard />
-          <BackupCard />
+          <DuplicatesCard />
+          {!locked && <SyncCard />}
+          {!locked && <EmployeesCard />}
+          {!locked && <BackupCard />}
           <UpdatesCard />
         </TabsContent>
       </Tabs>

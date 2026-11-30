@@ -39,12 +39,14 @@ events and invoices), not a general mail client.
 **Mail client** (`/mail`, pop-out windows for single mails and the editor):
 
 - Three panes: folder tree, message list, reader. Resizable, keyboard shortcuts (`components/mail/shortcuts.ts`).
-- Local full-text search over the whole archive (SQLite FTS5) with filters, prefix search and a cost cap
+- Local full-text search over the whole archive (SQLite FTS5) with filters (sender, dates, attachment, unread and flagged, #212; they also work without a search text), prefix search and a cost cap
   for very common prefixes.
 - Flag, move (drag and drop, batch moves in one UID MOVE), delete to Trash, empty Trash, permanent delete
   from Trash only. Folder create, rename, move and delete.
 - Compose, reply, reply all, forward, drafts with autosave, attachments (also pasted), light formatting
-  (bold, italic, lists, links), a signature per account, further own addresses per account (aliases).
+  (bold, italic, lists, links), a signature per account, a display name per account (#211: the From name of every mail sent from
+  it, invoices and DATEV hand-overs included; empty = the bare address), further own addresses per
+  account (aliases).
 - Attachments open (with Mark-of-the-Web) and save; "Als Dokument speichern" files one as a document of a
   linked record.
 - Remote images blocked until "Bilder laden" for that mail.
@@ -92,6 +94,11 @@ events and invoices), not a general mail client.
   sent with and every reply ("Antwort erhalten"); the status never changes on its own.
 - **Contracts** (#120): "Per E-Mail senden" on a contract's print page takes the same compose path and
   account; the PDF is attached on send. Nothing is recorded, so an unclear send only shows as not sent.
+- **DATEV** ("An DATEV übergeben" on an invoice's print page): no compose window. Main mails the PDF
+  (with e-invoice) to the issuing company's DATEV Upload Mail address from the "Senden von" account, one
+  PDF per mail (`mail/datevSend.ts`). The send is recorded in `datev_transfer` with the same pending →
+  confirmed bookkeeping as an invoice mail, so an unclear send is confirmed by the startup probe or
+  "Prüfen" (`confirmDatevSendFromOp`). See `docs/ARCHITECTURE.md` › DATEV.
 - **Follow-ups** (#121): "Wiedervorlage" in the compose toolbar files one after the send, on the invoice or
   contract the window was opened for. A reply from someone else closes it when the linker sees it; replies
   filed into folders other than INBOX and Sent are not seen. Due with no reply, it shows "Keine Antwort".
@@ -111,8 +118,8 @@ events and invoices), not a general mail client.
   (`InsertTemplateDialog`) inserts one at the caret, its placeholders filled from an event
   (`mailTemplate.ts`, pure: {Event}, {Datum}, {Beginn}, {Band}, {Veranstaltungsort}, {Ort}, {LoPro},
   {Empfänger}). The event the replied-to mail is linked to is preselected. A placeholder without a value
-  stays as typed so the gap shows; the template's subject only fills an empty subject. No {Absender}:
-  accounts have no display name. The invoice and contract mail texts stay where they are.
+  stays as typed so the gap shows; the template's subject only fills an empty subject. No {Absender}
+  placeholder yet (the account's display name, #211, only goes into the From). The invoice and contract mail texts stay where they are.
 - **Mail rules** (#124): Einstellungen › E-Mail › "E-Mail-Regeln" (`MailRulesCard`, table `mail_rule`).
   A rule names parts of the sender, To/Cc and subject (comma for alternatives; every named condition must
   hold) and what happens to a matching INBOX mail: mark read, flag, move to a folder on the server, link to
@@ -122,8 +129,18 @@ events and invoices), not a general mail client.
   on (less 10 minutes for the server's clock), each mail once per rule (`mail_rule_hit`), the first rule
   with a folder moves it. On a "Nur lesen" account rules only link; marking and moving are skipped and
   the rule says so. Rules follow their account like links (`adoptRestoredLinks`).
+- **Spam** (#214): no filter of its own; the provider fills the account's `\Junk` folder. "Spam" and
+  "Kein Spam" (reading pane, right-click menu, several selected) are ordinary moves to Junk and back to
+  INBOX, journaled and undoable (`components/mail/spamActions.ts`). "Absender immer als Spam" (right-click,
+  one mail) saves a mail rule: sender address or "@domain" → move to Junk, mark read; it shows in the rules
+  list like any other. None of it without a Junk folder or on a "Nur lesen" account.
 - **Contacts:** a sender can be saved as a person from the reader (`CreateContactSheet`). Mail never
   creates contacts on its own. A person can have several email addresses.
+- **A folder per forwarded address** (#213): under the rules, "Weitergeleitete Adressen" lists each writable
+  account's aliases. "Ordner und Regel anlegen" creates a top-level folder named after the address (the
+  server's delimiter replaced, `settings/aliasFolderRules.ts`) and a rule "An/Cc enthält die Adresse → in
+  den Ordner"; an alias that already has such a rule shows its folder. Only new mail moves, like every rule.
+  Forwarders that rewrite To (original address only in Delivered-To / X-Original-To) are not matched yet.
 - **Search palette:** a mail group next to the app's records (only with the client on).
 
 ## Architecture
@@ -440,6 +457,12 @@ only. The suite turns the experimental switch on itself.
   (CONDSTORE) and `:10144` (an IONOS-like profile without it), Mailpit SMTP on `:1025`, its UI on `:8025`.
   bookingum's e2e mailbox is `E2E_MAIL_USER` in `tests/e2e/helpers/mailSandbox.ts`; never use
   `testuser@example.test`, which belongs to the prototype's fuzz harness.
+- **Linux without Docker** (cloud sessions): `scripts/linux-mail-sandbox.sh start` installs and
+  starts the same ports (Dovecot from apt, Mailpit from GitHub); `scripts/linux-mail-sandbox.sh run
+<command>` runs a command with the D-Bus session, unlocked keyring and virtual display Electron's
+  safeStorage needs there. On Linux the test-only `canvas` package ships an old `libstdc++.so.6`
+  that jsdom loads into the mail worker, after which better-sqlite3 fails to load ("account could
+  not be opened"): delete that file from `canvas/build/Release/` so the system's is used.
 - Without the sandbox the mail e2e skips and the sandbox-backed vitest suites **fail** locally
   (`tests/helpers/sandboxGate.ts`; they skip with `CI` or `BOOKINGIUM_NO_SANDBOX=1`). A skip is not a pass.
 - `node scripts/mail-sandbox-counts.mjs` prints per-folder counts of the e2e mailbox: compare before and

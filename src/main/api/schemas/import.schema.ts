@@ -204,6 +204,8 @@ const TargetMappings = z.object({
 /** The rows of one CSV file; `name` is the file name without extension */
 export const ImportTable = z.object({
   name: z.string(),
+  // A title row above the table ("APRIL ART TOUR Herbst 2026"), '' for none
+  title: z.string(),
   headers: z.array(z.string()),
   rows: z.array(ImportRow),
   suggestedTarget: ImportTarget,
@@ -222,7 +224,9 @@ export type ImportTable = z.infer<typeof ImportTable>
 export const ImportFile = z.object({
   fileName: z.string(),
   // null: no header row with data rows below it
-  table: ImportTable.nullable()
+  table: ImportTable.nullable(),
+  // Every sheet of an Excel file in tab order (the first is `table`); [] for CSV
+  sheets: z.array(z.object({ name: z.string(), table: ImportTable.nullable() })).default([])
 })
 export type ImportFile = z.infer<typeof ImportFile>
 
@@ -235,7 +239,9 @@ export const ImportOptions = z.object({
   // import creates or completes, besides a Genre column ("Rock, Metal")
   genres: z.string(),
   // ISO code used when a row names no country, '' for none
-  defaultCountry: z.string()
+  defaultCountry: z.string(),
+  // #248: values of the file replace different stored ones (default: only empty fields fill)
+  overwrite: z.boolean().optional()
 })
 export type ImportOptions = z.infer<typeof ImportOptions>
 
@@ -256,7 +262,9 @@ export const ImportRequest = z.object({
   // Row numbers the user unticked in the preview
   excludedRows: z.array(z.number()).default([]),
   // null: no Verteiler
-  contactList: ImportContactList.nullable().default(null)
+  contactList: ImportContactList.nullable().default(null),
+  // #262: an employee who gets every record of the list shared (null: nobody)
+  shareWith: z.number().int().nullable().default(null)
 })
 export type ImportRequest = z.infer<typeof ImportRequest>
 
@@ -267,7 +275,11 @@ export type ImportEntityAction = z.infer<typeof ImportEntityAction>
 
 export const ImportEntityRef = z.object({
   label: z.string(),
-  action: ImportEntityAction
+  action: ImportEntityAction,
+  /** #248: the record ("person:id:5"), to match what an existing one gets */
+  key: z.string().optional(),
+  /** #248: for an existing record, the fields the import fills (or overwrites) */
+  fills: z.array(z.string()).optional()
 })
 export type ImportEntityRef = z.infer<typeof ImportEntityRef>
 
@@ -313,6 +325,8 @@ export const ImportResult = z.object({
   companies: ImportOutcome,
   persons: ImportOutcome,
   // The Verteiler the import filled (#154); added: records new to the list
-  contactList: z.object({ id: z.number(), name: z.string(), added: z.number() }).nullable()
+  contactList: z.object({ id: z.number(), name: z.string(), added: z.number() }).nullable(),
+  // #262: records shared with the employee of `shareWith`
+  shared: z.number().optional()
 })
 export type ImportResult = z.infer<typeof ImportResult>

@@ -37,6 +37,7 @@ const EMPTY_SNAPSHOT: InvoicePartySnapshotEntity = {
   source_company_id: null,
   source_band_id: null,
   source_person_id: null,
+  customer_number: null,
   legal_name: '',
   street: '',
   street_number: '',
@@ -135,6 +136,7 @@ export class InvoiceMapper {
       reverseChargeNote: entity.reverse_charge_note,
       buyerReference: entity.buyer_reference,
       xrechnung: entity.xrechnung,
+      createdInDatev: entity.created_in_datev ?? false,
       cancelsInvoiceId: entity.cancelsInvoice?.id ?? null,
       cancelsInvoiceIssueDate: entity.cancelsInvoice?.issue_date ?? null,
       cancelledByInvoiceId: entity.cancelledBy?.id ?? null,
@@ -170,6 +172,18 @@ export class InvoiceMapper {
       id: entity.id,
       companyId: entity.company_id,
       nextInvoiceNumber: entity.next_invoice_number,
+      numberFormat: entity.invoice_number_format as CompanyInvoiceSettingsDto['numberFormat'],
+      numberDigits: entity.invoice_number_digits,
+      numberYearlyReset: entity.invoice_number_yearly_reset,
+      numberYear: entity.invoice_number_year,
+      datevUploadEmail: entity.datev_upload_email,
+      datevUploadEmails: {
+        outgoing: entity.datev_upload_email,
+        incoming: entity.datev_upload_email_incoming,
+        cash: entity.datev_upload_email_cash,
+        other: entity.datev_upload_email_other,
+        credit_card: entity.datev_upload_email_credit_card
+      },
       createdAt: entity.created_at,
       updatedAt: entity.updated_at
     }
@@ -180,6 +194,7 @@ export class InvoiceMapper {
       id: entity.id,
       kind: entity.kind,
       legalName: entity.legal_name,
+      customerNumber: entity.customer_number,
       street: entity.street,
       streetNumber: entity.street_number,
       zipCode: entity.zip_code,

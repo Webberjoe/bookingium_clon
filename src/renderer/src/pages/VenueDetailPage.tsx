@@ -10,6 +10,9 @@ import { useEffect } from 'react'
 import { useParams, useNavigate, useRouterState, Link } from '@tanstack/react-router'
 import { useRecordMutations } from '@/hooks/useRecordMutations'
 import { trpcReact } from '@/lib/trpc'
+import { toast } from '@/lib/toast'
+import { Link2 } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { parseRecordId } from '@/lib/recordId'
 import { useVenueTabCounts } from '@/hooks/useTabCounts'
 import { RecordDetail, RecordDetailPage } from '@/components/detail/RecordDetailPage'
@@ -21,63 +24,162 @@ import {
   isMisplacedVenuePath,
   isVenueTab,
   VENUE_KIND_TERMS,
+  VENUE_TAB_ALIASES,
   venueDetailPath,
   venueListPath
 } from '@/components/venue/constants'
-import { AddressLines, Empty, EventsTable, Fields, InfoCard } from '@/components/detail/DetailParts'
+import { EventsTable } from '@/components/detail/DetailParts'
+import { addressBlock, contactFacts } from '@/components/detail/facts'
+import { FactSheet, LinkList, TabSection } from '@/components/detail/CompactParts'
+import { eventItems, upcoming } from '@/components/detail/relatedLinks'
 import { VENUE_KIND_LABELS, type VenueDto } from '../../../main/api/schemas/venue.schema'
+import { formatCapacity } from '../../../main/api/schemas/capacity'
+import { VenueMarketingCard } from '@/components/band/marketing/MarketingLinksCard'
+import { t } from '../../../main/i18n/translate'
 
-/** Overview: kind, capacity, genres, address, contact, promoter company, notes */
+/**
+ * Overview: the club's or festival's data in one sheet, the next events, its marketing entries
+ * and its contacts
+ */
 function OverviewTab({ venue }: { venue: VenueDto }) {
   const { contact } = venue
+  const navigate = useNavigate()
   const mapPreview = useMapPreview()
+  const events = trpcReact.dealMemo.listByVenue.useQuery(venue.id)
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <InfoCard label="Art / Kapazität">
-        {VENUE_KIND_LABELS[venue.kind]}
-        {venue.capacity ? ` · ${venue.capacity.toLocaleString('de-DE')} Personen` : ''}
-        {venue.genres && <p className="text-muted-foreground">Genres: {venue.genres}</p>}
-      </InfoCard>
-      {mapPreview.enabled && mapPreview.defaults && (
-        <InfoCard label="Gebietsschutz">
-          {formatClause(inheritClause(venue, defaultClause(mapPreview.defaults, venue.kind)))}
-          <p className="text-muted-foreground">
-            {hasOverride(venue)
-              ? 'Eigene Angabe; leere Felder vom Standard'
-              : `Standard für ${venue.kind === 'festival' ? 'Festivals' : 'Clubs'}`}
-          </p>
-        </InfoCard>
-      )}
-      <InfoCard label="Firma (Veranstalter)">
-        {venue.company ? (
-          <Link
-            to="/companies/$companyId"
-            params={{ companyId: String(venue.company.id) }}
-            className="font-medium hover:underline"
+    <div className="space-y-6">
+      <CompanySuggestion venue={venue} />
+      <FactSheet
+        groups={[
+          {
+            title: VENUE_KIND_LABELS[venue.kind],
+            facts: [
+              [
+                t('Kapazität'),
+                venue.capacity
+                  ? t('{{formatCapacity}} Personen', {
+                      formatCapacity: formatCapacity(venue.capacityMin, venue.capacity)
+                    })
+                  : null
+              ],
+              [t('Genres'), venue.genres],
+              [
+                t('Veranstalter'),
+                venue.company && (
+                  <Link
+                    to="/companies/$companyId"
+                    params={{ companyId: String(venue.company.id) }}
+                    className="font-medium hover:underline"
+                  >
+                    {venue.company.name}
+                  </Link>
+                )
+              ],
+              [
+                t('Gebietsschutz'),
+                mapPreview.enabled &&
+                  mapPreview.defaults &&
+                  `${formatClause(inheritClause(venue, defaultClause(mapPreview.defaults, venue.kind)))} (${
+                    hasOverride(venue)
+                      ? t('eigene Angabe')
+                      : t('Standard für {{value}}', {
+                          value: venue.kind === 'festival' ? t('Festivals') : t('Clubs')
+                        })
+                  })`
+              ]
+            ]
+          },
+          {
+            title: t('Kontakt'),
+            facts: [...contactFacts(contact), [t('Adresse'), addressBlock(venue.address)]]
+          },
+          {
+            title: t('Anmerkungen'),
+            facts: [
+              [
+                t('Notiz'),
+                venue.notes && <span className="whitespace-pre-wrap">{venue.notes}</span>
+              ]
+            ]
+          }
+        ]}
+      />
+      <LinkList
+        title={t('Nächste Events')}
+        items={eventItems(upcoming(events.data), (event) => event.bandName)}
+        action={
+          <button
+            type="button"
+            className="text-sm text-primary hover:underline"
+            onClick={() => navigate({ to: '.', search: { tab: 'events' } as never, replace: true })}
           >
-            {venue.company.name}
-          </Link>
-        ) : (
-          <Empty />
-        )}
-      </InfoCard>
-      <InfoCard label="Adresse">
-        <AddressLines address={venue.address} />
-      </InfoCard>
-      <InfoCard label="Kontakt">
-        <Fields
-          fields={[
-            ['E-Mail', contact?.email],
-            ['Telefon', contact?.phone],
-            ['Mobil', contact?.mobilePhone],
-            ['Website', contact?.homepage]
-          ]}
-        />
-      </InfoCard>
-      <div className="md:col-span-2">
-        <InfoCard label="Anmerkungen">
-          {venue.notes ? <p className="whitespace-pre-wrap">{venue.notes}</p> : <Empty />}
-        </InfoCard>
+            {t('Alle Events')}
+          </button>
+        }
+      />
+      <VenueMarketingCard venueId={venue.id} />
+      <TabSection id="section-contacts" title={t('Ansprechpartner')}>
+        <MembersPanel entityType="venue" entityId={venue.id} />
+      </TabSection>
+      {venue.company && (
+        <TabSection
+          id="section-company-contacts"
+          title={t('Ansprechpartner bei {{name}}', { name: venue.company.name })}
+        >
+          <MembersPanel entityType="company" entityId={venue.company.id} />
+        </TabSection>
+      )}
+    </div>
+  )
+}
+
+/**
+ * While the venue has no company: the club's own company (same name), linked with one click.
+ * Its contacts then show here too. The promoter (LoPro) stays on the events.
+ */
+function CompanySuggestion({ venue }: { venue: VenueDto }) {
+  const utils = trpcReact.useUtils()
+  const suggestions = trpcReact.venue.companySuggestions.useQuery(
+    { venueId: venue.id },
+    { enabled: !venue.company }
+  )
+  const link = trpcReact.venue.linkCompany.useMutation({
+    onSuccess: () => {
+      void utils.venue.invalidate()
+      void utils.company.invalidate()
+      toast.success(t('Firma verknüpft'), {
+        description: t('Ihre Ansprechpartner stehen jetzt auch hier.')
+      })
+    },
+    onError: (error) =>
+      toast.error(t('Firma konnte nicht verknüpft werden'), { description: error.message })
+  })
+  if (venue.company || !suggestions.data?.length) return null
+  return (
+    <div
+      className="flex flex-col gap-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-sm"
+      data-testid="venue-company-suggestion"
+    >
+      <div className="flex items-start gap-2">
+        <Link2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+        <span>
+          {t(
+            'Es gibt eine Firma mit dem Namen dieses Eintrags. Ist das die Firma des Clubs? Verknüpft stehen ihre Ansprechpartner und Angaben auch hier.'
+          )}
+        </span>
+      </div>
+      <div className="flex flex-wrap gap-2 pl-6">
+        {suggestions.data.map((company) => (
+          <Button
+            key={company.id}
+            size="sm"
+            variant="outline"
+            disabled={link.isPending}
+            onClick={() => link.mutate({ venueId: venue.id, companyId: company.id })}
+          >
+            {t('{{name}} verknüpfen', { name: company.name })}
+          </Button>
+        ))}
       </div>
     </div>
   )
@@ -88,10 +190,14 @@ function EventsTab({ venue }: { venue: VenueDto }) {
   const events = trpcReact.dealMemo.listByVenue.useQuery(venue.id)
   return (
     <EventsTable
-      label={`Events ${venue.kind === 'festival' ? 'des Festivals' : 'des Clubs'}`}
+      label={t('Events {{value}}', {
+        value: venue.kind === 'festival' ? t('des Festivals') : t('des Clubs')
+      })}
       query={events}
-      empty={`Noch keine Events ${venue.kind === 'festival' ? 'auf diesem Festival' : 'in diesem Club'}.`}
-      columns={[{ header: 'Band', cell: (event) => event.bandName }]}
+      empty={t('Noch keine Events {{value}}.', {
+        value: venue.kind === 'festival' ? t('auf diesem Festival') : t('in diesem Club')
+      })}
+      columns={[{ header: t('Band'), cell: (event) => event.bandName }]}
     />
   )
 }
@@ -107,7 +213,7 @@ export default function VenueDetailPage() {
   const counts = useVenueTabCounts(id)
   const navigate = useNavigate()
   // The shell reads the tab too; the redirect below keeps it
-  const activeTab = useDetailTab(isVenueTab, 'overview')
+  const activeTab = useDetailTab(isVenueTab, 'overview', VENUE_TAB_ALIASES)
   const utils = trpcReact.useUtils()
   const sheet = useFormSheet<VenueDto>()
   const pathname = useRouterState({ select: (state) => state.location.pathname })
@@ -118,7 +224,7 @@ export default function VenueDetailPage() {
   const mutations = useRecordMutations({
     procedures: trpcReact.venue,
     utils: utils.venue,
-    noun: venue ? VENUE_KIND_TERMS[venue.kind].singular : 'Eintrag',
+    noun: venue ? VENUE_KIND_TERMS[venue.kind].singular : t('Eintrag'),
     label: (venue: VenueDto) => venue.name,
     deleteInput: (venue) => ({ id: venue.id }),
     onSaved: sheet.close,
@@ -143,21 +249,21 @@ export default function VenueDetailPage() {
     <RecordDetailPage
       id={id}
       query={query}
-      loading="Wird geladen…"
+      loading={t('Wird geladen…')}
       notFound={{
-        text: 'Club oder Festival nicht gefunden.',
-        backLabel: 'Zurück zu den Clubs',
+        text: t('Club oder Festival nicht gefunden.'),
+        backLabel: t('Zurück zu den Clubs'),
         onBack: () => navigate({ to: '/clubs' })
       }}
     >
       {(venue) => {
         const copy = VENUE_KIND_TERMS[venue.kind]
-        const ofVenue = venue.kind === 'festival' ? 'des Festivals' : 'des Clubs'
+        const ofVenue = venue.kind === 'festival' ? t('des Festivals') : t('des Clubs')
         return (
           <RecordDetail
             record={{ type: 'venue', id: venue.id, name: venue.name }}
             back={{
-              label: `Alle ${copy.plural}`,
+              label: t('Alle {{plural}}', { plural: copy.plural }),
               onBack: () => navigate({ to: venueListPath(venue.kind) })
             }}
             subtitle={[VENUE_KIND_LABELS[venue.kind], venue.address?.city]
@@ -167,29 +273,25 @@ export default function VenueDetailPage() {
             onDelete={() => mutations.deleteNow(venue)}
             deleting={mutations.isDeleting}
             isTab={isVenueTab}
+            aliases={VENUE_TAB_ALIASES}
             tabs={[
-              { id: 'overview', label: 'Übersicht', content: <OverviewTab venue={venue} /> },
-              {
-                id: 'contacts',
-                label: 'Ansprechpartner',
-                count: counts.contacts,
-                content: <MembersPanel entityType="venue" entityId={venue.id} />
-              },
+              { id: 'overview', label: t('Übersicht'), content: <OverviewTab venue={venue} /> },
               {
                 id: 'events',
-                label: 'Events',
+                label: t('Events'),
                 count: counts.events,
+                hideWhenEmpty: true,
                 content: <EventsTab venue={venue} />
               }
             ]}
-            documents={{ count: counts.documents, title: `Dokumente ${ofVenue}` }}
+            documents={{ count: counts.documents, title: t('Dokumente {{ofVenue}}', { ofVenue }) }}
           >
             <FormSheet
               isOpen={sheet.isOpen}
               onClose={sheet.close}
               mode="edit"
               title={`${copy.singular} bearbeiten`}
-              description="Angaben aktualisieren."
+              description={t('Angaben aktualisieren.')}
             >
               <VenueForm
                 mode="edit"

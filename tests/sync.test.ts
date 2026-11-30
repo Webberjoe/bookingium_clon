@@ -2,12 +2,13 @@
 // share a folder. Joining merges the joiner's data without duplicates, edits travel both ways,
 // concurrent edits merge per field, deletes win, unique clashes alias or become conflicts, files
 // follow, and a restored backup takes a new identity.
-import { describe, it, expect, beforeEach, afterEach } from 'vitest'
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest'
 import Database from 'better-sqlite3'
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import { migrate } from 'drizzle-orm/better-sqlite3/migrator'
 import { eq } from 'drizzle-orm'
 import {
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -19,7 +20,7 @@ import {
 import { join, resolve } from 'path'
 import { tmpdir } from 'os'
 import { schema } from '../src/main/db/schema'
-import { SyncEngine, createGroup } from '../src/main/sync/engine'
+import { HEARTBEAT_MS, SyncEngine, createGroup } from '../src/main/sync/engine'
 import { prepareJoin } from '../src/main/sync/join'
 import { FolderTransport } from '../src/main/sync/transport'
 import { configureRowIds, idRange } from '../src/main/sync/ids'
@@ -45,16 +46,23 @@ type Computer = {
 let base: string
 let shared: string
 let clockMs: number
+/** Every database a test opened: closed in afterEach, so Windows can remove the folder after a failure */
+let opened: Database.Database[] = []
+/** A migrated database, made once: every computer starts from a copy, so the slow Windows runner
+ * does not run the whole migration chain for each of them */
+let template: string
+let templateDir: string
 
 function openComputer(name: string): Computer {
   const root = join(base, name)
   const dataDir = join(root, 'data')
   mkdirSync(dataDir, { recursive: true })
   mkdirSync(join(root, 'storage'), { recursive: true })
+  copyFileSync(template, join(dataDir, 'bookingum.db'))
   const sqlite = new Database(join(dataDir, 'bookingum.db'))
+  opened.push(sqlite)
   sqlite.pragma('journal_mode = WAL')
   const db = drizzle(sqlite, { schema })
-  migrate(db, { migrationsFolder: MIGRATIONS })
   return {
     name,
     root,
@@ -126,6 +134,7 @@ async function join_(c: Computer): Promise<Computer> {
   })
   expect(outcome?.error).toBeNull()
   const sqlite = new Database(join(c.dataDir, 'bookingum.db'))
+  opened.push(sqlite)
   const next: Computer = { ...c, sqlite, db: drizzle(sqlite, { schema }), engine: null }
   next.engine = new SyncEngine(engineOptions(next))
   expect(next.engine.deviceId).toBe(prepared.device)
@@ -168,6 +177,18 @@ const people = (c: Computer) =>
       .all() as Array<{ n: string }>
   ).map((r) => r.n)
 
+beforeAll(() => {
+  templateDir = mkdtempSync(join(tmpdir(), 'bookingium-sync-template-'))
+  template = join(templateDir, 'bookingum.db')
+  const sqlite = new Database(template)
+  migrate(drizzle(sqlite, { schema }), { migrationsFolder: MIGRATIONS })
+  sqlite.close()
+})
+
+afterAll(() => {
+  rmSync(templateDir, { recursive: true, force: true })
+})
+
 beforeEach(() => {
   base = mkdtempSync(join(tmpdir(), 'bookingium-sync-'))
   shared = join(base, 'Google Drive', 'Bookingium')
@@ -177,6 +198,8 @@ beforeEach(() => {
 
 afterEach(() => {
   configureRowIds(null)
+  for (const sqlite of opened) if (sqlite.open) sqlite.close()
+  opened = []
   rmSync(base, { recursive: true, force: true })
 })
 
@@ -225,15 +248,25 @@ describe('building blocks', () => {
   })
 })
 
-describe('two computers', () => {
+// Real files on both sides: databases, backups, the shared folder. Windows runners take 5-20 s per
+// test here (under 1 s locally), so the suite gets more than the default 15 s
+describe('two computers', { timeout: 60_000 }, () => {
   it('joins without duplicates and then carries edits both ways', async () => {
-    const a = openComputer('vater')
-    const b = openComputer('sohn')
+    const a = openComputer('buero')
+    const b = openComputer('laptop')
     // both already work with the app
-    const agencyA = company(a, 'Agentur Schober GmbH')
+    const agencyA = company(a, 'Agentur Muster GmbH')
     band(a, 'Pretty Wild', agencyA)
     person(a, 'Max', 'Mustermann', 'max@example.org')
-    const agencyB = company(b, 'agentur schober gmbh')
+    const agencyB = company(b, 'agentur muster gmbh')
+    // updated_at has whole seconds: pin the order, so the group's spelling is the newer one and
+    // stays (merge.ts takes the joiner's values only when its record was edited later)
+    for (const [c, id, at] of [
+      [a, agencyA, '2026-11-01 10:00:00'],
+      [b, agencyB, '2026-11-01 09:00:00']
+    ] as const) {
+      c.sqlite.prepare('UPDATE company SET updated_at = ? WHERE id = ?').run(at, id)
+    }
     band(b, 'Pretty Wild', agencyB)
     band(b, 'Neue Band', agencyB)
     person(b, 'Max', 'Mustermann', 'max@example.org')
@@ -244,7 +277,7 @@ describe('two computers', () => {
     await sync(b2, a)
 
     for (const c of [a, b2]) {
-      expect(names(c, 'company')).toEqual(['Agentur Schober GmbH'])
+      expect(names(c, 'company')).toEqual(['Agentur Muster GmbH'])
       expect(names(c, 'band')).toEqual(['Neue Band', 'Pretty Wild'])
       expect(people(c)).toEqual(['Erika Musterfrau', 'Max Mustermann'])
     }
@@ -258,7 +291,7 @@ describe('two computers', () => {
     as(a, () =>
       a.db
         .update(schema.band)
-        .set({ notes: 'vom Vater' })
+        .set({ notes: 'vom Büro' })
         .where(eq(schema.band.name, 'Neue Band'))
         .run()
     )
@@ -271,7 +304,7 @@ describe('two computers', () => {
           notes: string
         }
       ).notes
-    ).toBe('vom Vater')
+    ).toBe('vom Büro')
     // ids of the second computer come from its own range
     const { first, last } = idRange(b2.engine!.prefix)
     expect(newB).toBeGreaterThanOrEqual(first)
@@ -305,6 +338,30 @@ describe('two computers', () => {
         founded: '2001-01-01'
       })
     }
+    a.sqlite.close()
+    b2.sqlite.close()
+  })
+
+  it('an unsent edit here is not overwritten by an older edit of the same field', async () => {
+    const a = openComputer('a')
+    const b = openComputer('b')
+    const agency = company(a, 'Agentur')
+    const id = band(a, 'Band', agency)
+    await setUp(a)
+    const b2 = await join_(b)
+    await sync(b2, a)
+
+    as(a, () => a.db.update(schema.band).set({ notes: 'A' }).where(eq(schema.band.id, id)).run())
+    await sync(a)
+    // made after A's edit went out, but not packed yet when B takes A's batch
+    as(b2, () =>
+      b2.db.update(schema.band).set({ notes: 'B neuer' }).where(eq(schema.band.id, id)).run()
+    )
+    await sync(b2, a)
+    for (const c of [a, b2])
+      expect(c.sqlite.prepare('SELECT notes FROM band WHERE id = ?').get(id)).toEqual({
+        notes: 'B neuer'
+      })
     a.sqlite.close()
     b2.sqlite.close()
   })
@@ -373,8 +430,8 @@ describe('two computers', () => {
       as(c, () =>
         c.db.insert(schema.invoice).values({ company_id: agency, invoice_number: 7, notes }).run()
       )
-    invoice(a, 'vom Vater')
-    invoice(b2, 'vom Sohn')
+    invoice(a, 'vom Büro')
+    invoice(b2, 'vom Laptop')
     await sync(a, b2, a)
     const conflicts = a.sqlite.prepare('SELECT message FROM sync_conflict').all() as Array<{
       message: string
@@ -462,5 +519,29 @@ describe('two computers', () => {
     expect(names(b2, 'band')).toContain('Danach')
     a2.sqlite.close()
     b2.sqlite.close()
+  })
+})
+
+describe('device heartbeat', { timeout: 60_000 }, () => {
+  const deviceFile = (c: Computer) =>
+    JSON.parse(
+      readFileSync(join(shared, 'geraete', c.engine!.deviceId, 'geraet.json'), 'utf-8')
+    ) as { lastSeenAt?: string; appVersion: string }
+
+  it('refreshes lastSeenAt every few minutes, not on every run', async () => {
+    const a = openComputer('a')
+    await setUp(a)
+    await sync(a)
+    const first = deviceFile(a).lastSeenAt
+    expect(first).toBeTruthy()
+
+    // a run right after leaves the file alone (no upload for the cloud client)
+    await sync(a)
+    expect(deviceFile(a).lastSeenAt).toBe(first)
+
+    clockMs += HEARTBEAT_MS
+    await sync(a)
+    const next = deviceFile(a).lastSeenAt!
+    expect(next > first!).toBe(true)
   })
 })

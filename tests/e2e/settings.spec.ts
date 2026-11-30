@@ -70,6 +70,33 @@ test('settings page saves defaults and creates a backup', async () => {
   await expect(page.getByRole('combobox', { name: 'Eigene Firma' })).toHaveText('Soundwave Records')
 })
 
+test('the own company is created and edited in settings, with what an invoice lacks', async () => {
+  const { page } = h
+  await page.getByRole('link', { name: 'Einstellungen' }).first().click()
+  await page.getByRole('tab', { name: 'Allgemein' }).click()
+
+  await page.getByRole('button', { name: 'Eigene Firma neu anlegen' }).click()
+  const sheet = page.getByRole('dialog', { name: 'Eigene Firma anlegen' })
+  await sheet.getByLabel('Firmenname').fill('Beispiel Agentur GmbH')
+  await sheet.getByRole('button', { name: 'Anlegen' }).click()
+  await expect(sheet).toBeHidden()
+  await expect(page.getByRole('combobox', { name: 'Eigene Firma' })).toHaveText(
+    'Beispiel Agentur GmbH'
+  )
+  // A name alone is not enough for an invoice
+  await expect(page.getByText(/Für Rechnungen fehlt noch: Adresse/)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Eigene Firma bearbeiten' }).click()
+  const edit = page.getByRole('dialog', { name: 'Eigene Firma bearbeiten' })
+  await expect(edit.getByLabel('Firmenname')).toHaveValue('Beispiel Agentur GmbH')
+  await edit.getByLabel('Firmenname').fill('Beispiel Agentur GmbH & Co. KG')
+  await edit.getByRole('button', { name: 'Speichern' }).click()
+  await expect(edit).toBeHidden()
+  await expect(page.getByRole('combobox', { name: 'Eigene Firma' })).toHaveText(
+    'Beispiel Agentur GmbH & Co. KG'
+  )
+})
+
 test('backups with a password: set, backed up encrypted, restore asks for it (#54)', async () => {
   const { page } = h
   const target = mkdtempSync(join(tmpdir(), 'bookingum-backup-enc-'))
@@ -117,7 +144,8 @@ test('backups with a password: set, backed up encrypted, restore asks for it (#5
     await unlock.getByLabel('Passwort der Sicherung').fill('e2e-passwort-1')
     await unlock.getByRole('button', { name: 'Weiter' }).click()
     const confirm = page.getByRole('dialog', { name: 'Sicherung wiederherstellen?' })
-    await expect(confirm.getByText(/ersetzt alle aktuellen Daten und Dokumente/)).toBeVisible()
+    // "und Dokumente" only when the backup holds documents (the internal seed adds logos)
+    await expect(confirm.getByText(/ersetzt alle aktuellen Daten/)).toBeVisible()
     await confirm.getByRole('button', { name: 'Abbrechen' }).click()
     await expect(confirm).toBeHidden()
 

@@ -1,12 +1,28 @@
-import { ChevronDown, Download, FilePlus, Paperclip } from 'lucide-react'
+import { Building2, ChevronDown, Disc3, Download, FilePlus, Paperclip, Receipt } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { MessageDetail } from '../../../../main/mailclient/core/types'
 import { NOT_LOADED_NOTE } from './completion'
 import { formatSize } from './format'
+import { CompanyEnrichmentHint } from '@/components/company/CompanyEnrichmentHint'
+import { t } from '../../../../main/i18n/translate'
 
 type Attachments = MessageDetail['attachments']
+
+/** #222: a PDF or XML attachment may be an e-invoice */
+const mayBeEInvoice = (a: Attachments[number]): boolean =>
+  /\.(pdf|xml)$/i.test(a.filename ?? '') || /pdf|xml/i.test(a.contentType)
+
+/** #225: what can become a receipt: PDF, e-invoice XML, or a photo */
+const mayBeReceipt = (a: Attachments[number]): boolean =>
+  mayBeEInvoice(a) ||
+  /\.(jpe?g|png)$/i.test(a.filename ?? '') ||
+  /image\/(jpeg|png)/i.test(a.contentType)
+
+/** #289: what can be a label copy: an Excel workbook or a PDF report */
+const mayBeLabelCopy = (a: { filename: string | null }): boolean =>
+  /\.(xlsx|pdf)$/i.test(a.filename ?? '')
 
 /** "Save all" for several attachments, then one chip per attachment */
 export function MessageAttachments({
@@ -15,7 +31,11 @@ export function MessageAttachments({
   openAttachment,
   saveAttachmentAs,
   saveAllAttachments,
-  toDocuments
+  toDocuments,
+  toCompany,
+  toReceipt,
+  toLabelCopy,
+  accountId
 }: {
   message: MessageDetail
   /** S1: the whole message is being downloaded; every file action waits for it */
@@ -25,15 +45,27 @@ export function MessageAttachments({
   saveAllAttachments: () => Promise<void>
   /** C5 / F10: opens the "save as document" dialog for the picked attachments */
   toDocuments: (pick: (done: MessageDetail) => Attachments) => Promise<void>
+  /** #222: opens "Firma aus E-Rechnung" for the attachment */
+  toCompany?: (partId: string) => Promise<void>
+  /** #225: opens "Beleg speichern" for the attachment */
+  toReceipt?: (partId: string) => Promise<void>
+  /** #289: reads the attachment as a release's label copy */
+  toLabelCopy?: (partId: string) => Promise<void>
+  /** #236: the account, to check invoice attachments against the companies */
+  accountId?: string
 }) {
   return (
     <>
       {message.attachments.filter((a) => !a.isInline).length > 1 && (
         // F10: "save all" belongs to the whole set, not to one attachment's menu
         // I16 item 22: aria-label on a plain div is ignored; a role makes the name reach assistive tech
-        <div role="group" className="flex flex-wrap items-center gap-2" aria-label="Alle Anhänge">
+        <div
+          role="group"
+          className="flex flex-wrap items-center gap-2"
+          aria-label={t('Alle Anhänge')}
+        >
           <span className="text-xs text-muted-foreground">
-            {message.attachments.filter((a) => !a.isInline).length} Anhänge
+            {message.attachments.filter((a) => !a.isInline).length} {t('Anhänge')}
           </span>
           <Button
             variant="ghost"
@@ -42,7 +74,7 @@ export function MessageAttachments({
             disabled={downloading}
           >
             <Download />
-            Alle speichern…
+            {t('Alle speichern…')}
           </Button>
           <Button
             variant="ghost"
@@ -51,13 +83,13 @@ export function MessageAttachments({
             disabled={downloading}
           >
             <FilePlus />
-            Alle als Dokument…
+            {t('Alle als Dokument…')}
           </Button>
         </div>
       )}
 
       {message.attachments.length > 0 && (
-        <ul className="flex flex-wrap gap-2" aria-label="Anhänge">
+        <ul className="flex flex-wrap gap-2" aria-label={t('Anhänge')}>
           {message.attachments
             .filter((a) => !a.isInline)
             .map((a) => (
@@ -66,16 +98,16 @@ export function MessageAttachments({
                       three actions do not clutter the chip */}
                 <Popover>
                   <PopoverAnchor asChild>
-                    <ButtonGroup aria-label={a.filename || 'Anhang'}>
+                    <ButtonGroup aria-label={a.filename || t('Anhang')}>
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => void openAttachment(a.partId)}
                         disabled={downloading}
-                        title={`${a.contentType} · ${message.complete ? 'öffnen' : NOT_LOADED_NOTE}`}
+                        title={`${a.contentType} · ${message.complete ? t('öffnen') : NOT_LOADED_NOTE}`}
                       >
                         <Paperclip />
-                        <span className="max-w-56 truncate">{a.filename || 'Anhang'}</span>
+                        <span className="max-w-56 truncate">{a.filename || t('Anhang')}</span>
                         {/* S1: until the download, the size is BODYSTRUCTURE's estimate */}
                         <span className="text-muted-foreground">
                           {message.complete ? '' : '≈ '}
@@ -90,9 +122,11 @@ export function MessageAttachments({
                           variant="outline"
                           size="sm"
                           className="px-1.5"
-                          aria-label={`${a.filename || 'Anhang'}: weitere Aktionen`}
+                          aria-label={t('{{value}}: weitere Aktionen', {
+                            value: a.filename || t('Anhang')
+                          })}
                           disabled={downloading}
-                          title="Weitere Aktionen"
+                          title={t('Weitere Aktionen')}
                         >
                           <ChevronDown />
                         </Button>
@@ -107,7 +141,7 @@ export function MessageAttachments({
                       onClick={() => void saveAttachmentAs(a.partId)}
                     >
                       <Download className="size-4 shrink-0 text-muted-foreground" />
-                      Speichern unter…
+                      {t('Speichern unter…')}
                     </button>
                     <button
                       type="button"
@@ -119,14 +153,58 @@ export function MessageAttachments({
                       }
                     >
                       <FilePlus className="size-4 shrink-0 text-muted-foreground" />
-                      Als Dokument speichern…
+                      {t('Als Dokument speichern…')}
                     </button>
+                    {toCompany && mayBeEInvoice(a) && (
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                        onClick={() => void toCompany(a.partId)}
+                      >
+                        <Building2 className="size-4 shrink-0 text-muted-foreground" />
+                        {t('Firma aus E-Rechnung…')}
+                      </button>
+                    )}
+                    {toReceipt && mayBeReceipt(a) && (
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                        onClick={() => void toReceipt(a.partId)}
+                      >
+                        <Receipt className="size-4 shrink-0 text-muted-foreground" />
+                        {t('Als Beleg speichern…')}
+                      </button>
+                    )}
+                    {toLabelCopy && mayBeLabelCopy(a) && (
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                        onClick={() => void toLabelCopy(a.partId)}
+                      >
+                        <Disc3 className="size-4 shrink-0 text-muted-foreground" />
+                        {t('Als Labelcopy einlesen…')}
+                      </button>
+                    )}
                   </PopoverContent>
                 </Popover>
               </li>
             ))}
         </ul>
       )}
+
+      {/* #236: an invoice of a known company with empty fields; only once downloaded */}
+      {accountId &&
+        message.complete &&
+        message.attachments
+          .filter((a) => !a.isInline && mayBeEInvoice(a))
+          .slice(0, 3)
+          .map((a) => (
+            <CompanyEnrichmentHint
+              key={a.partId}
+              source={{ kind: 'attachment', accountId, messageId: message.id, partId: a.partId }}
+              senderEmail={message.fromEmail}
+            />
+          ))}
     </>
   )
 }

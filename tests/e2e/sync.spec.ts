@@ -16,8 +16,8 @@ let dataB: string
 test.beforeAll(() => {
   base = mkdtempSync(join(tmpdir(), 'bookingum-sync-'))
   shared = join(base, 'Google Drive')
-  dataA = join(base, 'vater')
-  dataB = join(base, 'sohn')
+  dataA = join(base, 'buero')
+  dataB = join(base, 'laptop')
   for (const dir of [shared, dataA, dataB]) mkdirSync(dir, { recursive: true })
 })
 
@@ -58,9 +58,12 @@ test('sets up, joins without duplicates and carries a new band across', async ()
   await a.page.waitForSelector('text=Dashboard', { timeout: 20_000 })
   const before = counts(dataA)
   await openSync(a)
-  await a.page.getByRole('button', { name: 'Abgleich einrichten…' }).click()
+  await a.page.locator('#settings-sync').getByRole('button', { name: 'Ordner wählen…' }).click()
   await a.page.getByRole('button', { name: 'Einrichten', exact: true }).click()
-  await expect(a.page.getByText('Gemeinsamer Ordner')).toBeVisible({ timeout: 20_000 })
+  // The toast: the card shows „Gemeinsamer Ordner“ before anything is set up too
+  await expect(
+    a.page.locator('[data-sonner-toast]').filter({ hasText: 'Abgleich eingerichtet' })
+  ).toBeVisible({ timeout: 60_000 })
   await a.close()
 
   // the second computer, with the same demo data of its own, joins (the app restarts)
@@ -71,9 +74,13 @@ test('sets up, joins without duplicates and carries a new band across', async ()
   await b.app.evaluate(({ app }) => {
     app.relaunch = (() => {}) as never
   })
-  await b.page.getByRole('button', { name: 'Abgleich einrichten…' }).click()
+  await b.page.locator('#settings-sync').getByRole('button', { name: 'Ordner wählen…' }).click()
   await b.page.getByRole('button', { name: 'Zusammenführen und neu starten' }).click()
-  await expect(b.page.getByText('Daten zusammengeführt')).toBeVisible({ timeout: 30_000 })
+  // The toast, not the card: its text says „Beim Beitreten werden die Daten zusammengeführt“ all
+  // the time, which passed before the join was staged; the app was then closed in the middle of it
+  await expect(
+    b.page.locator('[data-sonner-toast]').filter({ hasText: 'Daten zusammengeführt' })
+  ).toBeVisible({ timeout: 60_000 })
   await b.app.waitForEvent('close', { timeout: 30_000 }).catch(() => {})
   await b.close().catch(() => {})
   expect(counts(dataB)).toEqual(before)
@@ -93,7 +100,7 @@ test('sets up, joins without duplicates and carries a new band across', async ()
   const companyId = (db.prepare('SELECT id FROM company LIMIT 1').get() as { id: number }).id
   db.prepare('INSERT INTO band (id, name, company_id) VALUES (?, ?, ?)').run(
     prefix * 2 ** 33 + 1,
-    'Vom Sohn angelegt',
+    'Vom Laptop angelegt',
     companyId
   )
   db.close()
@@ -111,7 +118,7 @@ test('sets up, joins without duplicates and carries a new band across', async ()
   await expect(a2.page.getByText('Abgeglichen', { exact: true })).toBeVisible({ timeout: 20_000 })
   await expect(a2.page.getByText('(dieser Computer)')).toBeVisible()
   await a2.page.getByRole('link', { name: 'Bands' }).first().click()
-  await expect(a2.page.getByText('Vom Sohn angelegt')).toBeVisible({ timeout: 10_000 })
+  await expect(a2.page.getByText('Vom Laptop angelegt')).toBeVisible({ timeout: 10_000 })
   await a2.close()
   // nothing doubled: A has its data plus the one new band
   expect(counts(dataA)).toEqual({ ...before, band: before.band + 1 })
