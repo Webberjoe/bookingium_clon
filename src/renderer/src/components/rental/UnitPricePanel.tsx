@@ -66,7 +66,11 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
       {editing ? (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            {field('pricePersonNight', t('Preis pro Person und Nacht (€)'), t('z. B. 42,50'))}
+            {field(
+              'pricePersonNight',
+              t('Preis pro Person und Nacht (€, inkl. MwSt.)'),
+              t('z. B. 42,50')
+            )}
             {field('petFee', t('Haustier pro Aufenthalt (€)'))}
             {field('taxAdultNight', t('Kurbeitrag Erwachsene pro Nacht (€)'))}
             {field('taxChildNight', t('Kurbeitrag Kinder pro Nacht (€)'))}

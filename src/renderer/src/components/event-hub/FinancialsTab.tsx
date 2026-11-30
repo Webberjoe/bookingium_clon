@@ -26,7 +26,7 @@ import {
   type DepositDraft
 } from './depositDrafts'
 import { t } from '../../../../main/i18n/translate'
-import { isFieldShown } from '../../../../main/edition/edition'
+import { isFieldShown, isModuleShown } from '../../../../main/edition/edition'
 
 export interface FinancialsTabProps {
   event: DealMemoDetailDto
@@ -310,7 +310,8 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
             {t('Vertrag (Gage)')}
           </h3>
           <div className="mb-4 flex flex-wrap gap-x-6 gap-y-2">
-            <ExternalDoneToggle eventId={event.id} step="contract" />
+            {/* Branchenprofil (clone): no contract outside music */}
+            {isModuleShown('contract') && <ExternalDoneToggle eventId={event.id} step="contract" />}
             <ExternalDoneToggle eventId={event.id} step="deposit" />
           </div>
           {isEditing ? (
@@ -427,64 +428,68 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                   )}
                 </p>
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="contract-sent-at">{t('Vertrag verschickt am')}</Label>
-                <Input
-                  id="contract-sent-at"
-                  type="date"
-                  value={contractSentAt}
-                  onChange={(e) => setContractSentAt(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('Wird gesetzt, wenn der Vertrag aus Bookingium verschickt wird')}
-                </p>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="contract-returned-at">{t('Unterschrieben zurück am')}</Label>
-                <Input
-                  id="contract-returned-at"
-                  type="date"
-                  value={contractReturnedAt}
-                  onChange={(e) => setContractReturnedAt(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('Bis dahin steht der Vertrag unter „Offene Punkte“')}
-                </p>
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="event-representing-company">
-                  {t('Vertreten durch (Management)')}
-                </Label>
-                <SearchableSelect
-                  id="event-representing-company"
-                  className="max-w-md"
-                  value={representingCompanyId}
-                  onChange={setRepresentingCompanyId}
-                  options={companyOptions}
-                  noneLabel={t('Standard: {{defaultRepresentationName}}', {
-                    defaultRepresentationName
-                  })}
-                  searchPlaceholder={t('Firma suchen…')}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t(
-                    'Vertritt die Band in diesem Vertrag (Briefkopf, „vertreten durch“, Unterschrift VP1). Nur setzen, wenn es vom Management der Band abweicht.'
-                  )}
-                </p>
-              </div>
-              <div className="space-y-2 md:col-span-2">
-                <Label htmlFor="contract-notes">{t('Sondervereinbarungen (Vertrag)')}</Label>
-                <Textarea
-                  id="contract-notes"
-                  rows={3}
-                  placeholder={t('Zusätzliche vertragliche Vereinbarungen für dieses Event…')}
-                  value={contractNotes}
-                  onChange={(e) => setContractNotes(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">
-                  {t('Wird im Vertrag als Abschnitt „Sondervereinbarungen“ angehängt.')}
-                </p>
-              </div>
+              {isModuleShown('contract') && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="contract-sent-at">{t('Vertrag verschickt am')}</Label>
+                    <Input
+                      id="contract-sent-at"
+                      type="date"
+                      value={contractSentAt}
+                      onChange={(e) => setContractSentAt(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t('Wird gesetzt, wenn der Vertrag aus Bookingium verschickt wird')}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="contract-returned-at">{t('Unterschrieben zurück am')}</Label>
+                    <Input
+                      id="contract-returned-at"
+                      type="date"
+                      value={contractReturnedAt}
+                      onChange={(e) => setContractReturnedAt(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t('Bis dahin steht der Vertrag unter „Offene Punkte“')}
+                    </p>
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="event-representing-company">
+                      {t('Vertreten durch (Management)')}
+                    </Label>
+                    <SearchableSelect
+                      id="event-representing-company"
+                      className="max-w-md"
+                      value={representingCompanyId}
+                      onChange={setRepresentingCompanyId}
+                      options={companyOptions}
+                      noneLabel={t('Standard: {{defaultRepresentationName}}', {
+                        defaultRepresentationName
+                      })}
+                      searchPlaceholder={t('Firma suchen…')}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        'Vertritt die Band in diesem Vertrag (Briefkopf, „vertreten durch“, Unterschrift VP1). Nur setzen, wenn es vom Management der Band abweicht.'
+                      )}
+                    </p>
+                  </div>
+                  <div className="space-y-2 md:col-span-2">
+                    <Label htmlFor="contract-notes">{t('Sondervereinbarungen (Vertrag)')}</Label>
+                    <Textarea
+                      id="contract-notes"
+                      rows={3}
+                      placeholder={t('Zusätzliche vertragliche Vereinbarungen für dieses Event…')}
+                      value={contractNotes}
+                      onChange={(e) => setContractNotes(e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      {t('Wird im Vertrag als Abschnitt „Sondervereinbarungen“ angehängt.')}
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl">
@@ -498,36 +503,46 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                 value={guaranteeVatRate ? `${guaranteeVatRate} %` : null}
                 placeholder={t('Keine MwSt. ausgewiesen')}
               />
-              <ReadOnlyField
-                label={t('Vertrag verschickt')}
-                value={event.contractSentAt ? formatShortDate(event.contractSentAt) : null}
-                placeholder={t('Noch nicht verschickt')}
-              />
-              <ReadOnlyField
-                label={t('Unterschrieben zurück')}
-                value={event.contractReturnedAt ? formatShortDate(event.contractReturnedAt) : null}
-                placeholder={t('Noch nicht zurück')}
-              />
+              {isModuleShown('contract') && (
+                <>
+                  <ReadOnlyField
+                    label={t('Vertrag verschickt')}
+                    value={event.contractSentAt ? formatShortDate(event.contractSentAt) : null}
+                    placeholder={t('Noch nicht verschickt')}
+                  />
+                  <ReadOnlyField
+                    label={t('Unterschrieben zurück')}
+                    value={
+                      event.contractReturnedAt ? formatShortDate(event.contractReturnedAt) : null
+                    }
+                    placeholder={t('Noch nicht zurück')}
+                  />
+                </>
+              )}
               <ReadOnlyField
                 label={t('Vorkasse (netto)')}
                 value={depositSummary(event.deposits)}
                 placeholder={t('Keine Vorkasse')}
                 className="md:col-span-2"
               />
-              <ReadOnlyField
-                label={t('Vertreten durch (Management)')}
-                value={representingCompanyName ?? null}
-                placeholder={t('Standard: {{defaultRepresentationName}}', {
-                  defaultRepresentationName
-                })}
-                className="md:col-span-2"
-              />
-              <ReadOnlyField
-                label={t('Sondervereinbarungen')}
-                value={contractNotes}
-                placeholder={t('Keine Sondervereinbarungen')}
-                className="md:col-span-2"
-              />
+              {isModuleShown('contract') && (
+                <>
+                  <ReadOnlyField
+                    label={t('Vertreten durch (Management)')}
+                    value={representingCompanyName ?? null}
+                    placeholder={t('Standard: {{defaultRepresentationName}}', {
+                      defaultRepresentationName
+                    })}
+                    className="md:col-span-2"
+                  />
+                  <ReadOnlyField
+                    label={t('Sondervereinbarungen')}
+                    value={contractNotes}
+                    placeholder={t('Keine Sondervereinbarungen')}
+                    className="md:col-span-2"
+                  />
+                </>
+              )}
             </div>
           )}
         </div>

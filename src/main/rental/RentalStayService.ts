@@ -130,20 +130,30 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
 function fillPriceAndPayment(dealMemoId: number, stay: RentalStayInput): void {
   const sqlite = getSqlite()
   const memo = sqlite
-    .prepare('SELECT date, venue_id, guarantee_cents FROM deal_memo WHERE id = ?')
-    .get(dealMemoId) as { date: string; venue_id: number | null; guarantee_cents: number | null }
+    .prepare(
+      'SELECT date, venue_id, guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?'
+    )
+    .get(dealMemoId) as {
+    date: string
+    venue_id: number | null
+    guarantee_cents: number | null
+    guarantee_vat_rate: number | null
+  }
   const unit = memo.venue_id === null ? DEFAULT_RENTAL_UNIT : getUnit(memo.venue_id)
   let price = memo.guarantee_cents
   if (price === null) {
-    price = quoteStay(stay, nightsBetween(memo.date, stay.departure), unit).totalCents
-    if (price !== null) {
-      // Beherbergung is taxed at 7 % in Germany; a rate already set stays
+    const gross = quoteStay(stay, nightsBetween(memo.date, stay.departure), unit).totalCents
+    if (gross !== null) {
+      // The price list holds what guests pay (gross); the booking keeps the net price like a
+      // fee. Beherbergung is taxed at 7 % in Germany; a rate already set stays.
+      const rate = memo.guarantee_vat_rate ?? 7
+      price = Math.round((gross * 100) / (100 + rate))
       sqlite
         .prepare(
-          `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate =
-           COALESCE(guarantee_vat_rate, 7), updated_at = datetime('now') WHERE id = ?`
+          `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
+           updated_at = datetime('now') WHERE id = ?`
         )
-        .run(price, dealMemoId)
+        .run(price, rate, dealMemoId)
     }
   }
   if (price === null || price === 0 || !SELF_PAID_CHANNELS.includes(stay.channel)) return

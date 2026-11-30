@@ -478,6 +478,15 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     'Welche Printmaterialien müssen für [A.diesen] bereitgestellt werden?',
     'Which print materials need to be provided for this [a.sg]?'
   ],
+  // Money of a job without a concert contract (contract module hidden)
+  'Deal & Vertrag': ['Preis', 'Price'],
+  'Vertrag (Gage)': ['Preis und Vorkasse', 'Price and prepayment'],
+  'Garantiezahlung (netto, €)': ['Preis (netto, €)', 'Price (net, €)'],
+  'Garantiezahlung (netto)': ['Preis (netto)', 'Price (net)'],
+  'MwSt.-Satz der Gage': ['MwSt.-Satz', 'VAT rate'],
+  'Fällig am (leer = bei Vertragsabschluss)': ['Fällig am', 'Due on'],
+  'Mit einer Vorkasse erhält der Vertrag den Abschnitt „Vorkasse“ nach der Abrechnung; ohne entfällt er und die folgenden Punkte rücken auf. Zeilen ohne Betrag werden nicht gespeichert.':
+    ['Zeilen ohne Betrag werden nicht gespeichert.', 'Rows without an amount are not saved.'],
   'Erscheint im Auftrittsvertrag als vereinbarte Gage': [
     'Der vereinbarte Preis',
     'The agreed price'

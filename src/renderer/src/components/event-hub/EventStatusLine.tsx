@@ -8,6 +8,7 @@ import type { DealMemoDetailDto } from '../../../../main/api/schemas/deal_memo.s
 import { eventStatusItems } from './eventStatus'
 import { useEventSteps } from '@/hooks/useEventSteps'
 import { isModuleShown } from '../../../../main/edition/edition'
+import { t } from '../../../../main/i18n/translate'
 
 /**
  * The show's state at a glance on top of the overview: fee, contract, invoice, advancing and
@@ -34,7 +35,10 @@ export function EventStatusLine({ event }: { event: DealMemoDetailDto }) {
       invoice: (status) => INVOICE_STATUS_LABELS[status],
       advancing: (status) => ADVANCING_STATUS_LABELS[status]
     }
-  }).map(({ target, ...item }) => ({ ...item, onClick: () => open(target) }))
+  })
+    // Branchenprofil (clone): no contract tile outside music
+    .filter((item) => isModuleShown('contract') || item.label !== t('Vertrag'))
+    .map(({ target, ...item }) => ({ ...item, onClick: () => open(target) }))
 
   return <StatusLine items={items} />
 }

@@ -200,11 +200,12 @@ describe('rental price list', () => {
     const memo = sqlite
       .prepare('SELECT guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?')
       .get(own)
-    expect(memo).toEqual({ guarantee_cents: 4 * 2 * 4250, guarantee_vat_rate: 7 })
+    // 340 € gross from the price list, kept net at 7 %
+    expect(memo).toEqual({ guarantee_cents: 31776, guarantee_vat_rate: 7 })
     const deposits = sqlite
       .prepare('SELECT amount_cents, due_date FROM deal_memo_deposit WHERE deal_memo_id = ?')
       .all(own)
-    expect(deposits).toEqual([{ amount_cents: 4 * 2 * 4250, due_date: '2027-07-03' }])
+    expect(deposits).toEqual([{ amount_cents: 31776, due_date: '2027-07-03' }])
 
     // Saved again: price and prepayment stay as they are
     saveStay(own, stay('2027-07-15', { channel: 'feratel' }))

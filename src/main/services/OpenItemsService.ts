@@ -224,6 +224,7 @@ export class OpenItemsService {
     ].filter(
       // Branchenprofil (clone): no points of parts the edition leaves out
       (open) =>
+        (open.kind !== 'contract' || isModuleShown('contract')) &&
         (open.kind !== 'hotel' || isModuleShown('hotels')) &&
         (open.kind !== 'advancing' || isModuleShown('advancing')) &&
         (open.kind !== 'tickets' || isFieldShown('ticketPrices'))

@@ -62,7 +62,7 @@ export const rentalEn: Record<string, string> = {
   'Preise gespeichert': 'Prices saved',
   'Preise konnten nicht gespeichert werden': 'Prices could not be saved',
   'Preise und Kanäle': 'Prices and channels',
-  'Preis pro Person und Nacht (€)': 'Price per person and night (€)',
+  'Preis pro Person und Nacht (€, inkl. MwSt.)': 'Price per person and night (€, incl. VAT)',
   'z. B. 42,50': 'e.g. 42.50',
   'Haustier pro Aufenthalt (€)': 'Pet per stay (€)',
   'Kurbeitrag Erwachsene pro Nacht (€)': 'Tourist tax per adult and night (€)',
