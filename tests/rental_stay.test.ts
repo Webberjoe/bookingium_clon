@@ -8,12 +8,17 @@ import {
   conflictsOf,
   findConflicts,
   getStay,
+  invoiceLines,
   markStay,
+  occupancy,
   quoteOf,
   rentalOpenItems,
   saveStay,
-  saveUnit
+  saveStayDetails,
+  saveUnit,
+  settleArrivalTime
 } from '../src/main/rental/RentalStayService'
+import { planLanes } from '../src/renderer/src/components/rental/occupancyLanes'
 import {
   DEFAULT_RENTAL_UNIT,
   ensureRentalTables,
@@ -166,17 +171,19 @@ describe('rental stay', () => {
 describe('rental price list', () => {
   const unit = {
     pricePersonNightCents: 4250,
+    seasons: [] as Array<{ from: string; to: string; pricePersonNightCents: number }>,
     petsAllowed: true,
     petFeeCents: 5000,
     taxAdultNightCents: 330,
     taxChildNightCents: 150,
     taxChildFromAge: 6,
     channels: ['booking_com', 'feratel'] as Array<'booking_com' | 'feratel'>,
-    paymentDaysBefore: 7
+    paymentDaysBefore: 7,
+    commissionPercent: 15 as number | null
   }
 
   it('prices persons by night, pets per stay, and the Kurbeitrag apart', () => {
-    const quote = quoteStay({ adults: 2, childrenAges: [4, 9], pets: 1 }, 7, unit)
+    const quote = quoteStay({ adults: 2, childrenAges: [4, 9], pets: 1 }, '2027-02-06', 7, unit)
     expect(quote).toMatchObject({
       persons: 4,
       lodgingCents: 7 * 4 * 4250,
@@ -186,7 +193,7 @@ describe('rental price list', () => {
       taxCents: 7 * (2 * 330 + 150)
     })
     expect(
-      quoteStay({ adults: 2, childrenAges: [], pets: 0 }, 3, DEFAULT_RENTAL_UNIT)
+      quoteStay({ adults: 2, childrenAges: [], pets: 0 }, '2027-02-06', 3, DEFAULT_RENTAL_UNIT)
     ).toMatchObject({ totalCents: null, taxCents: null })
   })
 
@@ -258,7 +265,108 @@ describe('rental price list', () => {
     ).map((column) => column.name)
     expect(columns).toContain('registered_at')
     expect(columns).toContain('blocked_at')
+    expect(columns).toContain('arrival_time')
+    expect(columns).toContain('cancellation_fee_cents')
     old.close()
+  })
+
+  it('adds the later columns to a price list table from clone 2026.11.0', () => {
+    const old = new Database(':memory:')
+    old.exec(
+      "CREATE TABLE rental_unit (id INTEGER PRIMARY KEY, venue_id INTEGER NOT NULL, price_person_night_cents INTEGER, pets_allowed INTEGER NOT NULL DEFAULT 1, pet_fee_cents INTEGER, tax_adult_night_cents INTEGER, tax_child_night_cents INTEGER, tax_child_from_age INTEGER NOT NULL DEFAULT 6, channels TEXT NOT NULL DEFAULT '[]', payment_days_before INTEGER NOT NULL DEFAULT 7)"
+    )
+    ensureRentalTables(old)
+    const columns = (
+      old.prepare('PRAGMA table_info(rental_unit)').all() as Array<{ name: string }>
+    ).map((column) => column.name)
+    expect(columns).toEqual(expect.arrayContaining(['seasons', 'commission_percent']))
+    old.close()
+  })
+
+  it('prices each night by its season', () => {
+    const seasonal = {
+      ...unit,
+      seasons: [{ from: '2027-12-24', to: '2027-12-31', pricePersonNightCents: 5000 }]
+    }
+    // Two nights before Christmas at 42,50 €, two in the season at 50 €, two persons
+    const quote = quoteStay({ adults: 2, childrenAges: [], pets: 0 }, '2027-12-22', 4, seasonal)
+    expect(quote.lodgingCents).toBe(2 * (4250 + 4250 + 5000 + 5000))
+    const noBase = { ...seasonal, pricePersonNightCents: null }
+    expect(
+      quoteStay({ adults: 2, childrenAges: [], pets: 0 }, '2027-12-22', 4, noBase).totalCents
+    ).toBeNull()
+    expect(
+      quoteStay({ adults: 2, childrenAges: [], pets: 0 }, '2027-12-24', 2, noBase).totalCents
+    ).toBe(2 * 2 * 5000)
+  })
+
+  it('bills the stay at its VAT rate and the Kurbeitrag without, and a Storno its fee', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Rechnung')").run()
+        .lastInsertRowid
+    )
+    saveUnit(unitVenue, unit)
+    const id = booking('Winter Rechnung', '2027-01-10', unitVenue)
+    saveStay(id, stay('2027-01-13', { channel: 'booking_com' }))
+    // 3 nights x 2 persons x 42,50 = 255 € gross; Booking.com keeps 15 %
+    expect(getStay(id)?.commissionCents).toBe(3825)
+    const draft = invoiceLines(id)
+    expect(draft).toMatchObject({ periodStartDate: '2027-01-10', periodEndDate: '2027-01-13' })
+    expect(draft?.lineItems).toEqual([
+      expect.objectContaining({ unitPriceNet: 238.32, taxRate: 7, taxCode: 'reduced' }),
+      expect.objectContaining({ unitPriceNet: 19.8, taxRate: 0, taxCode: 'not_taxable' })
+    ])
+    expect(draft?.lineItems[0].description).toContain('3 Nächte, 2 Personen')
+
+    sqlite.prepare("UPDATE deal_memo SET status = 'cancelled' WHERE id = ?").run(id)
+    saveStayDetails(id, {
+      arrivalTime: '',
+      guestAddress: '',
+      travellers: '',
+      commissionCents: 3825,
+      cancellationFeeCents: 10700
+    })
+    expect(invoiceLines(id)?.lineItems).toEqual([
+      expect.objectContaining({ unitPriceNet: 100, taxRate: 7 })
+    ])
+  })
+
+  it('asks for the arrival time in the week before arrival', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Ankunft')").run()
+        .lastInsertRowid
+    )
+    const id = booking('Ankunft offen', '2027-05-10', unitVenue)
+    saveStay(id, stay('2027-05-12'))
+    const kinds = (today: string) => rentalOpenItems(today, id).map((item) => item.kind)
+    expect(kinds('2027-05-01')).toEqual([])
+    expect(kinds('2027-05-04')).toEqual(['arrival'])
+    settleArrivalTime(id)
+    expect(getStay(id)?.arrivalTime).toBe('nach Absprache')
+    expect(kinds('2027-05-04')).toEqual([])
+  })
+
+  it('lays out the occupancy plan and stacks overlapping bookings', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Plan')").run().lastInsertRowid
+    )
+    const a = booking('Plan A', '2027-03-28', unitVenue)
+    saveStay(a, stay('2027-04-03'))
+    const b = booking('Plan B', '2027-04-02', unitVenue)
+    saveStay(b, stay('2027-04-05'))
+    const c = booking('Plan C', '2027-04-05', unitVenue)
+    saveStay(c, stay('2027-04-07'))
+    const plan = occupancy('2027-04-01', '2027-04-30')
+    const mine = plan.stays.filter((item) => item.venueId === unitVenue)
+    expect(mine.map((item) => item.name)).toEqual(['Plan A', 'Plan B', 'Plan C'])
+    expect(planLanes(mine).map(({ stay: item, lane }) => [item.name, lane])).toEqual([
+      ['Plan A', 0],
+      ['Plan B', 1],
+      ['Plan C', 0]
+    ])
   })
 
   it('puts a stay on every night of the calendar', () => {

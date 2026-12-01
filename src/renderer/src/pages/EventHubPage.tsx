@@ -305,7 +305,17 @@ export function EventHubPage() {
         <TabsContent value="overview">
           {/* Branchenprofil (clone): arrival to departure, guests and channel of a booking */}
           {currentEdition() === 'rental' && (
-            <StayPanel dealMemoId={event.id} arrival={event.date} venueId={event.venueId} />
+            <StayPanel
+              dealMemoId={event.id}
+              arrival={event.date}
+              venueId={event.venueId}
+              cancelled={event.status === 'cancelled'}
+              grossPriceCents={
+                event.guaranteeAmount === null
+                  ? null
+                  : Math.round(event.guaranteeAmount * (100 + (event.guaranteeVatRate ?? 0)))
+              }
+            />
           )}
           <OverviewTab
             event={event}

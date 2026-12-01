@@ -786,6 +786,9 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
  * archive, show folders, the map). The guard test accepts them without an entry.
  */
 export const KEPT_AS_IS: ReadonlySet<string> = new Set([
+  // The rental edition's channel names (Booking.com) - no music noun
+  'Provision Booking.com / Airbnb (%)',
+  '{{percent}} % bei Booking.com und Airbnb',
   // The music edition's own line in the edition choice
   'Booking und Bandmanagement: Bands, Clubs, Festivals, Auftrittsverträge.',
   'Touren',

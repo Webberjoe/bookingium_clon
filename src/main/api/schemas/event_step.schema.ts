@@ -10,7 +10,7 @@ import { OpenItemKind } from './open_items.schema'
  */
 // Branchenprofil (clone): the rental points are ticked on the stay (rental.markStay) instead
 export const EventStep = z.enum([
-  ...OpenItemKind.exclude(['registration', 'block']).options,
+  ...OpenItemKind.exclude(['registration', 'block', 'arrival']).options,
   'settlement'
 ])
 export type EventStep = z.infer<typeof EventStep>

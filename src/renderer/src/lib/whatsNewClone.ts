@@ -5,6 +5,21 @@ import { t } from '../../../main/i18n/translate'
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
   '2026.12': [
     t(
+      'Vermietung: Die Rechnung einer Buchung enthält gleich Gast, Zeitraum, Übernachtung mit 7 % USt und den Kurbeitrag ohne USt. Eine stornierte Buchung bekommt die Stornogebühr in Rechnung.'
+    ),
+    t(
+      'Vermietung: Saisonpreise in der Preisliste der Unterkunft, und die Provision von Booking.com und Airbnb mit der Auszahlung an der Buchung.'
+    ),
+    t(
+      'Vermietung: Belegungsplan im Kalender, eine Zeile pro Unterkunft. Überschneidungen stehen gelb in einer zweiten Reihe.'
+    ),
+    t(
+      'Vermietung: Ankunftszeit (offener Punkt eine Woche vor Anreise) und die Angaben für den Meldeschein an der Buchung.'
+    )
+  ],
+  // Built on 30 November 2026, so the release carried 2026.11
+  '2026.11': [
+    t(
       'Bookingium Branchen ist jetzt eine eigene App neben Bookingium, mit eigenem Datenordner. Beide lassen sich nebeneinander installieren, keine ersetzt die andere.'
     ),
     t(

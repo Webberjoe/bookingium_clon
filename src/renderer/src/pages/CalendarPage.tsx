@@ -43,6 +43,7 @@ import { getLanguage, t } from '../../../main/i18n/translate'
 import { currentEdition } from '../../../main/edition/edition'
 import { addDaysIso } from '../../../main/rental/stay'
 import { stayCovers, stayNights, stayWithin } from '@/components/rental/stayDays'
+import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
 
 // #254: day and month names and the date pattern in the UI language
 const DATE_LOCALE = getLanguage() === 'en' ? enGB : de
@@ -322,6 +323,9 @@ export default function CalendarPage() {
       </div>
 
       <CalendarFilterBar filter={filter} onChange={setFilter} />
+
+      {/* Branchenprofil (clone): the units' nights side by side */}
+      {isRental && <OccupancyPlan />}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_minmax(0,1fr)]">
         <Card className="h-fit">

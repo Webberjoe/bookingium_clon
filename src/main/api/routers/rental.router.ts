@@ -1,16 +1,20 @@
 import { initTRPC } from '@trpc/server'
 import { z } from 'zod'
-import { RentalStayInput, RentalUnitInput } from '../../rental/stay'
+import { RentalStayDetails, RentalStayInput, RentalUnitInput } from '../../rental/stay'
 import {
   conflictsOf,
   findConflicts,
   getStay,
   getUnit,
+  invoiceLines,
   listDepartures,
   markStay,
+  occupancy,
   quoteOf,
   saveStay,
+  saveStayDetails,
   saveUnit,
+  settleArrivalTime,
   unitLimits
 } from '../../rental/RentalStayService'
 
@@ -27,6 +31,22 @@ export const rentalRouter = t.router({
   saveStay: t.procedure
     .input(z.object({ dealMemoId: Id, stay: RentalStayInput }))
     .mutation(({ input }) => saveStay(input.dealMemoId, input.stay)),
+
+  /** Arrival time, Meldeschein details, commission and cancellation fee of a stay */
+  saveStayDetails: t.procedure
+    .input(z.object({ dealMemoId: Id, details: RentalStayDetails }))
+    .mutation(({ input }) => saveStayDetails(input.dealMemoId, input.details)),
+
+  /** The arrival time counts as agreed (ticked from the dashboard) */
+  settleArrivalTime: t.procedure.input(Id).mutation(({ input }) => settleArrivalTime(input)),
+
+  /** The lines, period and recipient of a booking's invoice; null without a stay */
+  invoiceLines: t.procedure.input(Id).query(({ input }) => invoiceLines(input)),
+
+  /** Every unit and its bookings from..to, for the occupancy plan */
+  occupancy: t.procedure
+    .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
+    .query(({ input }) => occupancy(input.from, input.to)),
 
   /** Meldeschein filled in / blocked in the other channels: the day, or null to clear it */
   markStay: t.procedure

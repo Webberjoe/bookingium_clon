@@ -15,7 +15,8 @@ export const OpenItemKind = z.enum([
   // Branchenprofil (clone), rental edition: Meldeschein not filled in, not blocked in the
   // unit's other channels (src/main/rental/RentalStayService.ts)
   'registration',
-  'block'
+  'block',
+  'arrival'
 ])
 export type OpenItemKind = z.infer<typeof OpenItemKind>
 

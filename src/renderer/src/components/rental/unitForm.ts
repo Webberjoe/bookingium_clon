@@ -14,7 +14,14 @@ export type UnitFormValues = {
   taxChildFromAge: string
   channels: RentalChannel[]
   paymentDaysBefore: string
+  commissionPercent: string
+  /** Rows of the seasons table: dates as ISO days, the price as typed */
+  seasons: SeasonFormValues[]
 }
+
+export type SeasonFormValues = { from: string; to: string; price: string }
+
+export const EMPTY_SEASON: SeasonFormValues = { from: '', to: '', price: '' }
 
 const euros = (cents: number | null): string =>
   cents === null ? '' : (cents / 100).toFixed(2).replace('.', ',')
@@ -28,7 +35,14 @@ export function unitFormOf(unit: RentalUnitInput): UnitFormValues {
     taxChildNight: euros(unit.taxChildNightCents),
     taxChildFromAge: String(unit.taxChildFromAge),
     channels: unit.channels,
-    paymentDaysBefore: String(unit.paymentDaysBefore)
+    paymentDaysBefore: String(unit.paymentDaysBefore),
+    commissionPercent:
+      unit.commissionPercent === null ? '' : String(unit.commissionPercent).replace('.', ','),
+    seasons: unit.seasons.map((season) => ({
+      from: season.from,
+      to: season.to,
+      price: euros(season.pricePersonNightCents)
+    }))
   }
 }
 
@@ -64,16 +78,32 @@ export function unitInputOf(values: UnitFormValues): { unit: RentalUnitInput } |
   if (paymentDaysBefore === undefined) {
     return { error: t('Zahlung fällig: bitte eine Zahl von Tagen.') }
   }
+  const commission = values.commissionPercent.trim() ? parseAmount(values.commissionPercent) : null
+  if (commission !== null && (commission < 0 || commission > 50)) {
+    return { error: t('Provision: bitte 0 bis 50 Prozent.') }
+  }
+  if (Number.isNaN(commission)) return { error: t('Provision: bitte 0 bis 50 Prozent.') }
+  const seasons: RentalUnitInput['seasons'] = []
+  // Rows left fully empty are ignored, like empty deposit rows
+  for (const row of values.seasons.filter((season) => season.from || season.to || season.price)) {
+    const price = cents(row.price)
+    if (!row.from || !row.to || row.to < row.from || price === null || price === undefined) {
+      return { error: t('Saison: bitte Beginn, Ende (nicht davor) und Preis eintragen.') }
+    }
+    seasons.push({ from: row.from, to: row.to, pricePersonNightCents: price })
+  }
   return {
     unit: {
       pricePersonNightCents,
+      seasons,
       petsAllowed: values.petsAllowed,
       petFeeCents,
       taxAdultNightCents,
       taxChildNightCents,
       taxChildFromAge,
       channels: values.channels,
-      paymentDaysBefore
+      paymentDaysBefore,
+      commissionPercent: commission
     }
   }
 }

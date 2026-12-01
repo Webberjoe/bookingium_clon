@@ -3,6 +3,7 @@ import {
   BedDouble,
   CalendarX,
   ClipboardList,
+  Clock,
   FileSignature,
   IdCard,
   Receipt,
@@ -60,7 +61,8 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   tickets: Ticket,
   // Branchenprofil (clone), rental edition
   registration: IdCard,
-  block: CalendarX
+  block: CalendarX,
+  arrival: Clock
 }
 
 /**
