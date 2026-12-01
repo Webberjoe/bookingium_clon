@@ -1,9 +1,10 @@
 import { t } from '../../../main/i18n/translate'
 // Branchenprofil (clone): "Was ist neu" of the clone's own versions (year.month, see
-// docs/CLONE.md). Kept apart from whatsNew.ts, which the main app fills on every release.
+// docs/CLONE.md); a key with the full version (2026.12.1) holds what a later release of the
+// same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
-  '2026.12': [
+  '2026.12.1': [
     t(
       'Vermietung, einfacher: Das Menü zeigt nur noch Heute, Belegungsplan, Buchungen, Gäste, Rechnungen und Unterkünfte. Alles andere liegt unter „Weitere Bereiche“.'
     ),
@@ -15,7 +16,9 @@ export const WHATS_NEW_CLONE: Record<string, string[]> = {
     ),
     t(
       'Vermietung: Gäste haben Adresse, Telefon und E-Mail. Die Startseite „Heute“ zeigt An- und Abreisen, im Belegungsplan trägt ein Klick auf einen freien Tag eine Buchung ein.'
-    ),
+    )
+  ],
+  '2026.12': [
     t(
       'Vermietung: Die Rechnung einer Buchung enthält gleich Gast, Zeitraum, Übernachtung mit 7 % USt und den Kurbeitrag ohne USt. Eine stornierte Buchung bekommt die Stornogebühr in Rechnung.'
     ),

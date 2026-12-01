@@ -9,6 +9,7 @@ import {
   TIPS
 } from '../src/renderer/src/lib/tips'
 import { minorOf, WHATS_NEW, whatsNewFor } from '../src/renderer/src/lib/whatsNew'
+import { WHATS_NEW_CLONE } from '../src/renderer/src/lib/whatsNewClone'
 
 describe('tips', () => {
   it('shows every tip until it is clicked away', () => {
@@ -52,6 +53,15 @@ describe('was ist neu', () => {
     expect(whatsNewFor('1.6.0', null)).toEqual(WHATS_NEW['1.6'])
     expect(whatsNewFor('1.6.0', '1.5.0')).toEqual(WHATS_NEW['1.6'])
     expect(whatsNewFor('1.6.1', '1.6.0')).toEqual([])
+  })
+
+  // Branchenprofil (clone): a later release of the same month brings its own points
+  it('shows the points of a same-month release once, after the month ones on a first start', () => {
+    const patch = WHATS_NEW_CLONE['2026.12.1']
+    expect(whatsNewFor('2026.12.1', '2026.12.0')).toEqual(patch)
+    expect(whatsNewFor('2026.12.1', '2026.12.1')).toEqual([])
+    expect(whatsNewFor('2026.12.1', '2026.11.0')).toEqual([...patch, ...WHATS_NEW_CLONE['2026.12']])
+    expect(whatsNewFor('2026.12.2', '2026.12.1')).toEqual([])
   })
 
   it('shows nothing for a version without highlights', () => {
