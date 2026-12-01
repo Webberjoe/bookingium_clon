@@ -106,7 +106,8 @@ test('a general follow-up from the Dashboard', async () => {
 
 test('saving an invoice draft offers a follow-up, shown in the sheet', async () => {
   const { page } = h
-  const record = 'Rechnungsentwurf · Midnight Symphony'
+  // An invoice to a band goes to the band's company (Soundwave Records) once saved
+  const record = 'Rechnungsentwurf · Soundwave Records'
   const draftRow = page
     .locator('tr')
     .filter({ has: page.getByRole('cell', { name: 'Entwurf', exact: true }) })

@@ -121,7 +121,8 @@ app.whenReady().then(async () => {
   container.resolve(CalendarSubscriptionService).start()
   // Demo data belongs to development and the e2e app, which both run unpackaged.
   // An installed app starts with an empty database.
-  if (!app.isPackaged) {
+  // BOOKINGIUM_NO_SEED=1: an empty database like an installed app (e2e of the first start)
+  if (!app.isPackaged && process.env.BOOKINGIUM_NO_SEED !== '1') {
     await seedDatabase().catch((error) => {
       console.error('Database seeding failed:', error)
     })

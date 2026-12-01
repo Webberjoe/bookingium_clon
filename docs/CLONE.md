@@ -80,3 +80,26 @@ migrations (`db/migrate.ts`). The sync carries it like `event_advancing` (`sync/
 `sync/tables.ts`). A booking without a stored stay counts as one night. The wizard asks for the
 stay in step 2, the booking page shows it (`components/rental`), and both warn when another
 booking of the same unit shares a night (`findConflicts`; departure day = next arrival is fine).
+
+## Simple rental edition
+
+The rental edition is built for hosts who do not want to learn software. What it changes beyond
+wording:
+
+| What                                                                                                                                                                                                  | Where                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Menu: main pages only (`mainRoutes` in `EDITIONS`), every other page under "Weitere Bereiche", closed until opened                                                                                    | `edition.ts`, `getSplitRoutes` (`routing.ts`), `app-sidebar.tsx`               |
+| Start page "Heute": arrivals, departures, occupied units, to-dos, first steps, occupancy of the month                                                                                                 | `pages/rental/RentalTodayPage.tsx`                                             |
+| Belegungsplan as a page (module `occupancy`, hidden in the other editions); a click on a free day opens a new booking                                                                                 | `pages/rental/OccupancyPage.tsx`, `components/rental/OccupancyPlan.tsx`        |
+| New booking on one screen (unit, dates, guests with + and -, channel, guest, price, status) instead of the wizard; `CreateEventWizard` hands over in the rental edition, so every entry point gets it | `components/rental/RentalBookingDialog.tsx`, `rental.createBooking`            |
+| Booking page without tabs or page-wide edit mode: to-dos as ticks, stay, guest, payment, each changed in place                                                                                        | `pages/rental/RentalBookingPage.tsx`, `components/rental/BookingSections.tsx`  |
+| Guests with address, phone, e-mail: a guest is a band with a company of its own holding the contact data (where invoices to a band look); a shared company is split off on the first save             | `rental/RentalGuestService.ts`, `pages/rental/RentalGuests*.tsx`               |
+| First start on an empty computer: choose the industry, then (rental) own data, units with price, channels                                                                                             | `components/rental/SetupAssistant.tsx`, `rental.setup`, IPC `edition:isStored` |
+| Demo data of a house with three Ferienwohnungen (dev and e2e only); `BOOKINGIUM_NO_SEED=1` starts empty like an installed app                                                                         | `rental/seedRental.ts`, `db/seed.ts`, `index.ts`                               |
+
+The router picks the rental pages at module scope (`router.tsx`), like the menu titles: the
+edition is fixed per window load. `tests/e2e/rental-simple.spec.ts` fails when a main rental page
+names a band, show, event, deal, club, festival or tour.
+
+For the general edition the same parts apply: give it `mainRoutes` and, where its work differs,
+pages of its own behind the router switch.

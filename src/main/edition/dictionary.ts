@@ -103,7 +103,8 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         absprachen: 'Konditionen',
         keineAbsprachen: 'Keine Konditionen hinterlegt',
         absprachenBeispiel: 'z. B. Pauschale 2.000 €, Stundensatz 80 €…',
-        absprachenHinweis: 'Die Preisvereinbarung für diesen Auftrag.'
+        absprachenHinweis: 'Die Preisvereinbarung für diesen Auftrag.',
+        start: 'dem Dashboard'
       }
     },
     en: {
@@ -118,7 +119,8 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         agreements: 'Terms',
         noAgreements: 'No terms entered',
         agreementsExample: 'e.g. flat fee €2,000, €80 per hour…',
-        agreementsHint: 'The price agreement for this job.'
+        agreementsHint: 'The price agreement for this job.',
+        start: 'the dashboard'
       }
     }
   },
@@ -136,7 +138,9 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         absprachen: 'Absprachen mit dem Gast',
         keineAbsprachen: 'Keine Absprachen',
         absprachenBeispiel: 'z. B. Ankunft gegen 18 Uhr, Babybett, Hund im Erdgeschoss…',
-        absprachenHinweis: 'Was mit dem Gast abgesprochen ist.'
+        absprachenHinweis: 'Was mit dem Gast abgesprochen ist.',
+        // The start page: "Heute" in the rental edition
+        start: 'der Startseite „Heute“'
       }
     },
     en: {
@@ -151,7 +155,8 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         agreements: 'Agreements with the guest',
         noAgreements: 'No agreements',
         agreementsExample: 'e.g. arrival around 6 pm, baby cot, dog on the ground floor…',
-        agreementsHint: 'What was agreed with the guest.'
+        agreementsHint: 'What was agreed with the guest.',
+        start: 'the “Today” page'
       }
     }
   }
@@ -757,10 +762,18 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
       'The tiles at the top show price, contract and invoice. A click leads to the section where you change it. “Edit” switches all sections into edit mode at once, “Save all” saves them together.'
     ],
   Gage: ['Preis', 'Price'],
+  'Zu {{recordName}}. Erscheint am Fälligkeitstag auf dem Dashboard.': [
+    'Zu {{recordName}}. Erscheint am Fälligkeitstag auf [W.start].',
+    'For {{recordName}}. Appears on [w.start] on the due date.'
+  ],
+  'Allgemein, ohne Datensatz. Erscheint am Fälligkeitstag auf dem Dashboard.': [
+    'Allgemein, ohne Datensatz. Erscheint am Fälligkeitstag auf [W.start].',
+    'General, without a record. Appears on [w.start] on the due date.'
+  ],
   '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen Events, Rechnungen und Dokumenten.':
     [
-      '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf dem Dashboard. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen [A.plDat], Rechnungen und Dokumenten.',
-      '“Follow-up” creates a reminder for this entry; it appears on the dashboard on the day. If an entry exists twice, “…” › “Merge” combines both, with all [a.pl], invoices and documents.'
+      '„Wiedervorlage“ legt eine Erinnerung zu diesem Eintrag an, sie erscheint am Tag auf [W.start]. Ist ein Eintrag doppelt angelegt, führt „…“ › „Zusammenführen“ beide zusammen, mit allen [A.plDat], Rechnungen und Dokumenten.',
+      '“Follow-up” creates a reminder for this entry; it appears on [w.start] on the day. If an entry exists twice, “…” › “Merge” combines both, with all [a.pl], invoices and documents.'
     ],
 
   // The tour field of a job is its project; the tours page itself is music only

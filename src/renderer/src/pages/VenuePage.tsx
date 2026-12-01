@@ -26,7 +26,7 @@ import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { formatCapacity } from '../../../main/api/schemas/capacity'
 import { t } from '../../../main/i18n/translate'
-import { isModuleShown } from '../../../main/edition/edition'
+import { currentEdition, isModuleShown } from '../../../main/edition/edition'
 
 /** The Clubs list or the Festivals list: the same venue table, one kind each */
 export default function VenuePage({ kind }: { kind: VenueKind }) {
@@ -76,11 +76,16 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
       header: t('Name'),
       cell: ({ row }) => <span className="font-medium">{row.original.name}</span>
     },
-    {
-      accessorKey: 'company',
-      header: t('Firma'),
-      cell: ({ row }) => row.original.company?.name || '-'
-    },
+    // Branchenprofil (clone): a Ferienwohnung belongs to the house, not to a company
+    ...(currentEdition() === 'rental'
+      ? []
+      : [
+          {
+            accessorKey: 'company',
+            header: t('Firma'),
+            cell: ({ row }) => row.original.company?.name || '-'
+          } satisfies ColumnDef<VenueDto>
+        ]),
     {
       accessorKey: 'address',
       header: t('Stadt'),

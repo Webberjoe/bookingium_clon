@@ -72,6 +72,10 @@ const MAIL_RESULT_LIMIT = 5
 const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string[] }> = {
   '/': { description: t('Übersicht und KPIs öffnen'), aliases: ['home', 'landing', 'overview'] },
   '/calendar': { description: t('Terminkalender öffnen'), aliases: ['agenda', 'schedule'] },
+  '/occupancy': {
+    description: t('Welche Unterkunft wann belegt ist'),
+    aliases: ['belegung', 'occupancy', 'frei']
+  },
   '/events': {
     description: t('Alle Events und Deal Memos öffnen'),
     aliases: ['gigs', 'shows', 'event hub']

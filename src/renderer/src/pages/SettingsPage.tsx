@@ -117,35 +117,38 @@ function GeneralCard() {
           </p>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="settings-hotel-days">{t('Hotel spätestens (Tage vor der Show)')}</Label>
-          <Input
-            // Remounted with the stored value, so a refused entry springs back
-            key={settings.data?.openItemsHotelDays}
-            id="settings-hotel-days"
-            type="number"
-            min={1}
-            max={365}
-            className="max-w-32"
-            defaultValue={settings.data?.openItemsHotelDays ?? 30}
-            disabled={settings.isLoading || updateSettings.isPending}
-            onBlur={(e) => {
-              const days = Number(e.target.value)
-              if (!Number.isInteger(days) || days < 1 || days > 365) {
-                e.target.value = String(settings.data?.openItemsHotelDays ?? 30)
-                return
-              }
-              if (days !== settings.data?.openItemsHotelDays) {
-                updateSettings.mutate({ openItemsHotelDays: days })
-              }
-            }}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              'Eine bestätigte Show, die näher liegt und noch kein Hotel hat, steht unter „Offene Punkte“ auf dem Dashboard.'
-            )}
-          </p>
-        </div>
+        {/* Branchenprofil (clone): no hotels, no hotel deadline */}
+        {isModuleShown('hotels') && (
+          <div className="space-y-2">
+            <Label htmlFor="settings-hotel-days">{t('Hotel spätestens (Tage vor der Show)')}</Label>
+            <Input
+              // Remounted with the stored value, so a refused entry springs back
+              key={settings.data?.openItemsHotelDays}
+              id="settings-hotel-days"
+              type="number"
+              min={1}
+              max={365}
+              className="max-w-32"
+              defaultValue={settings.data?.openItemsHotelDays ?? 30}
+              disabled={settings.isLoading || updateSettings.isPending}
+              onBlur={(e) => {
+                const days = Number(e.target.value)
+                if (!Number.isInteger(days) || days < 1 || days > 365) {
+                  e.target.value = String(settings.data?.openItemsHotelDays ?? 30)
+                  return
+                }
+                if (days !== settings.data?.openItemsHotelDays) {
+                  updateSettings.mutate({ openItemsHotelDays: days })
+                }
+              }}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'Eine bestätigte Show, die näher liegt und noch kein Hotel hat, steht unter „Offene Punkte“ auf dem Dashboard.'
+              )}
+            </p>
+          </div>
+        )}
       </CardContent>
     </Card>
   )

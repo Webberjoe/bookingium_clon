@@ -35,7 +35,9 @@ export const EditionModule = z.enum([
   // Advancing a show with the venue (tab, status tile, open point)
   'advancing',
   // The settlement of a show with the promoter (ticket sales, costs, splits)
-  'settlement'
+  'settlement',
+  // The Belegungsplan as a page of its own (rental: one row per unit)
+  'occupancy'
 ])
 export type EditionModule = z.infer<typeof EditionModule>
 
@@ -51,12 +53,17 @@ export type EditionInfo = {
   id: EditionId
   hiddenModules: readonly EditionModule[]
   hiddenFields: readonly EditionField[]
+  /**
+   * The menu's main pages in this order, without group headings; every other page waits under
+   * "Weitere Bereiche", closed until opened. Undefined: the full grouped menu.
+   */
+  mainRoutes?: readonly string[]
 }
 
 export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
   music: {
     id: 'music',
-    hiddenModules: [],
+    hiddenModules: ['occupancy'],
     hiddenFields: []
   },
   general: {
@@ -72,7 +79,8 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'tours',
       'releases',
       'marketing',
-      'advancing'
+      'advancing',
+      'occupancy'
     ],
     hiddenFields: ['ticketPrices', 'posters', 'bandProfile']
   },
@@ -93,7 +101,9 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'advancing',
       'settlement'
     ],
-    hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile']
+    hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile'],
+    // Heute, Belegungsplan, Buchungen, Gäste, Rechnungen, Unterkünfte, Einstellungen
+    mainRoutes: ['/', '/occupancy', '/events', '/band', '/invoices', '/clubs', '/settings']
   }
 }
 
@@ -116,6 +126,11 @@ export function setEdition(edition: EditionId): void {
 
 export function isModuleShown(module: EditionModule, edition: EditionId = current): boolean {
   return !EDITIONS[edition].hiddenModules.includes(module)
+}
+
+/** The menu's main pages of the edition, undefined for the full grouped menu */
+export function mainRoutes(edition: EditionId = current): readonly string[] | undefined {
+  return EDITIONS[edition].mainRoutes
 }
 
 export function isFieldShown(field: EditionField, edition: EditionId = current): boolean {

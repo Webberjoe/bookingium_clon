@@ -3,6 +3,7 @@ import {
   Building2,
   CalendarCheck,
   CalendarDays,
+  CalendarRange,
   Disc3,
   FileText,
   Guitar,
@@ -27,7 +28,12 @@ import {
 } from 'lucide-react'
 import { TERMS } from '../../../main/api/terms'
 import { t } from '../../../main/i18n/translate'
-import { currentEdition, type EditionModule, isModuleShown } from '../../../main/edition/edition'
+import {
+  currentEdition,
+  type EditionModule,
+  isModuleShown,
+  mainRoutes
+} from '../../../main/edition/edition'
 
 /** Branchenprofil (clone): the icons of the pages whose noun changes with the edition */
 const EDITION_ICONS = {
@@ -65,7 +71,8 @@ export type GroupedRoute = {
 export const ROUTES = {
   dashboard: {
     path: '/',
-    title: t('Dashboard'),
+    // Branchenprofil (clone): the rental edition's start page shows today's arrivals and to-dos
+    title: currentEdition() === 'rental' ? t('Heute') : t('Dashboard'),
     group: t('Planung'),
     icon: LayoutDashboard,
     shortcut: '1'
@@ -76,6 +83,13 @@ export const ROUTES = {
     group: t('Planung'),
     icon: CalendarDays,
     shortcut: '2'
+  },
+  // Branchenprofil (clone), rental: one row per unit, the bookings as bars over their nights
+  occupancy: {
+    path: '/occupancy',
+    title: t('Belegungsplan'),
+    group: t('Planung'),
+    icon: CalendarRange
   },
   events: {
     path: '/events',
@@ -161,7 +175,8 @@ const ROUTE_MODULES: Partial<Record<string, EditionModule>> = {
   [ROUTES.map.path]: 'map',
   [ROUTES.festivals.path]: 'festivals',
   [ROUTES.tours.path]: 'tours',
-  [ROUTES.releases.path]: 'releases'
+  [ROUTES.releases.path]: 'releases',
+  [ROUTES.occupancy.path]: 'occupancy'
 }
 
 /** Whether a page is part of the current edition; fixed per page load, so fine at module scope */
@@ -191,6 +206,22 @@ export const getGroupedRoutes = (
     title,
     items
   }))
+}
+
+/**
+ * Branchenprofil (clone): the menu of an edition with main pages - those first, in their order,
+ * and every other shown page grouped under "Weitere Bereiche". Null for the full grouped menu.
+ */
+export const getSplitRoutes = (
+  isShown: (route: RouteInfo) => boolean = () => true
+): { main: RouteInfo[]; more: GroupedRoute[] } | null => {
+  const main = mainRoutes()
+  if (!main) return null
+  const routes = (Object.values(ROUTES) as RouteInfo[]).filter(isShown)
+  return {
+    main: main.flatMap((path) => routes.filter((route) => route.path === path)),
+    more: getGroupedRoutes((route) => isShown(route) && !main.includes(route.path))
+  }
 }
 
 /**

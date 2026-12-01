@@ -9,6 +9,8 @@ export interface DocumentAPI {
   setLanguage: (language: 'de' | 'en') => Promise<void>
   /** Branchenprofil: the stored edition ('music', 'general' or 'rental') */
   getEdition: () => string
+  /** Whether an edition was ever chosen on this computer */
+  isEditionStored: () => boolean
   /** Stores the edition and reloads this window */
   setEdition: (edition: 'music' | 'general' | 'rental') => Promise<void>
   /** Local path of a file dropped from the file manager ('' if it has none) */

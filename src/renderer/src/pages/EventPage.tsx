@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/select'
 import { AgencyBookingsView } from '@/components/agency/AgencyBookingsView'
 import { currentEdition, isFieldShown, isModuleShown } from '../../../main/edition/edition'
+import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
 import { toast } from '@/lib/toast'
 import { cn, formatShortDate } from '@/lib/utils'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
@@ -166,7 +167,11 @@ export function EventPage() {
       year: 'numeric'
     })
 
-  const columns: ColumnDef<DealMemoListItemDto>[] = [
+  // Branchenprofil (clone), rental edition: guest, unit, stay, status - the name repeats guest
+  // and unit, the city is the house's own, and a stay is not duplicated
+  const rentalList = currentEdition() === 'rental'
+  const rentalHidden = new Set(['name', 'venueCity'])
+  const allColumns: ColumnDef<DealMemoListItemDto>[] = [
     {
       accessorKey: 'name',
       header: t('Event'),
@@ -185,7 +190,12 @@ export function EventPage() {
     {
       accessorKey: 'bandName',
       header: t('Band'),
-      cell: (info) => info.getValue() as string
+      cell: (info) =>
+        rentalList ? (
+          <span className="font-medium">{info.getValue() as string}</span>
+        ) : (
+          (info.getValue() as string)
+        )
     },
     {
       accessorKey: 'venueName',
@@ -215,7 +225,7 @@ export function EventPage() {
         const status = (info.getValue() as string) || 'pending'
         return (
           <Badge variant="outline" className={cn('capitalize', STATUS_STYLES[status] ?? '')}>
-            {STATUS_LABELS[status] ?? status}
+            {(rentalList ? RENTAL_STATUS_LABELS : STATUS_LABELS)[status] ?? status}
           </Badge>
         )
       }
@@ -227,11 +237,13 @@ export function EventPage() {
         const event = row.original
         return (
           <RowActions>
-            <RowActionButton
-              icon={Copy}
-              label={t('Duplizieren')}
-              onClick={() => setDuplicateId(event.id)}
-            />
+            {!rentalList && (
+              <RowActionButton
+                icon={Copy}
+                label={t('Duplizieren')}
+                onClick={() => setDuplicateId(event.id)}
+              />
+            )}
             <RowActionButton
               icon={Archive}
               label={t('Archivieren')}
@@ -248,6 +260,11 @@ export function EventPage() {
       }
     }
   ]
+  const columns = rentalList
+    ? allColumns.filter(
+        (column) => !('accessorKey' in column && rentalHidden.has(String(column.accessorKey)))
+      )
+    : allColumns
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-6">

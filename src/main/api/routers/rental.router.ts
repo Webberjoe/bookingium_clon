@@ -1,6 +1,29 @@
 import { initTRPC } from '@trpc/server'
 import { z } from 'zod'
-import { RentalStayDetails, RentalStayInput, RentalUnitInput } from '../../rental/stay'
+import {
+  quoteStay,
+  nightsBetween,
+  RentalBookingInput,
+  RentalGuestInput,
+  RentalSetupInput,
+  RentalStayDetails,
+  RentalStayInput,
+  RentalUnitInput
+} from '../../rental/stay'
+import {
+  createGuest,
+  deleteGuest,
+  getGuest,
+  listGuests,
+  saveGuest
+} from '../../rental/RentalGuestService'
+import {
+  createBooking,
+  setPrice,
+  setup,
+  setupState,
+  updateBooking
+} from '../../rental/RentalBookingService'
 import {
   conflictsOf,
   findConflicts,
@@ -85,6 +108,61 @@ export const rentalRouter = t.router({
 
   /** The price list of a unit (defaults while none is stored) */
   getUnit: t.procedure.input(Id).query(({ input }) => getUnit(input)),
+
+  /** A booking with its stay in one step: unit, dates, guest, guests, channel, price */
+  createBooking: t.procedure
+    .input(RentalBookingInput)
+    .mutation(({ input }) => createBooking(input)),
+
+  /** Another unit, dates or guest for a booking, with its stay */
+  updateBooking: t.procedure
+    .input(
+      z.object({
+        dealMemoId: Id,
+        venueId: Id,
+        arrival: z.iso.date(),
+        guestId: Id,
+        stay: RentalStayInput
+      })
+    )
+    .mutation(({ input }) => updateBooking(input)),
+
+  /** What the guest pays (gross, cents), null to clear it */
+  setPrice: t.procedure
+    .input(
+      z.object({ dealMemoId: Id, grossCents: z.number().int().min(0).max(100_000_000).nullable() })
+    )
+    .mutation(({ input }) => setPrice(input.dealMemoId, input.grossCents)),
+
+  /** The price of a stay that is not stored yet, by the unit's price list */
+  quoteFor: t.procedure
+    .input(
+      RentalStayInput.pick({ adults: true, childrenAges: true, pets: true }).extend({
+        venueId: Id,
+        arrival: z.iso.date(),
+        departure: z.iso.date()
+      })
+    )
+    .query(({ input }) =>
+      quoteStay(
+        input,
+        input.arrival,
+        Math.max(0, nightsBetween(input.arrival, input.departure)),
+        getUnit(input.venueId)
+      )
+    ),
+
+  guests: t.procedure.query(() => listGuests()),
+  getGuest: t.procedure.input(Id).query(({ input }) => getGuest(input)),
+  createGuest: t.procedure.input(RentalGuestInput).mutation(({ input }) => createGuest(input)),
+  saveGuest: t.procedure
+    .input(z.object({ id: Id, guest: RentalGuestInput, notes: z.string().max(4000).optional() }))
+    .mutation(({ input }) => saveGuest(input.id, input.guest, input.notes)),
+  deleteGuest: t.procedure.input(Id).mutation(({ input }) => deleteGuest(input)),
+
+  /** What is set up already (units, prices, own data, bookings) */
+  setupState: t.procedure.query(() => setupState()),
+  setup: t.procedure.input(RentalSetupInput).mutation(({ input }) => setup(input)),
 
   saveUnit: t.procedure
     .input(z.object({ venueId: Id, unit: RentalUnitInput }))

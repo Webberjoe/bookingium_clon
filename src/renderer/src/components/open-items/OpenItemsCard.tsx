@@ -10,6 +10,7 @@ import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema
 import type { EventStepRef } from '../../../../main/api/schemas/event_step.schema'
 import { OpenItemsList } from './OpenItemsList'
 import { openItemKey } from './openItemText'
+import { currentEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 /**
@@ -126,7 +127,7 @@ export function OpenItemsCard() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>
-          {t('Offene Punkte')}
+          {currentEdition() === 'rental' ? t('Zu erledigen') : t('Offene Punkte')}
           {count > 0 && <span className="ml-2 font-normal text-muted-foreground">{count}</span>}
         </CardTitle>
         {open.length > 0 && !selected && (
@@ -141,9 +142,13 @@ export function OpenItemsCard() {
           <p className="text-sm text-muted-foreground">{t('Offene Punkte werden geladen…')}</p>
         ) : count === 0 ? (
           <p className="text-sm text-muted-foreground">
-            {t(
-              'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.'
-            )}
+            {currentEdition() === 'rental'
+              ? t(
+                  'Nichts zu tun: alle Zahlungen da, Ankunftszeiten vereinbart, Meldescheine ausgefüllt und Rechnungen gestellt.'
+                )
+              : t(
+                  'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.'
+                )}
           </p>
         ) : (
           <>

@@ -18,6 +18,7 @@ import { toast } from '@/lib/toast'
 import SearchButton from '@/components/ui/search-command-button'
 import { ShortcutsHelp } from '@/components/ShortcutsHelp'
 import { WhatsNewHost } from '@/components/WhatsNewHost'
+import { SetupAssistant } from '@/components/rental/SetupAssistant'
 import { t } from '../../../../main/i18n/translate'
 
 export default function RootLayout() {
@@ -158,6 +159,8 @@ export default function RootLayout() {
         </div>
         <CompanyEnrichmentHost />
         <WhatsNewHost />
+        {/* Branchenprofil (clone): industry and first setup on an empty computer */}
+        <SetupAssistant />
       </SidebarInset>
     </SidebarProvider>
   )

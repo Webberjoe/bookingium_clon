@@ -6,6 +6,8 @@ import { copyLogoToStorage } from '../utils/fileStorage'
 import { writeGenres, type GenreOwner } from '../repositories/genres'
 import { vatIdOf } from '../einvoice/codes'
 import { sqlTimestamp } from './timestamps'
+import { currentEdition } from '../edition/edition'
+import { seedRental } from '../rental/seedRental'
 import {
   address,
   contact,
@@ -54,6 +56,13 @@ export async function seedDatabase() {
     const existingBands = await db.select().from(band).limit(1)
     if (existingBands.length > 0) {
       console.log('Database already seeded, skipping...')
+      return
+    }
+
+    // Branchenprofil (clone): the rental edition gets a house with Ferienwohnungen instead
+    if (currentEdition() === 'rental') {
+      console.log('Seeding database with rental sample data...')
+      await seedRental()
       return
     }
 

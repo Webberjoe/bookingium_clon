@@ -1,0 +1,56 @@
+import { useState } from 'react'
+import { Plus } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
+import {
+  RentalBookingDialog,
+  type RentalBookingPrefill
+} from '@/components/rental/RentalBookingDialog'
+import { t } from '../../../../main/i18n/translate'
+
+/**
+ * Branchenprofil (clone), rental edition: the Belegungsplan as a page - which unit is taken when,
+ * and a new booking from a click on a free day.
+ */
+export default function OccupancyPage() {
+  const [prefill, setPrefill] = useState<RentalBookingPrefill | null>(null)
+  return (
+    <div className="flex h-full w-full flex-col gap-6 p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">{t('Belegungsplan')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {t('Ein Klick auf einen freien Tag trägt dort eine neue Buchung ein.')}
+          </p>
+        </div>
+        <Button size="lg" className="gap-2" onClick={() => setPrefill({})}>
+          <Plus className="h-4 w-4" />
+          {t('Neue Buchung')}
+        </Button>
+      </div>
+      <OccupancyPlan
+        title={t('Belegung')}
+        onPickDay={(venueId, day) => setPrefill({ venueId, arrival: day })}
+      />
+      <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+        <li className="flex items-center gap-2">
+          <span className="h-3 w-6 rounded-sm bg-primary/15" /> {t('Fest gebucht')}
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="h-3 w-6 rounded-sm border border-dashed border-primary/40 bg-primary/15" />
+          {t('Angefragt / reserviert')}
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="h-3 w-6 rounded-sm bg-amber-500/25" />{' '}
+          {t('Überschneidung: doppelt belegt')}
+        </li>
+      </ul>
+      <RentalBookingDialog
+        isOpen={prefill !== null}
+        prefill={prefill ?? undefined}
+        onClose={() => setPrefill(null)}
+        onSuccess={() => setPrefill(null)}
+      />
+    </div>
+  )
+}
