@@ -10,7 +10,8 @@ export function openItemTab(
 ): 'overview' | 'financials' | 'itinerary' | 'advancing' | 'tickets' {
   if (item.kind === 'hotel') return 'itinerary'
   // Branchenprofil (clone): ticked on the stay, on top of the overview
-  if (item.kind === 'registration' || item.kind === 'block') return 'overview'
+  if (item.kind === 'registration' || item.kind === 'block' || item.kind === 'arrival')
+    return 'overview'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
   return 'financials'
 }
@@ -73,6 +74,10 @@ export function openItemText(item: OpenItemDto, today: string): string {
     // Branchenprofil (clone), rental edition
     case 'registration':
       return t('Anreise am {{date}}, Meldeschein noch nicht ausgefüllt', {
+        date: formatShortDate(item.eventDate)
+      })
+    case 'arrival':
+      return t('Anreise am {{date}}: Ankunftszeit noch nicht abgesprochen', {
         date: formatShortDate(item.eventDate)
       })
     case 'block':

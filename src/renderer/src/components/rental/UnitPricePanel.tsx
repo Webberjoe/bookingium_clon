@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,7 +10,14 @@ import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { CHANNEL_LABELS } from './stayForm'
-import { unitFormOf, unitInputOf, type UnitFormValues } from './unitForm'
+import {
+  EMPTY_SEASON,
+  unitFormOf,
+  unitInputOf,
+  type SeasonFormValues,
+  type UnitFormValues
+} from './unitForm'
+import { formatShortDate } from '@/lib/utils'
 import { RentalChannel, type RentalUnitInput } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
@@ -21,6 +28,8 @@ const hasPriceList = (unit: RentalUnitInput): boolean =>
   unit.pricePersonNightCents !== null ||
   unit.taxAdultNightCents !== null ||
   unit.channels.length > 0 ||
+  unit.seasons.length > 0 ||
+  unit.commissionPercent !== null ||
   !unit.petsAllowed
 
 /**
@@ -55,7 +64,7 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
 
   const data = unit.data
   const field = (
-    key: keyof Omit<UnitFormValues, 'channels' | 'petsAllowed'>,
+    key: keyof Omit<UnitFormValues, 'channels' | 'petsAllowed' | 'seasons'>,
     label: string,
     hint?: string
   ) =>
@@ -94,6 +103,75 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
             {field('taxChildNight', t('Kurbeitrag Kinder pro Nacht (€)'))}
             {field('taxChildFromAge', t('Kurbeitrag für Kinder ab Alter'))}
             {field('paymentDaysBefore', t('Zahlung fällig, Tage vor Anreise'))}
+            {field('commissionPercent', t('Provision Booking.com / Airbnb (%)'), t('z. B. 15'))}
+          </div>
+          <div className="space-y-2">
+            <Label>{t('Saisonpreise pro Person und Nacht')}</Label>
+            {editing.seasons.map((season, index) => {
+              const setSeason = (patch: Partial<SeasonFormValues>) =>
+                setEditing({
+                  ...editing,
+                  seasons: editing.seasons.map((row, at) =>
+                    at === index ? { ...row, ...patch } : row
+                  )
+                })
+              return (
+                <div key={index} className="flex items-center gap-2">
+                  <Input
+                    type="date"
+                    aria-label={t('Saison {{n}} von', { n: index + 1 })}
+                    className="w-40"
+                    value={season.from}
+                    onChange={(event) => setSeason({ from: event.target.value })}
+                  />
+                  <span className="text-muted-foreground">–</span>
+                  <Input
+                    type="date"
+                    aria-label={t('Saison {{n}} bis', { n: index + 1 })}
+                    className="w-40"
+                    value={season.to}
+                    onChange={(event) => setSeason({ to: event.target.value })}
+                  />
+                  <Input
+                    inputMode="decimal"
+                    aria-label={t('Saison {{n}} Preis (€)', { n: index + 1 })}
+                    placeholder={t('Preis (€)')}
+                    className="w-28"
+                    value={season.price}
+                    onChange={(event) => setSeason({ price: event.target.value })}
+                  />
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={t('Saison {{n}} entfernen', { n: index + 1 })}
+                    onClick={() =>
+                      setEditing({
+                        ...editing,
+                        seasons: editing.seasons.filter((_, at) => at !== index)
+                      })
+                    }
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )
+            })}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="gap-1.5"
+              onClick={() =>
+                setEditing({ ...editing, seasons: [...editing.seasons, EMPTY_SEASON] })
+              }
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t('Saison hinzufügen')}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t('Nächte in einer Saison kosten deren Preis, alle anderen den Preis oben.')}
+            </p>
           </div>
           <div className="space-y-2">
             <Label>{t('Angeboten auf')}</Label>
@@ -147,6 +225,20 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
                   <dd className="tabular-nums">{money(data.pricePersonNightCents)}</dd>
                 </>
               )}
+              {data.seasons.length > 0 && (
+                <>
+                  <dt className="text-muted-foreground">{t('Saisonpreise')}</dt>
+                  <dd className="space-y-0.5 tabular-nums">
+                    {data.seasons.map((season) => (
+                      <div key={season.from}>
+                        {formatShortDate(season.from)} – {formatShortDate(season.to)}
+                        <span className="text-muted-foreground"> · </span>
+                        {money(season.pricePersonNightCents)}
+                      </div>
+                    ))}
+                  </dd>
+                </>
+              )}
               <dt className="text-muted-foreground">{t('Haustier')}</dt>
               <dd className="tabular-nums">
                 {!data.petsAllowed
@@ -175,6 +267,16 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
               )}
               <dt className="text-muted-foreground">{t('Zahlung')}</dt>
               <dd>{t('{{days}} Tage vor Anreise', { days: data.paymentDaysBefore })}</dd>
+              {data.commissionPercent !== null && (
+                <>
+                  <dt className="text-muted-foreground">{t('Provision')}</dt>
+                  <dd className="tabular-nums">
+                    {t('{{percent}} % bei Booking.com und Airbnb', {
+                      percent: String(data.commissionPercent).replace('.', ',')
+                    })}
+                  </dd>
+                </>
+              )}
             </dl>
           )}
           <Button

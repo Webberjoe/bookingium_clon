@@ -94,5 +94,54 @@ export const rentalEn: Record<string, string> = {
   'Vermietung: Offene Punkte für den Meldeschein ab Anreise und für das Sperren in den anderen Kanälen. Beides lässt sich an der Buchung abhaken.':
     'Rental: open points for the registration form from arrival on and for blocking the other channels. Both can be ticked on the booking.',
   'Vermietung: Kalender und Buchungsliste zeigen den ganzen Aufenthalt von der Anreise bis zur Abreise.':
-    'Rental: the calendar and the booking list show the whole stay from arrival to departure.'
+    'Rental: the calendar and the booking list show the whole stay from arrival to departure.',
+
+  // Package B: invoice, seasons, commission, occupancy, arrival time, Meldeschein
+  'Anreise am {{date}}: Ankunftszeit noch nicht abgesprochen':
+    'Arrival on {{date}}: arrival time not agreed yet',
+  Belegung: 'Occupancy',
+  Vormonat: 'Previous month',
+  'Nächster Monat': 'Next month',
+  'Noch keine Unterkunft angelegt.': 'No property yet.',
+  'Angaben gespeichert': 'Details saved',
+  'Beträge bitte in Euro, z. B. 120,50.': 'Amounts in euros, e.g. 120.50.',
+  Ankunftszeit: 'Arrival time',
+  'z. B. ca. 18 Uhr': 'e.g. around 6 pm',
+  'Provision des Kanals (€)': "Channel's commission (€)",
+  'Stornogebühr (€, inkl. MwSt.)': 'Cancellation fee (€, incl. VAT)',
+  'Anschrift des Gastes': "Guest's address",
+  'Reisende (für den Meldeschein)': 'Travellers (for the registration form)',
+  'Eine Person pro Zeile: Name, Geburtsdatum, Staatsangehörigkeit':
+    'One person per line: name, date of birth, nationality',
+  offen: 'open',
+  Meldeschein: 'Registration form',
+  'noch keine Angaben': 'no details yet',
+  Provision: 'Commission',
+  'Auszahlung {{amount}}': 'payout {{amount}}',
+  Stornogebühr: 'Cancellation fee',
+  'Angaben bearbeiten': 'Edit details',
+  'Provision: bitte 0 bis 50 Prozent.': 'Commission: 0 to 50 percent, please.',
+  'Saison: bitte Beginn, Ende (nicht davor) und Preis eintragen.':
+    'Season: enter start, end (not before it) and price, please.',
+  'Provision Booking.com / Airbnb (%)': 'Commission Booking.com / Airbnb (%)',
+  'z. B. 15': 'e.g. 15',
+  'Saisonpreise pro Person und Nacht': 'Seasonal prices per person and night',
+  'Saison {{n}} von': 'Season {{n}} from',
+  'Saison {{n}} bis': 'Season {{n}} to',
+  'Saison {{n}} Preis (€)': 'Season {{n}} price (€)',
+  'Preis (€)': 'Price (€)',
+  'Saison {{n}} entfernen': 'Remove season {{n}}',
+  'Saison hinzufügen': 'Add season',
+  'Nächte in einer Saison kosten deren Preis, alle anderen den Preis oben.':
+    'Nights in a season cost its price, all others the price above.',
+  Saisonpreise: 'Seasonal prices',
+  '{{percent}} % bei Booking.com und Airbnb': '{{percent}} % on Booking.com and Airbnb',
+  'Vermietung: Die Rechnung einer Buchung enthält gleich Gast, Zeitraum, Übernachtung mit 7 % USt und den Kurbeitrag ohne USt. Eine stornierte Buchung bekommt die Stornogebühr in Rechnung.':
+    "Rental: a booking's invoice comes with the guest, the period, the stay at 7 % VAT and the tourist tax without VAT. A cancelled booking is billed its cancellation fee.",
+  'Vermietung: Saisonpreise in der Preisliste der Unterkunft, und die Provision von Booking.com und Airbnb mit der Auszahlung an der Buchung.':
+    "Rental: seasonal prices in the property's price list, and the commission of Booking.com and Airbnb with the payout on the booking.",
+  'Vermietung: Belegungsplan im Kalender, eine Zeile pro Unterkunft. Überschneidungen stehen gelb in einer zweiten Reihe.':
+    'Rental: occupancy plan in the calendar, one row per property. Overlaps show in amber in a second row.',
+  'Vermietung: Ankunftszeit (offener Punkt eine Woche vor Anreise) und die Angaben für den Meldeschein an der Buchung.':
+    'Rental: arrival time (an open point a week before arrival) and the details for the registration form on the booking.'
 }

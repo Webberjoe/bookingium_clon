@@ -45,6 +45,12 @@ export function OpenItemsCard() {
       void utils.rental.invalidate()
     }
   })
+  const settleArrival = trpcReact.rental.settleArrivalTime.useMutation({
+    onSettled: () => {
+      void utils.dashboard.openItems.invalidate()
+      void utils.rental.invalidate()
+    }
+  })
   // null: not selecting; a set of row keys while selecting
   const [selected, setSelected] = useState<Set<string> | null>(null)
   const chosen = selected ? open.filter((item) => selected.has(openItemKey(item))) : []
@@ -74,12 +80,13 @@ export function OpenItemsCard() {
       return
     }
     const steps: EventStepRef[] = chosen.flatMap((item) =>
-      item.kind === 'registration' || item.kind === 'block'
+      item.kind === 'registration' || item.kind === 'block' || item.kind === 'arrival'
         ? []
         : [{ eventId: item.eventId, step: item.kind }]
     )
     try {
       for (const item of chosen) {
+        if (item.kind === 'arrival') await settleArrival.mutateAsync(item.eventId)
         if (item.kind !== 'registration' && item.kind !== 'block') continue
         await markStay.mutateAsync({
           dealMemoId: item.eventId,

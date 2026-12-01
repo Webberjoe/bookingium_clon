@@ -26,7 +26,7 @@ import {
   type DepositDraft
 } from './depositDrafts'
 import { t } from '../../../../main/i18n/translate'
-import { isFieldShown, isModuleShown } from '../../../../main/edition/edition'
+import { currentEdition, isFieldShown, isModuleShown } from '../../../../main/edition/edition'
 
 export interface FinancialsTabProps {
   event: DealMemoDetailDto
@@ -146,6 +146,10 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
     lastSaveSignal.current = saveSignal
     if (isDirty) handleSaveAll()
   }, [saveSignal]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const rentalInvoice = trpcReact.rental.invoiceLines.useQuery(event.id, {
+    enabled: currentEdition() === 'rental'
+  })
 
   // Creates an empty draft (no number yet) and opens it right away
   const createInvoiceMutation = trpcReact.invoice.createForDealMemo.useMutation({
@@ -599,7 +603,11 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                   status: 'draft',
                   currency: 'EUR',
                   totalAmount: 0,
-                  notes: ''
+                  notes: '',
+                  // Branchenprofil (clone), rental: the guest, the stay and the Kurbeitrag
+                  ...(rentalInvoice.data
+                    ? { ...rentalInvoice.data, recipientKind: 'band' as const }
+                    : {})
                 })
               }
               disabled={createInvoiceMutation.isPending}

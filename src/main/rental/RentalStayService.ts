@@ -1,20 +1,26 @@
 // Branchenprofil (clone), rental edition: reads and writes the stay of a booking (rental_stay)
-// and finds the bookings of the same unit it overlaps. Raw SQL on the app's database, because
-// the table is the clone's own and not part of the main app's drizzle schema.
+// and the price list of a unit (rental_unit), finds the bookings of the same unit a stay
+// overlaps, and derives open points, invoice lines and the occupancy plan from them. Raw SQL on
+// the app's database, because the tables are the clone's own and not part of the main app's
+// drizzle schema.
 
 import { TRPCError } from '@trpc/server'
 import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
+import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
 import {
   addDaysIso,
+  COMMISSION_CHANNELS,
   DEFAULT_RENTAL_UNIT,
   nextDay,
   nightsBetween,
   quoteStay,
   RentalChannel,
+  RentalSeason,
   SELF_PAID_CHANNELS,
   type RentalConflictDto,
   type RentalQuote,
+  type RentalStayDetails,
   type RentalUnitLimits,
   type RentalStayDto,
   type RentalStayInput,
@@ -31,6 +37,11 @@ type StayRow = {
   channel_ref: string
   registered_at: string | null
   blocked_at: string | null
+  arrival_time: string
+  guest_address: string
+  travellers: string
+  commission_cents: number | null
+  cancellation_fee_cents: number | null
   arrival: string
 }
 
@@ -59,7 +70,12 @@ function toDto(row: StayRow): RentalStayDto {
     channelRef: row.channel_ref,
     nights: nightsBetween(row.arrival, row.departure),
     registeredAt: row.registered_at,
-    blockedAt: row.blocked_at
+    blockedAt: row.blocked_at,
+    arrivalTime: row.arrival_time,
+    guestAddress: row.guest_address,
+    travellers: row.travellers,
+    commissionCents: row.commission_cents,
+    cancellationFeeCents: row.cancellation_fee_cents
   }
 }
 
@@ -100,14 +116,14 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
     channel_ref: input.channelRef
   }
   const sqlite = getSqlite()
-  const updated = sqlite
-    .prepare(
-      `UPDATE rental_stay SET departure = @departure, adults = @adults,
-       children_ages = @children_ages, pets = @pets, channel = @channel,
-       channel_ref = @channel_ref WHERE deal_memo_id = @deal_memo_id`
-    )
-    .run({ ...values, deal_memo_id: dealMemoId })
   sqlite.transaction(() => {
+    const updated = sqlite
+      .prepare(
+        `UPDATE rental_stay SET departure = @departure, adults = @adults,
+         children_ages = @children_ages, pets = @pets, channel = @channel,
+         channel_ref = @channel_ref WHERE deal_memo_id = @deal_memo_id`
+      )
+      .run({ ...values, deal_memo_id: dealMemoId })
     if (updated.changes === 0) {
       sqlite
         .prepare(
@@ -122,11 +138,33 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
   return getStay(dealMemoId)!
 }
 
+/** Stores what is asked or settled around a stay (arrival time, Meldeschein, commission, Storno) */
+export function saveStayDetails(dealMemoId: number, details: RentalStayDetails): RentalStayDto {
+  const changed = getSqlite()
+    .prepare(
+      `UPDATE rental_stay SET arrival_time = @arrival_time, guest_address = @guest_address,
+       travellers = @travellers, commission_cents = @commission_cents,
+       cancellation_fee_cents = @cancellation_fee_cents WHERE deal_memo_id = @deal_memo_id`
+    )
+    .run({
+      deal_memo_id: dealMemoId,
+      arrival_time: details.arrivalTime,
+      guest_address: details.guestAddress,
+      travellers: details.travellers,
+      commission_cents: details.commissionCents,
+      cancellation_fee_cents: details.cancellationFeeCents
+    })
+  if (changed.changes === 0) {
+    throw new TRPCError({ code: 'BAD_REQUEST', message: 'Erst den Aufenthalt eintragen.' })
+  }
+  return getStay(dealMemoId)!
+}
+
 /**
  * What a stay sets on its booking, once: the price from the unit's price list while the booking
- * has none, and - for a channel where the guest pays the house - one prepayment of that price,
- * due the unit's payment days before arrival (an open point once due). Booking.com and Airbnb
- * collect themselves and get none. A price or prepayment already there is never changed.
+ * has none; for a channel where the guest pays the house one prepayment of that price, due the
+ * unit's payment days before arrival (an open point once due); for Booking.com and Airbnb, which
+ * collect themselves, their commission by the unit's percentage. Nothing already there changes.
  */
 function fillPriceAndPayment(dealMemoId: number, stay: RentalStayInput): void {
   const sqlite = getSqlite()
@@ -141,21 +179,32 @@ function fillPriceAndPayment(dealMemoId: number, stay: RentalStayInput): void {
     guarantee_vat_rate: number | null
   }
   const unit = memo.venue_id === null ? DEFAULT_RENTAL_UNIT : getUnit(memo.venue_id)
+  const gross = quoteStay(
+    stay,
+    memo.date,
+    nightsBetween(memo.date, stay.departure),
+    unit
+  ).totalCents
   let price = memo.guarantee_cents
-  if (price === null) {
-    const gross = quoteStay(stay, nightsBetween(memo.date, stay.departure), unit).totalCents
-    if (gross !== null) {
-      // The price list holds what guests pay (gross); the booking keeps the net price like a
-      // fee. Beherbergung is taxed at 7 % in Germany; a rate already set stays.
-      const rate = memo.guarantee_vat_rate ?? 7
-      price = Math.round((gross * 100) / (100 + rate))
-      sqlite
-        .prepare(
-          `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
-           updated_at = datetime('now') WHERE id = ?`
-        )
-        .run(price, rate, dealMemoId)
-    }
+  if (price === null && gross !== null) {
+    // The price list holds what guests pay (gross); the booking keeps the net price like a
+    // fee. Beherbergung is taxed at 7 % in Germany; a rate already set stays.
+    const rate = memo.guarantee_vat_rate ?? 7
+    price = Math.round((gross * 100) / (100 + rate))
+    sqlite
+      .prepare(
+        `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
+         updated_at = datetime('now') WHERE id = ?`
+      )
+      .run(price, rate, dealMemoId)
+  }
+  if (COMMISSION_CHANNELS.includes(stay.channel) && gross !== null && unit.commissionPercent) {
+    sqlite
+      .prepare(
+        `UPDATE rental_stay SET commission_cents = ?
+         WHERE deal_memo_id = ? AND commission_cents IS NULL`
+      )
+      .run(Math.round((gross * unit.commissionPercent) / 100), dealMemoId)
   }
   if (price === null || price === 0 || !SELF_PAID_CHANNELS.includes(stay.channel)) return
   const hasDeposit = sqlite
@@ -186,8 +235,19 @@ export function markStay(
   return getStay(dealMemoId)!
 }
 
+/** Marks the arrival time as settled outside the program (from the dashboard's selection) */
+export function settleArrivalTime(dealMemoId: number): void {
+  getSqlite()
+    .prepare(
+      `UPDATE rental_stay SET arrival_time = 'nach Absprache'
+       WHERE deal_memo_id = ? AND arrival_time = ''`
+    )
+    .run(dealMemoId)
+}
+
 type UnitRow = {
   price_person_night_cents: number | null
+  seasons: string
   pets_allowed: number
   pet_fee_cents: number | null
   tax_adult_night_cents: number | null
@@ -195,6 +255,7 @@ type UnitRow = {
   tax_child_from_age: number
   channels: string
   payment_days_before: number
+  commission_percent: number | null
 }
 
 /** The price list of a unit, the defaults while none is stored */
@@ -205,6 +266,9 @@ export function getUnit(venueId: number): RentalUnitInput {
   if (!row) return DEFAULT_RENTAL_UNIT
   return {
     pricePersonNightCents: row.price_person_night_cents,
+    seasons: parseJsonArray(row.seasons)
+      .map((season) => RentalSeason.safeParse(season))
+      .flatMap((parsed) => (parsed.success ? [parsed.data] : [])),
     petsAllowed: row.pets_allowed !== 0,
     petFeeCents: row.pet_fee_cents,
     taxAdultNightCents: row.tax_adult_night_cents,
@@ -213,7 +277,8 @@ export function getUnit(venueId: number): RentalUnitInput {
     channels: parseJsonArray(row.channels).filter(
       (channel): channel is RentalChannel => RentalChannel.safeParse(channel).success
     ),
-    paymentDaysBefore: row.payment_days_before
+    paymentDaysBefore: row.payment_days_before,
+    commissionPercent: row.commission_percent
   }
 }
 
@@ -221,32 +286,37 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
   const values = {
     venue_id: venueId,
     price_person_night_cents: unit.pricePersonNightCents,
+    seasons: JSON.stringify([...unit.seasons].sort((a, b) => a.from.localeCompare(b.from))),
     pets_allowed: unit.petsAllowed ? 1 : 0,
     pet_fee_cents: unit.petFeeCents,
     tax_adult_night_cents: unit.taxAdultNightCents,
     tax_child_night_cents: unit.taxChildNightCents,
     tax_child_from_age: unit.taxChildFromAge,
     channels: JSON.stringify(unit.channels),
-    payment_days_before: unit.paymentDaysBefore
+    payment_days_before: unit.paymentDaysBefore,
+    commission_percent: unit.commissionPercent
   }
   const sqlite = getSqlite()
   const updated = sqlite
     .prepare(
       `UPDATE rental_unit SET price_person_night_cents = @price_person_night_cents,
-       pets_allowed = @pets_allowed, pet_fee_cents = @pet_fee_cents, tax_adult_night_cents = @tax_adult_night_cents,
+       seasons = @seasons, pets_allowed = @pets_allowed, pet_fee_cents = @pet_fee_cents,
+       tax_adult_night_cents = @tax_adult_night_cents,
        tax_child_night_cents = @tax_child_night_cents, tax_child_from_age = @tax_child_from_age,
-       channels = @channels, payment_days_before = @payment_days_before
+       channels = @channels, payment_days_before = @payment_days_before,
+       commission_percent = @commission_percent
        WHERE venue_id = @venue_id`
     )
     .run(values)
   if (updated.changes === 0) {
     sqlite
       .prepare(
-        `INSERT INTO rental_unit (id, venue_id, price_person_night_cents, pets_allowed,
+        `INSERT INTO rental_unit (id, venue_id, price_person_night_cents, seasons, pets_allowed,
          pet_fee_cents, tax_adult_night_cents, tax_child_night_cents, tax_child_from_age,
-         channels, payment_days_before) VALUES (@id, @venue_id, @price_person_night_cents,
-         @pets_allowed, @pet_fee_cents, @tax_adult_night_cents, @tax_child_night_cents,
-         @tax_child_from_age, @channels, @payment_days_before)`
+         channels, payment_days_before, commission_percent) VALUES (@id, @venue_id,
+         @price_person_night_cents, @seasons, @pets_allowed, @pet_fee_cents,
+         @tax_adult_night_cents, @tax_child_night_cents, @tax_child_from_age, @channels,
+         @payment_days_before, @commission_percent)`
       )
       .run({ ...values, id: nextRowId() })
   }
@@ -266,10 +336,10 @@ export function quoteOf(dealMemoId: number): RentalQuote | null {
   const stay = getStay(dealMemoId)
   if (!stay) return null
   const memo = getSqlite()
-    .prepare('SELECT venue_id FROM deal_memo WHERE id = ?')
-    .get(dealMemoId) as { venue_id: number | null } | undefined
-  const unit = memo?.venue_id ? getUnit(memo.venue_id) : DEFAULT_RENTAL_UNIT
-  return quoteStay(stay, stay.nights, unit)
+    .prepare('SELECT date, venue_id FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as { date: string; venue_id: number | null }
+  const unit = memo.venue_id ? getUnit(memo.venue_id) : DEFAULT_RENTAL_UNIT
+  return quoteStay(stay, memo.date, stay.nights, unit)
 }
 
 /** Every stored departure by booking, for the calendar and the booking list */
@@ -283,8 +353,132 @@ export function listDepartures(): Array<{ dealMemoId: number; departure: string 
   return rows.map((row) => ({ dealMemoId: row.deal_memo_id, departure: row.departure }))
 }
 
+/** One booking in the occupancy plan */
+export type OccupancyStay = {
+  dealMemoId: number
+  name: string
+  venueId: number
+  arrival: string
+  departure: string
+  status: string
+}
+
+/**
+ * The occupancy plan from..to (ISO days, inclusive): every unit (venue) and the bookings with a
+ * night in that time, not cancelled or archived. A booking without a stay counts as one night.
+ */
+export function occupancy(
+  from: string,
+  to: string
+): { units: Array<{ id: number; name: string }>; stays: OccupancyStay[] } {
+  const sqlite = getSqlite()
+  const units = sqlite.prepare('SELECT id, name FROM venue ORDER BY name').all() as Array<{
+    id: number
+    name: string
+  }>
+  const stays = sqlite
+    .prepare(
+      `SELECT d.id AS dealMemoId, d.name, d.venue_id AS venueId, d.date AS arrival, d.status,
+         COALESCE(s.departure, date(d.date, '+1 day')) AS departure
+       FROM deal_memo d LEFT JOIN rental_stay s ON s.deal_memo_id = d.id
+       WHERE d.venue_id IS NOT NULL AND d.status != 'cancelled' AND d.archived_at IS NULL
+         AND d.date <= @to AND COALESCE(s.departure, date(d.date, '+1 day')) > @from
+       ORDER BY d.date`
+    )
+    .all({ from, to }) as OccupancyStay[]
+  return { units, stays }
+}
+
+/** The tax code of a VAT rate for a stay's invoice line */
+function taxCodeOf(rate: number): InvoiceLineItemInput['taxCode'] {
+  if (rate === 0) return 'exempt'
+  return rate < 19 ? 'reduced' : 'standard'
+}
+
+const euro = (cents: number): number => cents / 100
+
+const germanDay = (day: string): string => day.split('-').reverse().join('.')
+
+/**
+ * The lines of a booking's invoice: the stay at the booking's net price and VAT rate, and the
+ * Kurbeitrag apart, passed through without VAT. A cancelled booking with a cancellation fee is
+ * billed that fee instead. Null without a stay.
+ */
+export function invoiceLines(dealMemoId: number): {
+  lineItems: InvoiceLineItemInput[]
+  periodStartDate: string
+  periodEndDate: string
+  recipientBandId: number
+} | null {
+  const stay = getStay(dealMemoId)
+  if (!stay) return null
+  const memo = getSqlite()
+    .prepare(
+      `SELECT d.date, d.status, d.band_id, d.guarantee_cents, d.guarantee_vat_rate, v.name AS unit
+       FROM deal_memo d LEFT JOIN venue v ON v.id = d.venue_id WHERE d.id = ?`
+    )
+    .get(dealMemoId) as {
+    date: string
+    status: string
+    band_id: number
+    guarantee_cents: number | null
+    guarantee_vat_rate: number | null
+    unit: string | null
+  }
+  const rate = memo.guarantee_vat_rate ?? 7
+  const period = `${germanDay(memo.date)} – ${germanDay(stay.departure)}`
+  const base = {
+    periodStartDate: memo.date,
+    periodEndDate: stay.departure,
+    recipientBandId: memo.band_id
+  }
+  if (memo.status === 'cancelled') {
+    // Whether a cancellation fee is taxed depends on the case; it keeps the stay's rate here and
+    // can be changed on the draft
+    const fee = stay.cancellationFeeCents ?? 0
+    return {
+      ...base,
+      lineItems: [
+        {
+          description: `Stornogebühr ${memo.unit ?? ''}, ${period}`.replace(' ,', ','),
+          quantity: 1,
+          unit: 'service',
+          unitPriceNet: euro(Math.round((fee * 100) / (100 + rate))),
+          taxRate: rate,
+          taxCode: taxCodeOf(rate)
+        }
+      ]
+    }
+  }
+  const persons = stay.adults + stay.childrenAges.length
+  const lines: InvoiceLineItemInput[] = [
+    {
+      description:
+        `Übernachtung ${memo.unit ?? ''}, ${period}, ${stay.nights} Nächte, ${persons} Personen` +
+        (stay.pets > 0 ? `, ${stay.pets} Haustier${stay.pets === 1 ? '' : 'e'}` : ''),
+      quantity: 1,
+      unit: 'service',
+      unitPriceNet: euro(memo.guarantee_cents ?? 0),
+      taxRate: rate,
+      taxCode: taxCodeOf(rate)
+    }
+  ]
+  const tax = quoteOf(dealMemoId)?.taxCents
+  if (tax) {
+    lines.push({
+      description: `Kurbeitrag, ${stay.nights} Nächte (durchlaufender Posten)`,
+      quantity: 1,
+      unit: 'service',
+      unitPriceNet: euro(tax),
+      taxRate: 0,
+      taxCode: 'not_taxable'
+    })
+  }
+  return { ...base, lineItems: lines }
+}
+
 export type RentalOpenItemRow = {
-  kind: 'registration' | 'block'
+  kind: 'registration' | 'block' | 'arrival'
   eventId: number
   eventName: string
   eventDate: string
@@ -292,17 +486,22 @@ export type RentalOpenItemRow = {
   date: string
 }
 
+/** Arrival time is asked this many days before arrival */
+export const ARRIVAL_TIME_DAYS = 7
+
 /**
  * The rental edition's open points, for bookings with a stay that are not cancelled or archived:
+ * - arrival: arrival within ARRIVAL_TIME_DAYS and no arrival time agreed
  * - registration: the guest has arrived and the Meldeschein is not filled in
  * - block: the stay is still ahead and not blocked in the unit's other channels; only when the
  *   unit's price list names a channel other than the booking's own
  */
 export function rentalOpenItems(today: string, eventId?: number): RentalOpenItemRow[] {
+  const arrivalHorizon = addDaysIso(today, ARRIVAL_TIME_DAYS)
   const rows = getSqlite()
     .prepare(
       `SELECT d.id, d.name, d.date, b.name AS band_name, s.departure, s.channel,
-         s.registered_at, s.blocked_at, u.channels
+         s.registered_at, s.blocked_at, s.arrival_time, u.channels
        FROM rental_stay s
        JOIN deal_memo d ON d.id = s.deal_memo_id
        LEFT JOIN band b ON b.id = d.band_id
@@ -310,9 +509,10 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
        WHERE d.status != 'cancelled' AND d.archived_at IS NULL
          AND (@eventId IS NULL OR d.id = @eventId)
          AND ((s.registered_at IS NULL AND d.date <= @today)
-           OR (s.blocked_at IS NULL AND s.departure > @today))`
+           OR (s.blocked_at IS NULL AND s.departure > @today)
+           OR (s.arrival_time = '' AND d.date >= @today AND d.date <= @arrivalHorizon))`
     )
-    .all({ today, eventId: eventId ?? null }) as Array<{
+    .all({ today, arrivalHorizon, eventId: eventId ?? null }) as Array<{
     id: number
     name: string
     date: string
@@ -321,6 +521,7 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
     channel: string
     registered_at: string | null
     blocked_at: string | null
+    arrival_time: string
     channels: string | null
   }>
   const items: RentalOpenItemRow[] = []
@@ -330,6 +531,9 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
       eventName: row.name,
       eventDate: row.date,
       bandName: row.band_name
+    }
+    if (row.arrival_time === '' && row.date >= today && row.date <= arrivalHorizon) {
+      items.push({ ...base, kind: 'arrival', date: addDaysIso(row.date, -ARRIVAL_TIME_DAYS) })
     }
     if (row.registered_at === null && row.date <= today) {
       items.push({ ...base, kind: 'registration', date: row.date })

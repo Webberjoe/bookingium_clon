@@ -31,7 +31,8 @@ const ORDER: Record<OpenItemDto['kind'], number> = {
   advancing: 4,
   tickets: 5,
   block: 6,
-  registration: 7
+  arrival: 7,
+  registration: 8
 }
 
 /** #235: advancing is due this many days before a show */

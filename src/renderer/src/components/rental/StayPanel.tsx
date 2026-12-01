@@ -10,6 +10,7 @@ import { toast } from '@/lib/toast'
 import { formatShortDate } from '@/lib/utils'
 import { ConflictNotice, StayFields, StayWarning } from './StayFields'
 import { NightStrip } from './NightStrip'
+import { StayDetails } from './StayDetails'
 import {
   CHANNEL_LABELS,
   guestsText,
@@ -28,11 +29,16 @@ import { t } from '../../../../main/i18n/translate'
 export function StayPanel({
   dealMemoId,
   arrival,
-  venueId
+  venueId,
+  cancelled,
+  grossPriceCents
 }: {
   dealMemoId: number
   arrival: string
   venueId: number | null
+  cancelled: boolean
+  /** What the guest pays, from the booking's net price and VAT rate; null without a price */
+  grossPriceCents: number | null
 }) {
   const utils = trpcReact.useUtils()
   const stay = trpcReact.rental.getStay.useQuery(dealMemoId)
@@ -204,6 +210,9 @@ export function StayPanel({
             </div>
           )}
           {data && limits.data && <StayWarning problems={stayLimitProblems(data, limits.data)} />}
+          {data && (
+            <StayDetails stay={data} cancelled={cancelled} grossPriceCents={grossPriceCents} />
+          )}
           {venueId !== null && (
             <ConflictNotice
               venueId={venueId}
