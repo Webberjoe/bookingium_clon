@@ -129,7 +129,9 @@ export function minorOf(version: string): string {
  */
 export function whatsNewFor(current: string, lastSeen: string | null): string[] {
   const minor = minorOf(current)
-  if (lastSeen !== null && minorOf(lastSeen) === minor) return []
+  // Branchenprofil (clone): a release later in the same month can bring its own points
+  const patch = lastSeen === current ? [] : (WHATS_NEW_CLONE[current] ?? [])
+  if (lastSeen !== null && minorOf(lastSeen) === minor) return patch
   // Branchenprofil (clone): its own versions first
-  return WHATS_NEW_CLONE[minor] ?? WHATS_NEW[minor] ?? []
+  return [...patch, ...(WHATS_NEW_CLONE[minor] ?? WHATS_NEW[minor] ?? [])]
 }
