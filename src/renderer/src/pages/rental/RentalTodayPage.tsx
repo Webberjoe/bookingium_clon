@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { ArrowRight, CheckCircle2, Circle, LogIn, LogOut, Plus } from 'lucide-react'
+import { CheckCircle2, Circle, LogIn, LogOut, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { StatusLine } from '@/components/detail/CompactParts'
 import { OpenItemsCard } from '@/components/open-items/OpenItemsCard'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
+import { UnitName } from '@/components/rental/UnitDot'
+import { unitTint } from '@/components/rental/unitColor'
 import {
   RentalBookingDialog,
   type RentalBookingPrefill
@@ -14,14 +14,13 @@ import { trpcReact } from '@/lib/trpc'
 import { localIsoDate } from '@/lib/followUps'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { cn } from '@/lib/utils'
-import { addDaysIso, type RentalSetupState } from '../../../../main/rental/stay'
-import type { OccupancyStay } from '../../../../main/rental/stay'
+import { addDaysIso, type OccupancyStay, type RentalSetupState } from '../../../../main/rental/stay'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 
-/** "Heute", "Morgen" or "Freitag, 4.12." */
-function dayLabel(day: string, today: string): string {
-  if (day === today) return t('Heute')
-  if (day === addDaysIso(today, 1)) return t('Morgen')
+const HORIZON = 7
+
+/** "Freitag, 4.12." */
+function weekdayDate(day: string): string {
   return new Date(`${day}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
@@ -29,102 +28,152 @@ function dayLabel(day: string, today: string): string {
   })
 }
 
+/** "Fr 4.12." */
+function shortDay(day: string): string {
+  return new Date(`${day}T12:00:00`).toLocaleDateString(uiLocale(), {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'numeric'
+  })
+}
+
+const guestOf = (stay: OccupancyStay): string => stay.guestName ?? stay.name
+
+const persons = (stay: OccupancyStay): string =>
+  stay.persons ? t('{{count}} Pers.', { count: stay.persons }) : ''
+
 /**
- * Branchenprofil (clone), rental edition: the start page. Who comes and goes in the next days,
- * what is to do, how full the house is - and the one button used most, "Neue Buchung".
+ * Branchenprofil (clone), rental edition: the start page. "Heute im Haus" - one line per unit,
+ * who is there, who comes, who leaves, how long it stays free - then the next days, the to-dos
+ * and the month. The one button used most, "Neue Buchung", sits at the top.
  */
 export default function RentalTodayPage() {
   const navigate = useNavigate()
   const today = localIsoDate()
-  const horizon = addDaysIso(today, 7)
   const [prefill, setPrefill] = useState<RentalBookingPrefill | null>(null)
-  const plan = trpcReact.rental.occupancy.useQuery({ from: today, to: horizon }).data
+  // From yesterday, so stays leaving today are in; 30 days ahead for the next arrival
+  const plan = trpcReact.rental.occupancy.useQuery({
+    from: addDaysIso(today, -1),
+    to: addDaysIso(today, 30)
+  }).data
   const stats = trpcReact.dashboard.getStats.useQuery().data
   const setup = trpcReact.rental.setupState.useQuery().data
 
   const stays = plan?.stays ?? []
   const unitName = new Map((plan?.units ?? []).map((unit) => [unit.id, unit.name]))
-  const arrivals = stays.filter((stay) => stay.arrival >= today && stay.arrival <= horizon)
-  const departures = stays
-    .filter((stay) => stay.departure >= today && stay.departure <= horizon)
-    .sort((a, b) => a.departure.localeCompare(b.departure))
-  const occupiedNow = new Set(
-    stays.filter((stay) => stay.arrival <= today && today < stay.departure).map((s) => s.venueId)
-  )
   const heading = new Date(`${today}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',
     day: 'numeric',
     month: 'long'
   })
+  const days = Array.from({ length: HORIZON }, (_, i) => addDaysIso(today, i + 1))
+  const moves = days
+    .map((day) => ({
+      day,
+      arrivals: stays.filter((stay) => stay.arrival === day),
+      departures: stays.filter((stay) => stay.departure === day)
+    }))
+    .filter((group) => group.arrivals.length + group.departures.length > 0)
 
   return (
-    <div className="flex h-full w-full flex-col gap-6 p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 p-6 lg:p-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold">{t('Heute')}</h1>
-          <p className="text-sm text-muted-foreground">{heading}</p>
+          <p className="text-[15px] text-muted-foreground">{t('Heute')}</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{heading}</h1>
         </div>
-        <Button size="lg" className="gap-2" onClick={() => setPrefill({})}>
+        <Button size="lg" className="h-11 gap-2 px-5 text-[15px]" onClick={() => setPrefill({})}>
           <Plus className="h-4 w-4" />
           {t('Neue Buchung')}
         </Button>
-      </div>
+      </header>
 
       {setup && <FirstSteps setup={setup} onBook={() => setPrefill({})} />}
 
-      <StatusLine
-        items={[
-          {
-            label: t('Anreisen heute'),
-            value: String(arrivals.filter((stay) => stay.arrival === today).length),
-            onClick: () => navigate({ to: '/occupancy' })
-          },
-          {
-            label: t('Abreisen heute'),
-            value: String(departures.filter((stay) => stay.departure === today).length),
-            onClick: () => navigate({ to: '/occupancy' })
-          },
-          {
-            label: t('Heute belegt'),
-            value: plan
-              ? t('{{taken}} von {{all}}', { taken: occupiedNow.size, all: plan.units.length })
-              : '–',
-            onClick: () => navigate({ to: '/occupancy' })
-          },
-          {
-            label: t('Offene Rechnungen'),
-            value: `${stats?.openInvoicesCount ?? '–'} · ${formatMoney(stats?.openInvoiceAmount ?? 0, 'EUR')}`,
-            tone: stats?.overdueInvoicesCount ? 'warn' : undefined,
-            onClick: () => navigate({ to: '/invoices' })
-          }
-        ]}
-      />
+      <section aria-labelledby="house-today" className="space-y-3">
+        <h2 id="house-today" className="text-lg font-semibold">
+          {t('Heute im Haus')}
+        </h2>
+        {plan && plan.units.length === 0 ? (
+          <p className="text-[15px] text-muted-foreground">
+            {t('Noch keine Unterkunft angelegt.')}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {(plan?.units ?? []).map((unit) => (
+              <UnitToday
+                key={unit.id}
+                unit={unit}
+                stays={stays.filter((stay) => stay.venueId === unit.id)}
+                today={today}
+                onBook={() => setPrefill({ venueId: unit.id, arrival: today })}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <MovesCard
-          title={t('Anreisen in den nächsten 7 Tagen')}
-          icon={<LogIn className="h-4 w-4" />}
-          empty={t('Keine Anreisen in den nächsten 7 Tagen.')}
-          stays={arrivals}
-          dayOf={(stay) => stay.arrival}
-          today={today}
-          unitName={unitName}
-        />
-        <MovesCard
-          title={t('Abreisen in den nächsten 7 Tagen')}
-          icon={<LogOut className="h-4 w-4" />}
-          empty={t('Keine Abreisen in den nächsten 7 Tagen.')}
-          stays={departures}
-          dayOf={(stay) => stay.departure}
-          today={today}
-          unitName={unitName}
-        />
-      </div>
+      <section aria-labelledby="next-days" className="space-y-3">
+        <h2 id="next-days" className="text-lg font-semibold">
+          {t('Die nächsten 7 Tage')}
+        </h2>
+        {moves.length === 0 ? (
+          <p className="text-[15px] text-muted-foreground">
+            {t('Keine An- oder Abreisen in den nächsten 7 Tagen.')}
+          </p>
+        ) : (
+          <ol className="divide-y rounded-xl border">
+            {moves.map((group) => (
+              <li key={group.day} className="grid gap-2 px-4 py-3 sm:grid-cols-[11rem_1fr]">
+                <span className="text-[15px] font-medium">{weekdayDate(group.day)}</span>
+                <ul className="space-y-1.5">
+                  {group.departures.map((stay) => (
+                    <MoveLine
+                      key={`out-${stay.dealMemoId}`}
+                      stay={stay}
+                      unit={unitName.get(stay.venueId) ?? ''}
+                      kind="out"
+                    />
+                  ))}
+                  {group.arrivals.map((stay) => (
+                    <MoveLine
+                      key={`in-${stay.dealMemoId}`}
+                      stay={stay}
+                      unit={unitName.get(stay.venueId) ?? ''}
+                      kind="in"
+                    />
+                  ))}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
 
       <OpenItemsCard />
 
+      {stats && stats.openInvoicesCount > 0 && (
+        <p className="text-[15px]">
+          <Link to="/invoices" className="underline-offset-4 hover:underline">
+            {stats.openInvoicesCount === 1
+              ? t('1 Rechnung ist noch nicht bezahlt ({{amount}}).', {
+                  amount: formatMoney(stats.openInvoiceAmount, 'EUR')
+                })
+              : t('{{count}} Rechnungen sind noch nicht bezahlt ({{amount}}).', {
+                  count: stats.openInvoicesCount,
+                  amount: formatMoney(stats.openInvoiceAmount, 'EUR')
+                })}
+          </Link>
+          {stats.overdueInvoicesCount > 0 && (
+            <span className="ml-2 font-medium text-amber-700 dark:text-amber-400">
+              {t('{{count}} davon überfällig', { count: stats.overdueInvoicesCount })}
+            </span>
+          )}
+        </p>
+      )}
+
       <OccupancyPlan
-        title={t('Belegung diesen Monat')}
+        title={t('Belegung')}
         onPickDay={(venueId, day) => setPrefill({ venueId, arrival: day })}
       />
 
@@ -140,80 +189,120 @@ export default function RentalTodayPage() {
   )
 }
 
-function MovesCard({
-  title,
-  icon,
-  empty,
+/** One unit today: who leaves, who comes, who stays, or until when it is free */
+function UnitToday({
+  unit,
   stays,
-  dayOf,
   today,
-  unitName
+  onBook
 }: {
-  title: string
-  icon: React.ReactNode
-  empty: string
+  unit: { id: number; name: string }
   stays: OccupancyStay[]
-  dayOf: (stay: OccupancyStay) => string
   today: string
-  unitName: Map<number, string>
+  onBook: () => void
 }) {
+  const leaving = stays.find((stay) => stay.departure === today)
+  const arriving = stays.find((stay) => stay.arrival === today)
+  const staying = stays.find((stay) => stay.arrival < today && today < stay.departure)
+  const next = stays
+    .filter((stay) => stay.arrival > today)
+    .sort((a, b) => a.arrival.localeCompare(b.arrival))[0]
+  const lines: Array<{ stay: OccupancyStay; text: string; strong?: boolean }> = []
+  if (leaving) lines.push({ stay: leaving, text: t('reist heute ab'), strong: true })
+  if (arriving) {
+    lines.push({
+      stay: arriving,
+      text: [t('kommt heute'), persons(arriving)].filter(Boolean).join(', '),
+      strong: true
+    })
+  }
+  if (staying) {
+    lines.push({
+      stay: staying,
+      text: t('bis {{day}}', { day: shortDay(staying.departure) })
+    })
+  }
+  const free = !arriving && !staying
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base">
-          {icon}
-          {title}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {stays.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{empty}</p>
-        ) : (
-          <ul className="divide-y rounded-lg border">
-            {stays.map((stay) => (
-              <li key={stay.dealMemoId}>
-                <Link
-                  to="/events/$eventId"
-                  params={{ eventId: String(stay.dealMemoId) }}
-                  className="flex items-center justify-between gap-3 px-3 py-2 hover:bg-muted/60"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">
-                      {stay.guestName ?? stay.name}
-                    </span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      {unitName.get(stay.venueId) ?? ''}
-                      {stay.persons ? ` · ${t('{{count}} Pers.', { count: stay.persons })}` : ''}
-                      {stay.status === 'pending' ? ` · ${t('nur angefragt')}` : ''}
-                    </span>
-                  </span>
-                  <span
-                    className={cn(
-                      'shrink-0 text-sm',
-                      dayOf(stay) === today ? 'font-semibold text-primary' : 'text-muted-foreground'
-                    )}
-                  >
-                    {dayLabel(dayOf(stay), today)}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+    <li
+      className="grid items-center gap-x-6 gap-y-1 rounded-xl border border-l-4 px-4 py-3 sm:grid-cols-[12rem_1fr_auto]"
+      style={unitTint(unit.id, free ? 0 : 10)}
+    >
+      <span className="text-[15px] font-semibold">
+        <UnitName venueId={unit.id} name={unit.name} />
+      </span>
+      <div className="space-y-0.5">
+        {lines.map(({ stay, text, strong }) => (
+          <p key={`${stay.dealMemoId}-${text}`} className="text-[15px]">
+            <Link
+              to="/events/$eventId"
+              params={{ eventId: String(stay.dealMemoId) }}
+              className="font-medium underline-offset-4 hover:underline"
+            >
+              {guestOf(stay)}
+            </Link>{' '}
+            <span
+              className={cn(
+                strong ? 'font-medium text-foreground' : 'text-muted-foreground',
+                stay.status === 'pending' && 'italic'
+              )}
+            >
+              {text}
+              {stay.status === 'pending' && ` (${t('nur angefragt')})`}
+            </span>
+          </p>
+        ))}
+        {free && (
+          <p className="text-[15px] text-muted-foreground">
+            {next
+              ? t('frei bis {{day}}', { day: shortDay(next.arrival) })
+              : t('frei in den nächsten 30 Tagen')}
+          </p>
         )}
-      </CardContent>
-    </Card>
+      </div>
+      {free && (
+        <Button size="sm" variant="ghost" className="justify-self-start" onClick={onBook}>
+          {t('Buchung eintragen')}
+        </Button>
+      )}
+    </li>
+  )
+}
+
+function MoveLine({ stay, unit, kind }: { stay: OccupancyStay; unit: string; kind: 'in' | 'out' }) {
+  const Icon = kind === 'in' ? LogIn : LogOut
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[15px]">
+      <Icon
+        className={cn('h-4 w-4', kind === 'in' ? 'text-emerald-600' : 'text-muted-foreground')}
+        aria-label={kind === 'in' ? t('Anreise') : t('Abreise')}
+      />
+      <Link
+        to="/events/$eventId"
+        params={{ eventId: String(stay.dealMemoId) }}
+        className="font-medium underline-offset-4 hover:underline"
+      >
+        {guestOf(stay)}
+      </Link>
+      <span className="text-muted-foreground">
+        {kind === 'in' ? t('kommt in {{unit}}', { unit }) : t('reist aus {{unit}} ab', { unit })}
+        {kind === 'in' && stay.persons ? `, ${persons(stay)}` : ''}
+      </span>
+    </li>
   )
 }
 
 /** The first steps until the house is set up: units, prices, own data, a first booking */
 function FirstSteps({ setup, onBook }: { setup: RentalSetupState; onBook: () => void }) {
+  const link = 'font-medium text-primary underline underline-offset-4'
   const steps: Array<{ done: boolean; label: string; action: React.ReactNode }> = [
     {
       done: setup.units > 0,
       label: t('Unterkünfte anlegen (Ferienwohnungen oder Zimmer)'),
       action: (
-        <Link to="/clubs" className="inline-flex items-center gap-1 text-primary hover:underline">
-          {t('Zu den Unterkünften')} <ArrowRight className="h-3.5 w-3.5" />
+        <Link to="/clubs" className={link}>
+          {t('Zu den Unterkünften')}
         </Link>
       )
     },
@@ -221,8 +310,8 @@ function FirstSteps({ setup, onBook }: { setup: RentalSetupState; onBook: () => 
       done: setup.unitsWithPrice > 0,
       label: t('Preise eintragen, damit Bookingium jeden Aufenthalt selbst ausrechnet'),
       action: (
-        <Link to="/clubs" className="inline-flex items-center gap-1 text-primary hover:underline">
-          {t('Unterkunft öffnen › Preisliste')} <ArrowRight className="h-3.5 w-3.5" />
+        <Link to="/clubs" className={link}>
+          {t('Unterkunft öffnen › Preisliste')}
         </Link>
       )
     },
@@ -230,11 +319,8 @@ function FirstSteps({ setup, onBook }: { setup: RentalSetupState; onBook: () => 
       done: setup.hasHost,
       label: t('Eigene Daten für die Rechnungen (Name, Adresse, Bank)'),
       action: (
-        <Link
-          to="/settings"
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          {t('Zu den Einstellungen')} <ArrowRight className="h-3.5 w-3.5" />
+        <Link to="/settings" className={link}>
+          {t('Zu den Einstellungen')}
         </Link>
       )
     },
@@ -242,39 +328,36 @@ function FirstSteps({ setup, onBook }: { setup: RentalSetupState; onBook: () => 
       done: setup.bookings > 0,
       label: t('Die erste Buchung eintragen'),
       action: (
-        <button
-          type="button"
-          onClick={onBook}
-          className="inline-flex items-center gap-1 text-primary hover:underline"
-        >
-          {t('Neue Buchung')} <ArrowRight className="h-3.5 w-3.5" />
+        <button type="button" onClick={onBook} className={link}>
+          {t('Neue Buchung')}
         </button>
       )
     }
   ]
   if (steps.every((step) => step.done)) return null
   return (
-    <Card className="border-primary/30 bg-primary/5">
-      <CardHeader>
-        <CardTitle className="text-base">{t('Erste Schritte')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <ol className="space-y-2">
-          {steps.map((step) => (
-            <li key={step.label} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              {step.done ? (
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-label={t('Erledigt')} />
-              ) : (
-                <Circle className="h-5 w-5 text-muted-foreground" aria-label={t('Offen')} />
-              )}
-              <span className={cn(step.done && 'text-muted-foreground line-through')}>
-                {step.label}
-              </span>
-              {!step.done && step.action}
-            </li>
-          ))}
-        </ol>
-      </CardContent>
-    </Card>
+    <section
+      aria-labelledby="first-steps"
+      className="rounded-xl border border-primary/20 bg-primary/[0.03] p-5"
+    >
+      <h2 id="first-steps" className="mb-3 text-lg font-semibold">
+        {t('Erste Schritte')}
+      </h2>
+      <ol className="space-y-2.5">
+        {steps.map((step) => (
+          <li key={step.label} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+            {step.done ? (
+              <CheckCircle2 className="h-5 w-5 text-emerald-600" aria-label={t('Erledigt')} />
+            ) : (
+              <Circle className="h-5 w-5 text-muted-foreground" aria-label={t('Offen')} />
+            )}
+            <span className={cn(step.done && 'text-muted-foreground line-through')}>
+              {step.label}
+            </span>
+            {!step.done && step.action}
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }

@@ -3,6 +3,7 @@ import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema
 import { formatShortDate } from '@/lib/utils'
 import { formatMoney } from '../../../../main/invoice/money'
 import { t } from '../../../../main/i18n/translate'
+import { currentEdition } from '../../../../main/edition/edition'
 
 /** The event tab where the point is resolved */
 export function openItemTab(
@@ -24,6 +25,14 @@ export function openItemText(item: OpenItemDto, today: string): string {
         formatShortDate: formatShortDate(item.date)
       })
     case 'deposit': {
+      // Branchenprofil (clone): a host waits for the guest's payment, not a Vorkasse
+      if (currentEdition() === 'rental') {
+        return item.date < today
+          ? t('Zahlung seit {{date}} fällig, noch nicht eingegangen', {
+              date: formatShortDate(item.date)
+            })
+          : t('Zahlung heute fällig')
+      }
       const what = t('{{position}}. Vorkasse über {{amount}}', {
         position: item.depositPosition,
         amount: formatMoney(item.depositAmount ?? 0, 'EUR')

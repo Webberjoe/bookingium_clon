@@ -3,6 +3,8 @@
 import 'reflect-metadata'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { getTestDb, setupTestDb } from './helpers/setup'
+import { setEdition } from '../src/main/edition/edition'
+import { editionText } from '../src/main/edition/dictionary'
 import { getStay, getUnit, saveUnit } from '../src/main/rental/RentalStayService'
 import { createGuest, getGuest, listGuests, saveGuest } from '../src/main/rental/RentalGuestService'
 import {
@@ -18,7 +20,8 @@ import {
   DEFAULT_RENTAL_UNIT,
   EMPTY_GUEST,
   ensureRentalTables,
-  guestAddressLine
+  guestAddressLine,
+  quoteStay
 } from '../src/main/rental/stay'
 import {
   bookingInputOf,
@@ -223,6 +226,30 @@ describe('first setup', () => {
   })
 })
 
+describe('price models', () => {
+  // 2027-07-09 is a Friday: Fri and Sat nights get the weekend surcharge
+  const people = { adults: 2, childrenAges: [], pets: 0 }
+  it('prices per unit, adds the weekend surcharge and the cleaning fee', () => {
+    const unit = {
+      ...DEFAULT_RENTAL_UNIT,
+      pricePersonNightCents: 10000,
+      priceMode: 'unit' as const,
+      weekendSurchargePercent: 20,
+      cleaningFeeCents: 5000
+    }
+    // Thu 100 + Fri 120 + Sat 120 = 340, + 50 cleaning
+    const quote = quoteStay(people, '2027-07-08', 3, unit)
+    expect(quote).toMatchObject({ lodgingCents: 34000, cleaningCents: 5000, totalCents: 39000 })
+  })
+  it('prices per person by default', () => {
+    const quote = quoteStay(people, '2027-07-05', 2, {
+      ...DEFAULT_RENTAL_UNIT,
+      pricePersonNightCents: 3000
+    })
+    expect(quote).toMatchObject({ lodgingCents: 12000, cleaningCents: 0, totalCents: 12000 })
+  })
+})
+
 describe('channels to block', () => {
   it('names the channels with a calendar of their own, not the phone or the own one', () => {
     expect(channelsToBlock(['direct', 'booking_com', 'feratel'], 'feratel')).toEqual([
@@ -268,5 +295,39 @@ describe('booking form', () => {
     expect(centsOf('840,50 €')).toBe(84050)
     expect(centsOf('1.240,50')).toBe(124050)
     expect(centsOf('abc')).toBeUndefined()
+  })
+})
+
+describe('guest pages in the general edition', () => {
+  const texts = [
+    'Neue Buchung für diesen Gast',
+    'Ein Gast mit Buchungen kann nicht gelöscht werden.',
+    'Noch keine Gäste. Gäste entstehen auch direkt beim Eintragen einer Buchung.',
+    'Bitte den Namen des Gastes eintragen.',
+    'Zu allen Gästen',
+    'Kein Gast passt zur Suche.',
+    'Noch keine Buchung.',
+    'Alle Gäste mit Kontakt und Aufenthalten.',
+    'Zuletzt da'
+  ]
+  it('reads the same in the rental edition and speaks of customers and jobs in the general one', () => {
+    try {
+      setEdition('rental')
+      expect(texts.map((text) => editionText('de', text))).toEqual(texts)
+      setEdition('general')
+      expect(texts.map((text) => editionText('de', text))).toEqual([
+        'Neuer Auftrag für diesen Kunden',
+        'Ein Kunde mit Aufträgen kann nicht gelöscht werden.',
+        'Noch keine Kunden. Kunden entstehen auch direkt beim Eintragen eines Auftrags.',
+        'Bitte den Namen des Kunden eintragen.',
+        'Zu allen Kunden',
+        'Kein Kunde passt zur Suche.',
+        'Noch kein Auftrag.',
+        'Alle Kunden mit Kontakt und Aufträgen.',
+        'Letzter Auftrag'
+      ])
+    } finally {
+      setEdition('music')
+    }
   })
 })

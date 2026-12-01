@@ -38,7 +38,7 @@ test('a booking on one screen, its to-dos, and pages without music words', async
 
     // The start page: today's arrival from the demo data
     await nav.getByRole('link', { name: 'Heute' }).click()
-    await expect(page.getByText('Anreisen in den nächsten 7 Tagen')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Heute im Haus' })).toBeVisible()
     await expect(page.getByRole('link', { name: /Familie Muster/ }).first()).toBeVisible()
     await expectNoMusicWords(page)
 

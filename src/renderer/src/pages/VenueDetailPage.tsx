@@ -38,6 +38,7 @@ import { VenueMarketingCard } from '@/components/band/marketing/MarketingLinksCa
 import { t } from '../../../main/i18n/translate'
 import { currentEdition } from '../../../main/edition/edition'
 import { UnitPricePanel } from '@/components/rental/UnitPricePanel'
+import { UnitDetailsPanel } from '@/components/rental/UnitDetailsPanel'
 
 /**
  * Overview: the club's or festival's data in one sheet, the next events, its marketing entries
@@ -58,7 +59,8 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
             facts: [
               [
                 t('Kapazität'),
-                venue.capacity
+                // Branchenprofil (clone): the rental edition shows it in the unit's description
+                currentEdition() !== 'rental' && venue.capacity
                   ? t('{{formatCapacity}} Personen', {
                       formatCapacity: formatCapacity(venue.capacityMin, venue.capacity)
                     })
@@ -107,6 +109,7 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
         ]}
       />
       {/* Branchenprofil (clone): what a unit costs comes right after what it is */}
+      {currentEdition() === 'rental' && <UnitDetailsPanel venueId={venue.id} />}
       {currentEdition() === 'rental' && <UnitPricePanel venueId={venue.id} />}
       <LinkList
         title={t('Nächste Events')}

@@ -15,9 +15,11 @@ import {
   channelsToBlock,
   guestAddressLine,
   DEFAULT_RENTAL_UNIT,
+  EMPTY_UNIT_DETAILS,
   nextDay,
   nightsBetween,
   quoteStay,
+  RentalAmenity,
   RentalChannel,
   RentalSeason,
   SELF_PAID_CHANNELS,
@@ -25,6 +27,7 @@ import {
   type RentalConflictDto,
   type RentalQuote,
   type RentalStayDetails,
+  type RentalUnitDetails,
   type RentalUnitLimits,
   type RentalStayDto,
   type RentalStayInput,
@@ -270,13 +273,27 @@ type UnitRow = {
   channels: string
   payment_days_before: number
   commission_percent: number | null
+  price_mode: string
+  weekend_surcharge_percent: number
+  cleaning_fee_cents: number | null
+  min_nights: number
+  size_sqm: number | null
+  max_adults: number | null
+  max_children: number | null
+  rooms: number | null
+  bedrooms: number | null
+  beds: number | null
+  bathrooms: number | null
+  floor: string
+  amenities: string
+  check_in_from: string
+  check_out_until: string
+  description: string
 }
 
 /** The price list of a unit, the defaults while none is stored */
 export function getUnit(venueId: number): RentalUnitInput {
-  const row = getSqlite().prepare('SELECT * FROM rental_unit WHERE venue_id = ?').get(venueId) as
-    | UnitRow
-    | undefined
+  const row = unitRow(venueId)
   if (!row) return DEFAULT_RENTAL_UNIT
   return {
     pricePersonNightCents: row.price_person_night_cents,
@@ -292,8 +309,80 @@ export function getUnit(venueId: number): RentalUnitInput {
       (channel): channel is RentalChannel => RentalChannel.safeParse(channel).success
     ),
     paymentDaysBefore: row.payment_days_before,
-    commissionPercent: row.commission_percent
+    commissionPercent: row.commission_percent,
+    priceMode: row.price_mode === 'unit' ? 'unit' : 'person',
+    weekendSurchargePercent: row.weekend_surcharge_percent,
+    cleaningFeeCents: row.cleaning_fee_cents,
+    minNights: Math.max(1, row.min_nights)
   }
+}
+
+function unitRow(venueId: number): UnitRow | undefined {
+  return getSqlite().prepare('SELECT * FROM rental_unit WHERE venue_id = ?').get(venueId) as
+    | UnitRow
+    | undefined
+}
+
+/** A unit's description: size, rooms, who fits (with the venue's capacity), equipment, times */
+export function getUnitDetails(venueId: number): RentalUnitDetails {
+  const row = unitRow(venueId)
+  const venue = getSqlite().prepare('SELECT capacity FROM venue WHERE id = ?').get(venueId) as
+    | { capacity: number | null }
+    | undefined
+  const maxGuests = venue?.capacity ?? null
+  if (!row) return { ...EMPTY_UNIT_DETAILS, maxGuests }
+  return {
+    sizeSqm: row.size_sqm,
+    maxGuests,
+    maxAdults: row.max_adults,
+    maxChildren: row.max_children,
+    rooms: row.rooms,
+    bedrooms: row.bedrooms,
+    beds: row.beds,
+    bathrooms: row.bathrooms,
+    floor: row.floor,
+    amenities: parseJsonArray(row.amenities).filter(
+      (item): item is RentalAmenity => RentalAmenity.safeParse(item).success
+    ),
+    checkInFrom: row.check_in_from,
+    checkOutUntil: row.check_out_until,
+    description: row.description
+  }
+}
+
+/** Stores a unit's description; the guests in all go to the venue's capacity */
+export function saveUnitDetails(venueId: number, details: RentalUnitDetails): RentalUnitDetails {
+  const sqlite = getSqlite()
+  sqlite.transaction(() => {
+    if (!unitRow(venueId)) saveUnit(venueId, DEFAULT_RENTAL_UNIT)
+    sqlite
+      .prepare(
+        `UPDATE rental_unit SET size_sqm = @size_sqm, max_adults = @max_adults,
+         max_children = @max_children, rooms = @rooms, bedrooms = @bedrooms, beds = @beds,
+         bathrooms = @bathrooms, floor = @floor, amenities = @amenities,
+         check_in_from = @check_in_from, check_out_until = @check_out_until,
+         description = @description WHERE venue_id = @venue_id`
+      )
+      .run({
+        venue_id: venueId,
+        size_sqm: details.sizeSqm,
+        max_adults: details.maxAdults,
+        max_children: details.maxChildren,
+        rooms: details.rooms,
+        bedrooms: details.bedrooms,
+        beds: details.beds,
+        bathrooms: details.bathrooms,
+        floor: details.floor,
+        amenities: JSON.stringify(details.amenities),
+        check_in_from: details.checkInFrom,
+        check_out_until: details.checkOutUntil,
+        description: details.description
+      })
+    sqlite
+      .prepare("UPDATE venue SET capacity = ?, updated_at = datetime('now') WHERE id = ?")
+      .run(details.maxGuests, venueId)
+  })()
+  return getUnitDetails(venueId)
 }
 
 export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInput {
@@ -308,7 +397,11 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
     tax_child_from_age: unit.taxChildFromAge,
     channels: JSON.stringify(unit.channels),
     payment_days_before: unit.paymentDaysBefore,
-    commission_percent: unit.commissionPercent
+    commission_percent: unit.commissionPercent,
+    price_mode: unit.priceMode,
+    weekend_surcharge_percent: unit.weekendSurchargePercent,
+    cleaning_fee_cents: unit.cleaningFeeCents,
+    min_nights: unit.minNights
   }
   const sqlite = getSqlite()
   const updated = sqlite
@@ -318,7 +411,9 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
        tax_adult_night_cents = @tax_adult_night_cents,
        tax_child_night_cents = @tax_child_night_cents, tax_child_from_age = @tax_child_from_age,
        channels = @channels, payment_days_before = @payment_days_before,
-       commission_percent = @commission_percent
+       commission_percent = @commission_percent, price_mode = @price_mode,
+       weekend_surcharge_percent = @weekend_surcharge_percent,
+       cleaning_fee_cents = @cleaning_fee_cents, min_nights = @min_nights
        WHERE venue_id = @venue_id`
     )
     .run(values)
@@ -327,22 +422,42 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
       .prepare(
         `INSERT INTO rental_unit (id, venue_id, price_person_night_cents, seasons, pets_allowed,
          pet_fee_cents, tax_adult_night_cents, tax_child_night_cents, tax_child_from_age,
-         channels, payment_days_before, commission_percent) VALUES (@id, @venue_id,
+         channels, payment_days_before, commission_percent, price_mode,
+         weekend_surcharge_percent, cleaning_fee_cents, min_nights) VALUES (@id, @venue_id,
          @price_person_night_cents, @seasons, @pets_allowed, @pet_fee_cents,
          @tax_adult_night_cents, @tax_child_night_cents, @tax_child_from_age, @channels,
-         @payment_days_before, @commission_percent)`
+         @payment_days_before, @commission_percent, @price_mode, @weekend_surcharge_percent,
+         @cleaning_fee_cents, @min_nights)`
       )
       .run({ ...values, id: nextRowId() })
   }
   return getUnit(venueId)
 }
 
-/** The unit's size (the venue's capacity) and whether pets may come */
+/** Every unit (venue) with its kind and description, for the unit buttons and lists */
+export function listUnits(): Array<{
+  id: number
+  name: string
+  kind: string
+  details: RentalUnitDetails
+}> {
+  const venues = getSqlite()
+    .prepare('SELECT id, name, kind FROM venue ORDER BY name COLLATE NOCASE')
+    .all() as Array<{ id: number; name: string; kind: string }>
+  return venues.map((venue) => ({ ...venue, details: getUnitDetails(venue.id) }))
+}
+
+/** Who fits the unit, whether pets may come and its shortest stay */
 export function unitLimits(venueId: number): RentalUnitLimits {
-  const venue = getSqlite().prepare('SELECT capacity FROM venue WHERE id = ?').get(venueId) as
-    | { capacity: number | null }
-    | undefined
-  return { maxGuests: venue?.capacity ?? null, petsAllowed: getUnit(venueId).petsAllowed }
+  const details = getUnitDetails(venueId)
+  const unit = getUnit(venueId)
+  return {
+    maxGuests: details.maxGuests,
+    maxAdults: details.maxAdults,
+    maxChildren: details.maxChildren,
+    petsAllowed: unit.petsAllowed,
+    minNights: unit.minNights
+  }
 }
 
 /** The price of a booking's stay by its unit's price list; null without a stay */

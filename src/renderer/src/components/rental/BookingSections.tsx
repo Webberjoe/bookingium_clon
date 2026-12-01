@@ -16,6 +16,7 @@ import { cn, formatShortDate } from '@/lib/utils'
 import { BookingFields } from './BookingFields'
 import { GuestFields } from './GuestFields'
 import { NightStrip } from './NightStrip'
+import { UnitName } from './UnitDot'
 import { ConflictNotice, StayWarning } from './StayNotices'
 import { CHANNEL_LABELS, guestsText, stayLimitProblems } from './stayForm'
 import {
@@ -54,9 +55,9 @@ export function Section({
   className?: string
 }) {
   return (
-    <section className={cn('rounded-lg border bg-card p-5', className)}>
+    <section className={cn('rounded-xl border bg-card p-5', className)}>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">{title}</h2>
+        <h2 className="text-lg font-semibold">{title}</h2>
         {action}
       </div>
       {children}
@@ -239,58 +240,72 @@ export function BookingChecklist({
     toggle: hasIssuedInvoice ? undefined : (done) => steps.set('invoice', done)
   })
 
+  const doneCount = items.filter((item) => flipped[item.key] ?? item.done).length
   return (
-    <ul className="space-y-1">
-      {items.map((item) => (
-        <li key={item.key}>
-          <label
-            className={cn(
-              'flex items-start gap-3 rounded-md px-2 py-2',
-              item.toggle && 'cursor-pointer hover:bg-muted/60'
-            )}
-          >
-            {item.toggle ? (
-              <input
-                type="checkbox"
-                className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
-                checked={flipped[item.key] ?? item.done}
-                onChange={(event) => {
-                  const done = event.target.checked
-                  setFlipped((old) => ({ ...old, [item.key]: done }))
-                  item.toggle?.(done)
-                }}
-              />
-            ) : item.done ? (
-              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            ) : (
-              <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
-            )}
-            <span className="min-w-0">
-              <span
-                className={cn(
-                  'block',
-                  (flipped[item.key] ?? item.done) && 'text-muted-foreground line-through'
-                )}
-              >
-                {item.label}
-              </span>
-              {item.detail && (
+    <div className="space-y-3">
+      <div className="space-y-1.5">
+        <p className="text-sm text-muted-foreground">
+          {t('{{done}} von {{all}} erledigt', { done: doneCount, all: items.length })}
+        </p>
+        <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div
+            className="h-full rounded-full bg-emerald-600 transition-[width]"
+            style={{ width: `${(doneCount / items.length) * 100}%` }}
+          />
+        </div>
+      </div>
+      <ul className="space-y-1">
+        {items.map((item) => (
+          <li key={item.key}>
+            <label
+              className={cn(
+                'flex items-start gap-3 rounded-md px-2 py-2',
+                item.toggle && 'cursor-pointer hover:bg-muted/60'
+              )}
+            >
+              {item.toggle ? (
+                <input
+                  type="checkbox"
+                  className="mt-0.5 h-5 w-5 shrink-0 accent-primary"
+                  checked={flipped[item.key] ?? item.done}
+                  onChange={(event) => {
+                    const done = event.target.checked
+                    setFlipped((old) => ({ ...old, [item.key]: done }))
+                    item.toggle?.(done)
+                  }}
+                />
+              ) : item.done ? (
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+              ) : (
+                <Circle className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" />
+              )}
+              <span className="min-w-0">
                 <span
                   className={cn(
-                    'block text-sm',
-                    item.late
-                      ? 'font-medium text-amber-700 dark:text-amber-400'
-                      : 'text-muted-foreground'
+                    'block',
+                    (flipped[item.key] ?? item.done) && 'text-muted-foreground line-through'
                   )}
                 >
-                  {item.detail}
+                  {item.label}
                 </span>
-              )}
-            </span>
-          </label>
-        </li>
-      ))}
-    </ul>
+                {item.detail && (
+                  <span
+                    className={cn(
+                      'block text-sm',
+                      item.late
+                        ? 'font-medium text-amber-700 dark:text-amber-400'
+                        : 'text-muted-foreground'
+                    )}
+                  >
+                    {item.detail}
+                  </span>
+                )}
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
@@ -366,7 +381,13 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
     >
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{t('Unterkunft')}</dt>
-        <dd className="font-medium">{booking.venueName ?? t('keine gewählt')}</dd>
+        <dd className="font-medium">
+          {booking.venueName ? (
+            <UnitName venueId={booking.venueId} name={booking.venueName} />
+          ) : (
+            t('keine gewählt')
+          )}
+        </dd>
         <dt className="text-muted-foreground">{t('Zeitraum')}</dt>
         <dd className="tabular-nums">
           {formatShortDate(booking.date)} – {formatShortDate(departure)}
@@ -391,7 +412,7 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
         </dd>
       </dl>
       <div className="mt-3 space-y-2">
-        {stay && limits && <StayWarning problems={stayLimitProblems(stay, limits)} />}
+        {stay && limits && <StayWarning problems={stayLimitProblems(stay, limits, stay.nights)} />}
         {booking.venueId !== null && (
           <ConflictNotice
             venueId={booking.venueId}

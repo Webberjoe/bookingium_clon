@@ -92,7 +92,15 @@ export const RentalUnitInput = z.object({
   /** Own channels (direct, website, feratel): payment due this many days before arrival */
   paymentDaysBefore: z.number().int().min(0).max(365),
   /** What Booking.com and Airbnb keep of the price, in percent; null for unknown */
-  commissionPercent: z.number().min(0).max(50).nullable()
+  commissionPercent: z.number().min(0).max(50).nullable(),
+  /** person: the night's price per person; unit: per night for the whole unit */
+  priceMode: z.enum(['person', 'unit']),
+  /** Friday and Saturday nights cost this much more, in percent; 0 for none */
+  weekendSurchargePercent: z.number().min(0).max(200),
+  /** Endreinigung, once per stay; null for none */
+  cleaningFeeCents: Cents,
+  /** Shortest stay in nights; a shorter booking gets a warning */
+  minNights: z.number().int().min(1).max(365)
 })
 export type RentalUnitInput = z.infer<typeof RentalUnitInput>
 
@@ -106,14 +114,83 @@ export const DEFAULT_RENTAL_UNIT: RentalUnitInput = {
   taxChildFromAge: 6,
   channels: [],
   paymentDaysBefore: 7,
-  commissionPercent: null
+  commissionPercent: null,
+  priceMode: 'person',
+  weekendSurchargePercent: 0,
+  cleaningFeeCents: null,
+  minNights: 1
+}
+
+/** What a unit offers, beyond the price: size, rooms, who fits, equipment, times */
+export const RentalAmenity = z.enum([
+  'wifi',
+  'parking',
+  'kitchen',
+  'dishwasher',
+  'washing_machine',
+  'balcony',
+  'terrace',
+  'garden',
+  'tv',
+  'sauna',
+  'elevator',
+  'barrier_free',
+  'baby_cot',
+  'non_smoking',
+  'ev_charging'
+])
+export type RentalAmenity = z.infer<typeof RentalAmenity>
+
+const Count = z.number().int().min(0).max(100).nullable()
+
+export const RentalUnitDetails = z.object({
+  /** Living space in m² */
+  sizeSqm: z.number().min(0).max(10_000).nullable(),
+  /** The venue's capacity: guests in all */
+  maxGuests: z.number().int().min(1).max(100).nullable(),
+  maxAdults: Count,
+  maxChildren: Count,
+  rooms: Count,
+  bedrooms: Count,
+  beds: Count,
+  bathrooms: Count,
+  /** "Erdgeschoss", "1. OG" */
+  floor: z.string().trim().max(100),
+  amenities: z.array(RentalAmenity).max(RentalAmenity.options.length),
+  /** "ab 16 Uhr" */
+  checkInFrom: z.string().trim().max(50),
+  checkOutUntil: z.string().trim().max(50),
+  description: z.string().trim().max(4000)
+})
+export type RentalUnitDetails = z.infer<typeof RentalUnitDetails>
+
+export const EMPTY_UNIT_DETAILS: RentalUnitDetails = {
+  sizeSqm: null,
+  maxGuests: null,
+  maxAdults: null,
+  maxChildren: null,
+  rooms: null,
+  bedrooms: null,
+  beds: null,
+  bathrooms: null,
+  floor: '',
+  amenities: [],
+  checkInFrom: '',
+  checkOutUntil: '',
+  description: ''
 }
 
 /** Channels that collect the price themselves and keep a commission */
 export const COMMISSION_CHANNELS: readonly RentalChannel[] = ['booking_com', 'airbnb']
 
-/** What the stay form checks a booking against: the unit's size and whether pets may come */
-export type RentalUnitLimits = { maxGuests: number | null; petsAllowed: boolean }
+/** What a booking is checked against: who fits, whether pets may come, the shortest stay */
+export type RentalUnitLimits = {
+  maxGuests: number | null
+  maxAdults: number | null
+  maxChildren: number | null
+  petsAllowed: boolean
+  minNights: number
+}
 
 /** Channels with a calendar of their own, where a booking from elsewhere must be blocked */
 export const BLOCKABLE_CHANNELS: readonly RentalChannel[] = [
@@ -143,6 +220,8 @@ export type RentalQuote = {
   totalCents: number | null
   /** Kurbeitrag, collected for the municipality and not part of the price; null without rates */
   taxCents: number | null
+  /** Endreinigung, part of the total; 0 for none */
+  cleaningCents: number
 }
 
 /** The price per person of one night: its season's, else the unit's; null without either */
@@ -158,10 +237,16 @@ export function quoteStay(
   unit: RentalUnitInput
 ): RentalQuote {
   const persons = stay.adults + stay.childrenAges.length
+  const factor = unit.priceMode === 'unit' ? 1 : persons
   let lodgingCents: number | null = 0
   for (let night = 0; night < nights && lodgingCents !== null; night++) {
-    const price = nightPrice(unit, addDaysIso(arrival, night))
-    lodgingCents = price === null ? null : lodgingCents + persons * price
+    const day = addDaysIso(arrival, night)
+    const price = nightPrice(unit, day)
+    // Friday and Saturday nights: the weekend surcharge
+    const weekday = new Date(`${day}T12:00:00Z`).getUTCDay()
+    const surcharge = weekday === 5 || weekday === 6 ? unit.weekendSurchargePercent : 0
+    lodgingCents =
+      price === null ? null : lodgingCents + Math.round(factor * price * (1 + surcharge / 100))
   }
   const petsCents =
     stay.pets === 0 ? 0 : unit.petFeeCents === null ? null : stay.pets * unit.petFeeCents
@@ -172,13 +257,16 @@ export function quoteStay(
       ? null
       : nights *
         (stay.adults * unit.taxAdultNightCents + payingChildren * (unit.taxChildNightCents ?? 0))
+  const cleaningCents = nights > 0 ? (unit.cleaningFeeCents ?? 0) : 0
   return {
     nights,
     persons,
     lodgingCents,
     petsCents,
-    totalCents: lodgingCents === null || petsCents === null ? null : lodgingCents + petsCents,
-    taxCents
+    totalCents:
+      lodgingCents === null || petsCents === null ? null : lodgingCents + petsCents + cleaningCents,
+    taxCents,
+    cleaningCents
   }
 }
 
@@ -373,7 +461,24 @@ CREATE UNIQUE INDEX IF NOT EXISTS rental_unit_venue_idx ON rental_unit (venue_id
   addMissingColumns(sqlite, 'rental_unit', {
     pets_allowed: 'INTEGER NOT NULL DEFAULT 1',
     seasons: "TEXT NOT NULL DEFAULT '[]'",
-    commission_percent: 'REAL'
+    commission_percent: 'REAL',
+    // 2026.12.2: price model and the unit's description
+    price_mode: "TEXT NOT NULL DEFAULT 'person'",
+    weekend_surcharge_percent: 'REAL NOT NULL DEFAULT 0',
+    cleaning_fee_cents: 'INTEGER',
+    min_nights: 'INTEGER NOT NULL DEFAULT 1',
+    size_sqm: 'REAL',
+    max_adults: 'INTEGER',
+    max_children: 'INTEGER',
+    rooms: 'INTEGER',
+    bedrooms: 'INTEGER',
+    beds: 'INTEGER',
+    bathrooms: 'INTEGER',
+    floor: "TEXT NOT NULL DEFAULT ''",
+    amenities: "TEXT NOT NULL DEFAULT '[]'",
+    check_in_from: "TEXT NOT NULL DEFAULT ''",
+    check_out_until: "TEXT NOT NULL DEFAULT ''",
+    description: "TEXT NOT NULL DEFAULT ''"
   })
 }
 

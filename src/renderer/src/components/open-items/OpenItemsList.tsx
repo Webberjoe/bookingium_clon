@@ -14,6 +14,7 @@ import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema
 import { localIsoDate } from '@/lib/followUps'
 import { openItemKey, openItemTab, openItemText } from './openItemText'
 import { t } from '../../../../main/i18n/translate'
+import { currentEdition } from '../../../../main/edition/edition'
 
 /** The row: a link to the event tab, or a checkbox label while selecting */
 function Row({
@@ -98,7 +99,8 @@ export function OpenItemsList({
                 {showEvent && (
                   <span className="block font-medium group-hover:underline">
                     {item.eventName}
-                    {item.bandName && (
+                    {/* Branchenprofil (clone): a rental booking's name holds the guest already */}
+                    {item.bandName && currentEdition() !== 'rental' && (
                       <span className="font-normal text-muted-foreground"> · {item.bandName}</span>
                     )}
                   </span>

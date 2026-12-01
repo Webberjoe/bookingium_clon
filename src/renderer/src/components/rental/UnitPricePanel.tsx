@@ -10,6 +10,7 @@ import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { CHANNEL_LABELS } from './stayForm'
+import { ChoiceButtons } from './BookingFields'
 import {
   EMPTY_SEASON,
   unitFormOf,
@@ -30,6 +31,8 @@ const hasPriceList = (unit: RentalUnitInput): boolean =>
   unit.channels.length > 0 ||
   unit.seasons.length > 0 ||
   unit.commissionPercent !== null ||
+  unit.cleaningFeeCents !== null ||
+  unit.minNights > 1 ||
   !unit.petsAllowed
 
 /**
@@ -64,7 +67,7 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
 
   const data = unit.data
   const field = (
-    key: keyof Omit<UnitFormValues, 'channels' | 'petsAllowed' | 'seasons'>,
+    key: keyof Omit<UnitFormValues, 'channels' | 'petsAllowed' | 'seasons' | 'priceMode'>,
     label: string,
     hint?: string
   ) =>
@@ -85,12 +88,29 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
     <TabSection title={t('Preise und Kanäle')}>
       {editing ? (
         <div className="space-y-4">
+          <div className="space-y-2">
+            <Label>{t('Preis gilt')}</Label>
+            <ChoiceButtons
+              label={t('Preis gilt')}
+              options={[
+                { value: 'person', label: t('pro Person und Nacht') },
+                { value: 'unit', label: t('pro Nacht für die ganze Unterkunft') }
+              ]}
+              value={editing.priceMode}
+              onChange={(priceMode) => setEditing({ ...editing, priceMode })}
+            />
+          </div>
           <div className="grid grid-cols-2 gap-3">
             {field(
               'pricePersonNight',
-              t('Preis pro Person und Nacht (€, inkl. MwSt.)'),
+              editing.priceMode === 'unit'
+                ? t('Preis pro Nacht (€, inkl. MwSt.)')
+                : t('Preis pro Person und Nacht (€, inkl. MwSt.)'),
               t('z. B. 42,50')
             )}
+            {field('weekendSurcharge', t('Aufschlag Freitag und Samstag (%)'), t('z. B. 10'))}
+            {field('cleaningFee', t('Endreinigung pro Aufenthalt (€)'))}
+            {field('minNights', t('Mindestaufenthalt (Nächte)'))}
             <label className="flex items-center gap-2 self-end pb-2 text-sm">
               <Switch
                 checked={editing.petsAllowed}
@@ -106,7 +126,11 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
             {field('commissionPercent', t('Provision Booking.com / Airbnb (%)'), t('z. B. 15'))}
           </div>
           <div className="space-y-2">
-            <Label>{t('Saisonpreise pro Person und Nacht')}</Label>
+            <Label>
+              {editing.priceMode === 'unit'
+                ? t('Saisonpreise pro Nacht')
+                : t('Saisonpreise pro Person und Nacht')}
+            </Label>
             {editing.seasons.map((season, index) => {
               const setSeason = (patch: Partial<SeasonFormValues>) =>
                 setEditing({
@@ -221,8 +245,32 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-sm">
               {data.pricePersonNightCents !== null && (
                 <>
-                  <dt className="text-muted-foreground">{t('Pro Person und Nacht')}</dt>
-                  <dd className="tabular-nums">{money(data.pricePersonNightCents)}</dd>
+                  <dt className="text-muted-foreground">
+                    {data.priceMode === 'unit' ? t('Pro Nacht') : t('Pro Person und Nacht')}
+                  </dt>
+                  <dd className="tabular-nums">
+                    {money(data.pricePersonNightCents)}
+                    {data.weekendSurchargePercent > 0 && (
+                      <span className="text-muted-foreground">
+                        {' · '}
+                        {t('Fr und Sa +{{percent}} %', {
+                          percent: String(data.weekendSurchargePercent).replace('.', ',')
+                        })}
+                      </span>
+                    )}
+                  </dd>
+                </>
+              )}
+              {data.cleaningFeeCents !== null && (
+                <>
+                  <dt className="text-muted-foreground">{t('Endreinigung')}</dt>
+                  <dd className="tabular-nums">{money(data.cleaningFeeCents)}</dd>
+                </>
+              )}
+              {data.minNights > 1 && (
+                <>
+                  <dt className="text-muted-foreground">{t('Mindestaufenthalt')}</dt>
+                  <dd>{t('{{count}} Nächte', { count: data.minNights })}</dd>
                 </>
               )}
               {data.seasons.length > 0 && (

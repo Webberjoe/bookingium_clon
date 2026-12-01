@@ -26,10 +26,22 @@ import { confirmAction, confirmDelete } from '@/lib/confirm'
 import { isNotFound } from '@/lib/queryErrors'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
-import { formatShortDate } from '@/lib/utils'
 import { nextDay } from '../../../../main/rental/stay'
 import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
-import { t } from '../../../../main/i18n/translate'
+import { t, uiLocale } from '../../../../main/i18n/translate'
+import { UnitName } from '@/components/rental/UnitDot'
+
+/** "Sa 28.11. bis Do 3.12.2026" */
+function stayRange(arrival: string, departure: string): string {
+  const day = (iso: string, year: boolean) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(uiLocale(), {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'numeric',
+      ...(year ? { year: 'numeric' } : {})
+    })
+  return t('{{from}} bis {{to}}', { from: day(arrival, false), to: day(departure, true) })
+}
 
 /**
  * Branchenprofil (clone), rental edition: one booking on one page. At the top who, where and
@@ -103,7 +115,7 @@ export default function RentalBookingPage() {
   const hasIssuedInvoice = (invoices.data ?? []).some((invoice) => invoice.status !== 'draft')
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <div>
         <Button
           variant="ghost"
@@ -116,11 +128,16 @@ export default function RentalBookingPage() {
         </Button>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">{guest.data?.name ?? data.name}</h1>
-            <p className="mt-1 text-muted-foreground tabular-nums">
-              {[data.venueName, `${formatShortDate(data.date)} – ${formatShortDate(departure)}`]
-                .filter(Boolean)
-                .join(' · ')}
+            {data.venueName && (
+              <p className="mb-1 text-[15px] font-medium">
+                <UnitName venueId={data.venueId} name={data.venueName} />
+              </p>
+            )}
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {guest.data?.name ?? data.name}
+            </h1>
+            <p className="mt-1 text-lg tabular-nums text-muted-foreground">
+              {stayRange(data.date, departure)}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

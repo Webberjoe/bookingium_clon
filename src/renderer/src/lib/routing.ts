@@ -71,8 +71,8 @@ export type GroupedRoute = {
 export const ROUTES = {
   dashboard: {
     path: '/',
-    // Branchenprofil (clone): the rental edition's start page shows today's arrivals and to-dos
-    title: currentEdition() === 'rental' ? t('Heute') : t('Dashboard'),
+    // Branchenprofil (clone): the simple editions' start page shows today and the to-dos
+    title: currentEdition() === 'music' ? t('Dashboard') : t('Heute'),
     group: t('Planung'),
     icon: LayoutDashboard,
     shortcut: '1'
@@ -213,9 +213,9 @@ export const getGroupedRoutes = (
  * and every other shown page grouped under "Weitere Bereiche". Null for the full grouped menu.
  */
 export const getSplitRoutes = (
-  isShown: (route: RouteInfo) => boolean = () => true
+  isShown: (route: RouteInfo) => boolean = () => true,
+  main: readonly string[] | undefined = mainRoutes()
 ): { main: RouteInfo[]; more: GroupedRoute[] } | null => {
-  const main = mainRoutes()
   if (!main) return null
   const routes = (Object.values(ROUTES) as RouteInfo[]).filter(isShown)
   return {

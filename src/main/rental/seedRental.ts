@@ -5,8 +5,8 @@
 import { getSqlite } from '../db'
 import { createBooking, setup } from './RentalBookingService'
 import { createGuest } from './RentalGuestService'
-import { saveUnit, getUnit } from './RentalStayService'
-import { EMPTY_GUEST } from './stay'
+import { saveUnit, getUnit, saveUnitDetails } from './RentalStayService'
+import { EMPTY_GUEST, EMPTY_UNIT_DETAILS } from './stay'
 
 const isoInDays = (offset: number): string => {
   const day = new Date()
@@ -43,8 +43,25 @@ export async function seedRental(): Promise<void> {
     ...getUnit(first.id),
     petFeeCents: 1500,
     taxAdultNightCents: 260,
-    taxChildNightCents: 130
+    taxChildNightCents: 130,
+    cleaningFeeCents: 4500,
+    minNights: 3
   })
+  const sizes = [
+    { sizeSqm: 58, maxGuests: 4, maxChildren: 2, rooms: 3, bedrooms: 2, beds: 4, bathrooms: 1 },
+    { sizeSqm: 38, maxGuests: 2, maxChildren: 0, rooms: 2, bedrooms: 1, beds: 2, bathrooms: 1 },
+    { sizeSqm: 85, maxGuests: 6, maxChildren: 4, rooms: 4, bedrooms: 3, beds: 6, bathrooms: 2 }
+  ]
+  units.forEach((unit, index) =>
+    saveUnitDetails(unit.id, {
+      ...EMPTY_UNIT_DETAILS,
+      ...sizes[index],
+      floor: ['Erdgeschoss', '1. OG', '2. OG'][index],
+      amenities: ['wifi', 'parking', 'kitchen', index === 0 ? 'garden' : 'balcony'],
+      checkInFrom: 'ab 16 Uhr',
+      checkOutUntil: 'bis 10 Uhr'
+    })
+  )
 
   const guest = async (name: string, city: string, mail: string) =>
     (

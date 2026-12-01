@@ -9,6 +9,8 @@ import { ConflictNotice, StayWarning } from './StayNotices'
 import { NightStrip } from './NightStrip'
 import { CHANNEL_LABELS, stayLimitProblems } from './stayForm'
 import { bookingInputOf, type BookingFormValues } from './bookingForm'
+import { unitSummary } from './unitDetails'
+import { unitColor } from './unitColor'
 import { nightsBetween, RentalChannel } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
@@ -67,7 +69,8 @@ export function ChoiceButtons<T extends string | number>({
   onChange,
   label
 }: {
-  options: Array<{ value: T; label: string }>
+  /** hint: a second, smaller line under the label */
+  options: Array<{ value: T; label: string; hint?: string; color?: string }>
   value: T | null
   onChange: (value: T) => void
   label: string
@@ -82,13 +85,32 @@ export function ChoiceButtons<T extends string | number>({
           aria-checked={option.value === value}
           onClick={() => onChange(option.value)}
           className={cn(
-            'rounded-md border px-3 py-2 text-sm transition-colors',
+            'rounded-md border px-3 py-2 text-left text-sm transition-colors',
             option.value === value
               ? 'border-primary bg-primary text-primary-foreground'
               : 'bg-background hover:bg-muted'
           )}
         >
-          {option.label}
+          <span className="flex items-center gap-2">
+            {option.color && (
+              <span
+                aria-hidden
+                className="h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-background"
+                style={{ backgroundColor: option.color }}
+              />
+            )}
+            {option.label}
+          </span>
+          {option.hint && (
+            <span
+              className={cn(
+                'block text-xs',
+                option.value === value ? 'text-primary-foreground/80' : 'text-muted-foreground'
+              )}
+            >
+              {option.hint}
+            </span>
+          )}
         </button>
       ))}
     </div>
@@ -109,7 +131,7 @@ export function BookingFields({
   /** The booking itself, so it does not overlap with its own stored stay */
   excludeId?: number
 }) {
-  const units = trpcReact.venue.getListItems.useQuery()
+  const units = trpcReact.rental.units.useQuery()
   const set = <K extends keyof BookingFormValues>(key: K, value: BookingFormValues[K]) =>
     onChange({ ...values, [key]: value })
   const nights =
@@ -133,7 +155,12 @@ export function BookingFields({
         ) : (
           <ChoiceButtons
             label={t('Unterkunft')}
-            options={(units.data ?? []).map((unit) => ({ value: unit.id, label: unit.name }))}
+            options={(units.data ?? []).map((unit) => ({
+              value: unit.id,
+              label: unit.name,
+              hint: unitSummary(unit.details) || undefined,
+              color: unitColor(unit.id)
+            }))}
             value={values.venueId}
             onChange={(id) => set('venueId', id)}
           />
@@ -256,7 +283,7 @@ export function BookingFields({
       </section>
 
       {limits && 'stay' in result && (
-        <StayWarning problems={stayLimitProblems(result.stay, limits)} />
+        <StayWarning problems={stayLimitProblems(result.stay, limits, nights)} />
       )}
       {values.venueId !== null && values.arrival && nights > 0 && (
         <ConflictNotice

@@ -35,6 +35,7 @@ import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
 import { t } from '../../../../main/i18n/translate'
 import { currentEdition } from '../../../../main/edition/edition'
 import { RentalBookingDialog } from '@/components/rental/RentalBookingDialog'
+import { JobDialog } from '@/components/general/JobDialog'
 
 interface CreateEventWizardProps {
   isOpen: boolean
@@ -56,9 +57,25 @@ interface CreateEventWizardProps {
 
 /**
  * A new event. Branchenprofil (clone): the rental edition asks for a booking on one screen
- * (RentalBookingDialog); the others get the three-step wizard.
+ * (RentalBookingDialog), the general edition for a job (JobDialog); music gets the wizard.
  */
 export function CreateEventWizard(props: CreateEventWizardProps) {
+  // Branchenprofil (clone): the general edition asks for a job on one screen as well
+  if (currentEdition() === 'general') {
+    return (
+      <JobDialog
+        isOpen={props.isOpen}
+        onClose={props.onClose}
+        onSuccess={(job) => props.onSuccess(job as unknown as DealMemoListItemDto)}
+        prefill={{
+          date: props.initialDate ?? props.prefill?.date,
+          customerId: props.prefill?.bandId,
+          venueId: props.prefill?.venueId
+        }}
+        description={props.description}
+      />
+    )
+  }
   if (currentEdition() !== 'rental') return <MusicEventWizard {...props} />
   return (
     <RentalBookingDialog
