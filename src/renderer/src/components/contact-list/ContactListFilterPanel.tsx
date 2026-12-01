@@ -23,6 +23,7 @@ import {
   type ContactListFilters
 } from '../../../../main/api/schemas/contactList.schema'
 import { t } from '../../../../main/i18n/translate'
+import { isFieldShown } from '../../../../main/edition/edition'
 
 /** The filters of a filter-based mailing list, beside the table */
 export function ContactListFilterPanel({
@@ -152,23 +153,25 @@ export function ContactListFilterPanel({
         <p className="text-xs text-muted-foreground">{t('Nur Clubs und Festivals.')}</p>
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="contact-list-genre">{t('Genre')}</Label>
-        <MultiSelect
-          id="contact-list-genre"
-          value={filters.genres}
-          onChange={(value) => onChange({ genres: value })}
-          options={(options?.genres ?? []).map((genre) => ({
-            value: genre,
-            label: genre
-          }))}
-          placeholder={t('Alle Genres')}
-          emptyText={t('Keine Genres. Bei Clubs, Festivals, Radio/Medien und Bands eintragen.')}
-        />
-        <p className="text-xs text-muted-foreground">
-          {t('Genres des Clubs, Festivals oder Senders und der Bands, die dort gespielt haben.')}
-        </p>
-      </div>
+      {isFieldShown('genres') && (
+        <div className="space-y-2">
+          <Label htmlFor="contact-list-genre">{t('Genre')}</Label>
+          <MultiSelect
+            id="contact-list-genre"
+            value={filters.genres}
+            onChange={(value) => onChange({ genres: value })}
+            options={(options?.genres ?? []).map((genre) => ({
+              value: genre,
+              label: genre
+            }))}
+            placeholder={t('Alle Genres')}
+            emptyText={t('Keine Genres. Bei Clubs, Festivals, Radio/Medien und Bands eintragen.')}
+          />
+          <p className="text-xs text-muted-foreground">
+            {t('Genres des Clubs, Festivals oder Senders und der Bands, die dort gespielt haben.')}
+          </p>
+        </div>
+      )}
 
       <div className="space-y-2">
         <Label htmlFor="contact-list-booked">{t('Buchungen')}</Label>

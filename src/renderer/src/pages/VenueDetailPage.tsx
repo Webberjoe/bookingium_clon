@@ -36,9 +36,7 @@ import { VENUE_KIND_LABELS, type VenueDto } from '../../../main/api/schemas/venu
 import { formatCapacity } from '../../../main/api/schemas/capacity'
 import { VenueMarketingCard } from '@/components/band/marketing/MarketingLinksCard'
 import { t } from '../../../main/i18n/translate'
-import { currentEdition } from '../../../main/edition/edition'
-import { UnitPricePanel } from '@/components/rental/UnitPricePanel'
-import { UnitDetailsPanel } from '@/components/rental/UnitDetailsPanel'
+import { isFieldShown } from '../../../main/edition/edition'
 
 /**
  * Overview: the club's or festival's data in one sheet, the next events, its marketing entries
@@ -59,14 +57,13 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
             facts: [
               [
                 t('Kapazität'),
-                // Branchenprofil (clone): the rental edition shows it in the unit's description
-                currentEdition() !== 'rental' && venue.capacity
+                venue.capacity
                   ? t('{{formatCapacity}} Personen', {
                       formatCapacity: formatCapacity(venue.capacityMin, venue.capacity)
                     })
                   : null
               ],
-              [t('Genres'), venue.genres],
+              [t('Genres'), isFieldShown('genres') && venue.genres],
               [
                 t('Veranstalter'),
                 venue.company && (
@@ -108,9 +105,6 @@ function OverviewTab({ venue }: { venue: VenueDto }) {
           }
         ]}
       />
-      {/* Branchenprofil (clone): what a unit costs comes right after what it is */}
-      {currentEdition() === 'rental' && <UnitDetailsPanel venueId={venue.id} />}
-      {currentEdition() === 'rental' && <UnitPricePanel venueId={venue.id} />}
       <LinkList
         title={t('Nächste Events')}
         items={eventItems(upcoming(events.data), (event) => event.bandName)}

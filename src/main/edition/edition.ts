@@ -46,7 +46,14 @@ export type EditionModule = z.infer<typeof EditionModule>
  * and keep what they hold. ticketPrices: VVK/AK and ticket sales. posters: Plakate. project: the
  * tour field (Projekt in general). bandProfile: genre and founding year of a band.
  */
-export const EditionField = z.enum(['ticketPrices', 'posters', 'project', 'bandProfile'])
+export const EditionField = z.enum([
+  'ticketPrices',
+  'posters',
+  'project',
+  'bandProfile',
+  // Genres of clubs, festivals, media and bands, and the Verteiler filter by them
+  'genres'
+])
 export type EditionField = z.infer<typeof EditionField>
 
 export type EditionInfo = {
@@ -80,9 +87,11 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'releases',
       'marketing',
       'advancing',
-      'occupancy'
+      'occupancy',
+      // A promoter's settlement of ticket sales: no jobs have one
+      'settlement'
     ],
-    hiddenFields: ['ticketPrices', 'posters', 'bandProfile'],
+    hiddenFields: ['ticketPrices', 'posters', 'bandProfile', 'genres'],
     // Heute, Kalender, Aufträge, Kunden, Rechnungen, Einsatzorte, Einstellungen
     mainRoutes: ['/', '/calendar', '/events', '/band', '/invoices', '/clubs', '/settings']
   },
@@ -103,7 +112,7 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'advancing',
       'settlement'
     ],
-    hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile'],
+    hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile', 'genres'],
     // Heute, Belegungsplan, Buchungen, Gäste, Rechnungen, Unterkünfte, Einstellungen
     mainRoutes: ['/', '/occupancy', '/events', '/band', '/invoices', '/clubs', '/settings']
   }

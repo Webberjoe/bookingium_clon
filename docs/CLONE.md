@@ -110,6 +110,14 @@ A unit is described in `rental_unit` too (size, who fits, rooms, amenities, time
 unit, a weekend surcharge, the final cleaning and a minimum stay. Every unit has a colour of its
 own, derived from its id (`components/rental/unitColor.ts`).
 
+In the rental edition the units have pages of their own as well: the list `RentalUnitsPage`, the
+page `RentalUnitPage` and the window `RentalUnitDialog` (name, kind, description, address;
+`rental.createUnit` / `updateUnit` / `deleteUnit`, which refuses a unit with bookings). The club
+form and page with company, genres and territory stay music only.
+
+Mail templates: `edition/placeholders.ts` gives the placeholders the edition's names ({Gast},
+{Kunde} for {Band}); both names fill, and the settings show the edition's.
+
 ### General edition
 
 The same parts, with its own nouns: `mainRoutes` (Heute, Kalender, Aufträge, Kunden, Rechnungen,

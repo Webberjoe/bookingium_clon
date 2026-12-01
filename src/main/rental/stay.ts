@@ -164,6 +164,18 @@ export const RentalUnitDetails = z.object({
 })
 export type RentalUnitDetails = z.infer<typeof RentalUnitDetails>
 
+/** A unit as the rental edition edits it: name, kind, description, where it is */
+export const RentalUnitEdit = z.object({
+  name: z.string().trim().min(1, 'Bitte einen Namen eintragen.').max(200),
+  /** venue: Ferienwohnung, festival: Zimmer */
+  kind: z.enum(['venue', 'festival']),
+  details: RentalUnitDetails,
+  street: z.string().trim().max(200),
+  zipCode: z.string().trim().max(20),
+  city: z.string().trim().max(100)
+})
+export type RentalUnitEdit = z.infer<typeof RentalUnitEdit>
+
 export const EMPTY_UNIT_DETAILS: RentalUnitDetails = {
   sizeSqm: null,
   maxGuests: null,

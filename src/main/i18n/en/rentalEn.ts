@@ -312,8 +312,6 @@ export const rentalEn: Record<string, string> = {
   Balkon: 'Balcony',
   Barrierefrei: 'Step-free',
   'Beschreibung für Gäste': 'Description for guests',
-  'Beschreibung gespeichert': 'Description saved',
-  'Beschreibung konnte nicht gespeichert werden': 'Description could not be saved',
   Betten: 'Beds',
   'Bookingium rechnet den Preis aus, sobald Unterkunft und Daten gewählt sind.':
     'Bookingium works out the price once property and dates are chosen.',
@@ -433,5 +431,35 @@ export const rentalEn: Record<string, string> = {
   'Preis (optional)': 'Price (optional)',
   'Worum geht es? (optional)': 'What is it about? (optional)',
   'z. B. Bühnentechnik Stadtfest': 'e.g. stage tech for the town festival',
-  '€ netto': '€ net'
+  '€ netto': '€ net',
+  // Rental unit window, list and page
+  'Vermietung: Unterkünfte haben ein eigenes Fenster zum Anlegen und Bearbeiten – Name, Art, Größe, Gäste, Zimmer, Betten, Bäder, Ausstattung, Zeiten und Adresse. Firma, Genres und Gebietsschutz der Clubs sind dort weg.':
+    "Rental: properties have a window of their own to add and edit them - name, kind, size, guests, rooms, beds, bathrooms, amenities, times and address. The clubs' company, genres and territory are gone there.",
+  'Vermietung und Allgemein: keine Genres und keine Art „Radio/Medien“ mehr; E-Mail-Vorlagen sprechen von {Gast} bzw. {Kunde} statt {Band}.':
+    'Rental and general: no genres and no kind “radio/media” any more; e-mail templates say {Gast} or {Kunde} instead of {Band}.',
+  'Allgemein: keine Abrechnung des Veranstalters mehr am Auftrag.':
+    'General: no promoter settlement on a job any more.',
+  '+ Neue Unterkunft': '+ New property',
+  'Adresse (optional)': 'Address (optional)',
+  'Alle Unterkünfte': 'All properties',
+  'Bitte einen Namen eintragen.': 'Please enter a name.',
+  'Die Unterkunft hat Buchungen und kann nicht gelöscht werden.':
+    'The property has bookings and cannot be deleted.',
+  'Größe und Belegung': 'Size and occupancy',
+  'Ihre Ferienwohnungen und Zimmer mit Beschreibung und Preisen.':
+    'Your holiday apartments and rooms with description and prices.',
+  Kommende: 'Upcoming',
+  'Neue Unterkunft': 'New property',
+  'Nur der Name ist Pflicht. Je mehr Sie angeben, desto besser warnt Bookingium, wenn eine Buchung nicht passt.':
+    'Only the name is required. The more you enter, the better Bookingium warns when a booking does not fit.',
+  'Unterkunft bearbeiten': 'Edit property',
+  'Unterkunft gelöscht': 'Property deleted',
+  'Unterkunft gespeichert': 'Property saved',
+  'Unterkunft konnte nicht gelöscht werden': 'Property could not be deleted',
+  'Unterkunft konnte nicht gespeichert werden': 'Property could not be saved',
+  'Unterkunft nicht gefunden.': 'Property not found.',
+  'Unterkunft „{{name}}“ löschen?': 'Delete property “{{name}}”?',
+  Unterkünfte: 'Properties',
+  'Vergangene und stornierte': 'Past and cancelled',
+  'Zu allen Unterkünften': 'To all properties'
 }

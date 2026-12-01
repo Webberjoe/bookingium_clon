@@ -32,7 +32,7 @@ import {
   parseCapacityRange
 } from '../../../../main/api/schemas/capacity'
 import { t } from '../../../../main/i18n/translate'
-import { currentEdition, isModuleShown } from '../../../../main/edition/edition'
+import { currentEdition, isModuleShown, isFieldShown } from '../../../../main/edition/edition'
 
 const KIND_OPTIONS = VenueKind.options.map((kind) => ({
   value: kind,
@@ -139,24 +139,27 @@ export function VenueForm({
           )}
         </form.AppField>
 
-        <form.AppField name="genres">
-          {(field) => (
-            <field.FieldRow
-              label={t('Genres')}
-              hint={t(
-                'Mit Komma trennen, bekannte Genres werden vorgeschlagen; wird für die Verteiler genutzt.'
-              )}
-            >
-              <GenreField
-                id={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                onBlur={field.handleBlur}
-                disabled={isSubmitting}
-              />
-            </field.FieldRow>
-          )}
-        </form.AppField>
+        {/* Branchenprofil (clone): genres are music only */}
+        {isFieldShown('genres') && (
+          <form.AppField name="genres">
+            {(field) => (
+              <field.FieldRow
+                label={t('Genres')}
+                hint={t(
+                  'Mit Komma trennen, bekannte Genres werden vorgeschlagen; wird für die Verteiler genutzt.'
+                )}
+              >
+                <GenreField
+                  id={field.name}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                  onBlur={field.handleBlur}
+                  disabled={isSubmitting}
+                />
+              </field.FieldRow>
+            )}
+          </form.AppField>
+        )}
 
         <form.AppField name="notes">
           {(field) => (
