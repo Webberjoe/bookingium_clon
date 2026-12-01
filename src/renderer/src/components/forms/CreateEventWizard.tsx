@@ -34,8 +34,7 @@ import { personFromSearch, type PersonPrefill } from '@/components/quick-create/
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
 import { t } from '../../../../main/i18n/translate'
 import { currentEdition } from '../../../../main/edition/edition'
-import { StayFields } from '@/components/rental/StayFields'
-import { EMPTY_STAY_FORM, stayInputOf, type StayFormValues } from '@/components/rental/stayForm'
+import { RentalBookingDialog } from '@/components/rental/RentalBookingDialog'
 
 interface CreateEventWizardProps {
   isOpen: boolean
@@ -56,11 +55,33 @@ interface CreateEventWizardProps {
 }
 
 /**
+ * A new event. Branchenprofil (clone): the rental edition asks for a booking on one screen
+ * (RentalBookingDialog); the others get the three-step wizard.
+ */
+export function CreateEventWizard(props: CreateEventWizardProps) {
+  if (currentEdition() !== 'rental') return <MusicEventWizard {...props} />
+  return (
+    <RentalBookingDialog
+      isOpen={props.isOpen}
+      onClose={props.onClose}
+      onSuccess={(booking) => props.onSuccess(booking as unknown as DealMemoListItemDto)}
+      prefill={{
+        arrival: props.initialDate ?? props.prefill?.date,
+        venueId: props.prefill?.venueId,
+        guestId: props.prefill?.bandId,
+        notes: props.prefill?.notes
+      }}
+      description={props.description}
+    />
+  )
+}
+
+/**
  * A new event in three steps: event & band (required), LoPro and deal details
  * (both optional). Bands, venues and persons can be created on the way. The
  * steps are rendered one at a time, so all form state lives here.
  */
-export function CreateEventWizard({
+function MusicEventWizard({
   isOpen,
   onClose,
   onSuccess,
@@ -73,10 +94,6 @@ export function CreateEventWizard({
 }: CreateEventWizardProps) {
   const [step, setStep] = useState(1)
   const [form, setForm] = useState<WizardFormData>(EMPTY_WIZARD_FORM)
-  // Branchenprofil (clone): the stay of a rental booking, stored once the booking exists
-  const [stayForm, setStayForm] = useState<StayFormValues>(EMPTY_STAY_FORM)
-  const rental = currentEdition() === 'rental'
-  const stayResult = rental && stayForm.departure ? stayInputOf(stayForm, form.date) : null
 
   // Prefill each time the wizard opens (state adjustment during render, per "You Might
   // Not Need an Effect"). Starting from "closed" also covers a wizard mounted open.
@@ -107,22 +124,9 @@ export function CreateEventWizard({
   const utils = trpcReact.useUtils()
 
   const nudgeFollowUp = useFollowUpNudge()
-  const saveStay = trpcReact.rental.saveStay.useMutation({
-    onSuccess: () => {
-      void utils.rental.invalidate()
-      // The stay sets the price and the prepayment: the booking page may have loaded before
-      void utils.dealMemo.invalidate()
-      void utils.dashboard.openItems.invalidate()
-    },
-    onError: (e) =>
-      toast.error(t('Aufenthalt konnte nicht gespeichert werden'), { description: e.message })
-  })
 
   const createMemo = trpcReact.dealMemo.create.useMutation({
     onSuccess: (memo) => {
-      if (stayResult && 'stay' in stayResult) {
-        saveStay.mutate({ dealMemoId: memo.id, stay: stayResult.stay })
-      }
       if (memo.status === 'pending') {
         // Not confirmed yet: offer a reminder to follow up on it
         void nudgeFollowUp(t('Event "{{name}}" erstellt', { name: memo.name }), {
@@ -144,7 +148,6 @@ export function CreateEventWizard({
   const handleClose = () => {
     setStep(1)
     setForm(EMPTY_WIZARD_FORM)
-    setStayForm(EMPTY_STAY_FORM)
     setBandLabel(null)
     setVenueLabel(null)
     setPersonLabel(null)
@@ -153,8 +156,7 @@ export function CreateEventWizard({
 
   const set: SetWizardField = (key, value) => setForm((prev) => ({ ...prev, [key]: value }))
 
-  // A started stay must be complete before the booking is created
-  const step1Valid = isEventBasicsValid(form) && !(stayResult && 'error' in stayResult)
+  const step1Valid = isEventBasicsValid(form)
 
   const handleSubmit = () => {
     if (!step1Valid) return
@@ -207,21 +209,7 @@ export function CreateEventWizard({
             />
           )}
 
-          {step === 2 && rental && (
-            <div className="space-y-2">
-              <StayFields
-                values={stayForm}
-                onChange={setStayForm}
-                arrival={form.date}
-                venueId={form.venueId}
-              />
-              {stayResult && 'error' in stayResult && (
-                <p className="text-sm text-destructive">{stayResult.error}</p>
-              )}
-            </div>
-          )}
-
-          {step === 2 && !rental && (
+          {step === 2 && (
             <EventLoProStep
               form={form}
               set={set}

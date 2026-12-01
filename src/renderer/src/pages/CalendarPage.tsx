@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
 import { getLanguage, t } from '../../../main/i18n/translate'
-import { currentEdition } from '../../../main/edition/edition'
+import { currentEdition, isModuleShown } from '../../../main/edition/edition'
 import { addDaysIso } from '../../../main/rental/stay'
 import { stayCovers, stayNights, stayWithin } from '@/components/rental/stayDays'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
@@ -233,9 +233,11 @@ export default function CalendarPage() {
 
   // #103: shows other agencies booked, on the same days - read-only, cancelled ones struck through
   const agencyBookings = trpcReact.externalBooking.listBetween.useQuery(appointmentRange, {
-    keepPreviousData: true
+    keepPreviousData: true,
+    // Branchenprofil (clone): no agency bookings where the edition leaves them out
+    enabled: isModuleShown('agency')
   })
-  const agencyData = agencyBookings.data
+  const agencyData = isModuleShown('agency') ? agencyBookings.data : undefined
   const agencyOnDay = useMemo(() => {
     const byDay = new Map<string, NonNullable<typeof agencyData>>()
     for (const booking of filterAgencyBookings(agencyData ?? [], filter)) {

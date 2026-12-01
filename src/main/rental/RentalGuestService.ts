@@ -1,0 +1,146 @@
+// Branchenprofil (clone), rental edition: guests with their contact data. A guest is a band (what a
+// booking points to) with a company of its own holding the address, phone and e-mail - the place
+// invoices to a band read the recipient from. Nothing here changes the main app's tables' shape.
+
+import { container } from 'tsyringe'
+import { TRPCError } from '@trpc/server'
+import { getSqlite } from '../db'
+import { CompanyService } from '../services/CompanyService'
+import { BandService } from '../services/BandService'
+import { CreateCompanyInput, UpdateCompanyInput } from '../api/schemas/company.schema'
+import { CreateBandInput } from '../api/schemas/band.schema'
+import type { RentalGuestDto, RentalGuestInput, RentalGuestRow } from './stay'
+
+const companies = (): CompanyService => container.resolve(CompanyService)
+const bands = (): BandService => container.resolve(BandService)
+
+function companyFields(guest: RentalGuestInput) {
+  return {
+    name: guest.name,
+    address: {
+      street: guest.street,
+      streetNumber: '',
+      addressSuffix: '',
+      zipCode: guest.zipCode,
+      city: guest.city,
+      state: '',
+      country: guest.country,
+      countryCode: ''
+    },
+    contact: { email: guest.email, phone: guest.phone, mobilePhone: '', homepage: '' }
+  }
+}
+
+type GuestRow = {
+  id: number
+  name: string
+  notes: string
+  company_id: number
+  street: string | null
+  street_number: string | null
+  zip_code: string | null
+  city: string | null
+  country: string | null
+  email: string | null
+  phone: string | null
+  mobile_phone: string | null
+}
+
+function readGuest(bandId: number): GuestRow | undefined {
+  return getSqlite()
+    .prepare(
+      `SELECT b.id, b.name, b.notes, b.company_id, a.street, a.street_number, a.zip_code, a.city,
+         a.country, k.email, k.phone, k.mobile_phone
+       FROM band b JOIN company c ON c.id = b.company_id
+       LEFT JOIN address a ON a.id = c.address_id
+       LEFT JOIN contact k ON k.id = c.contact_id
+       WHERE b.id = ?`
+    )
+    .get(bandId) as GuestRow | undefined
+}
+
+/** A guest with the contact data of its company; null when there is no such guest */
+export function getGuest(bandId: number): RentalGuestDto | null {
+  const row = readGuest(bandId)
+  if (!row) return null
+  return {
+    id: row.id,
+    name: row.name,
+    notes: row.notes,
+    street: [row.street, row.street_number].filter(Boolean).join(' '),
+    zipCode: row.zip_code ?? '',
+    city: row.city ?? '',
+    country: row.country ?? '',
+    email: row.email ?? '',
+    phone: row.phone || row.mobile_phone || ''
+  }
+}
+
+/** A new guest: its company (contact data) and the band the bookings point to */
+export async function createGuest(input: RentalGuestInput): Promise<{ id: number; name: string }> {
+  const company = await companies().createCompany(CreateCompanyInput.parse(companyFields(input)))
+  const band = await bands().createBand(
+    CreateBandInput.parse({ name: input.name, companyId: company.id })
+  )
+  return { id: band.id, name: band.name }
+}
+
+/**
+ * Saves a guest's name, contact data and notes. A guest whose company other bands share (data
+ * from before the rental edition) gets a company of its own, so the others keep theirs.
+ */
+export async function saveGuest(
+  bandId: number,
+  input: RentalGuestInput,
+  notes?: string
+): Promise<RentalGuestDto> {
+  const row = readGuest(bandId)
+  if (!row) throw new TRPCError({ code: 'NOT_FOUND', message: 'Gast nicht gefunden' })
+  const shared = getSqlite()
+    .prepare('SELECT COUNT(*) AS n FROM band WHERE company_id = ? AND id != ?')
+    .get(row.company_id, bandId) as { n: number }
+  let companyId = row.company_id
+  if (shared.n > 0) {
+    companyId = (await companies().createCompany(CreateCompanyInput.parse(companyFields(input)))).id
+  } else {
+    await companies().updateCompany(
+      UpdateCompanyInput.parse({ id: companyId, ...companyFields(input) })
+    )
+  }
+  await bands().updateBand({
+    id: bandId,
+    name: input.name,
+    companyId,
+    ...(notes === undefined ? {} : { notes })
+  })
+  return getGuest(bandId)!
+}
+
+/** Deletes a guest without bookings, and its company when nothing else uses it */
+export async function deleteGuest(bandId: number): Promise<void> {
+  const row = readGuest(bandId)
+  if (!row) return
+  await bands().deleteBand(bandId)
+  // Still linked to other bands or invoices: the company stays (deleteCompany refuses)
+  await companies()
+    .deleteCompany(row.company_id)
+    .catch(() => undefined)
+}
+
+/** Every guest with city, phone, e-mail, the number of bookings and the latest stay */
+export function listGuests(): RentalGuestRow[] {
+  return getSqlite()
+    .prepare(
+      `SELECT b.id, b.name, COALESCE(a.city, '') AS city, COALESCE(k.email, '') AS email,
+         COALESCE(NULLIF(k.phone, ''), k.mobile_phone, '') AS phone,
+         (SELECT COUNT(*) FROM deal_memo d WHERE d.band_id = b.id AND d.archived_at IS NULL)
+           AS bookings,
+         (SELECT MAX(d.date) FROM deal_memo d WHERE d.band_id = b.id AND d.status != 'cancelled')
+           AS lastArrival
+       FROM band b LEFT JOIN company c ON c.id = b.company_id
+       LEFT JOIN address a ON a.id = c.address_id
+       LEFT JOIN contact k ON k.id = c.contact_id
+       ORDER BY b.name COLLATE NOCASE`
+    )
+    .all() as RentalGuestRow[]
+}

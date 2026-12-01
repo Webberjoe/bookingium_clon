@@ -5,6 +5,18 @@ import { t } from '../../../main/i18n/translate'
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
   '2026.12': [
     t(
+      'Vermietung, einfacher: Das Menü zeigt nur noch Heute, Belegungsplan, Buchungen, Gäste, Rechnungen und Unterkünfte. Alles andere liegt unter „Weitere Bereiche“.'
+    ),
+    t(
+      'Vermietung: Eine neue Buchung passt auf eine Seite – Unterkunft antippen, Anreise und Abreise, Personen mit Plus und Minus, woher die Buchung kommt. Preis und Name ergänzt Bookingium selbst.'
+    ),
+    t(
+      'Vermietung: Die Buchung zeigt oben, was noch zu tun ist (sperren, Zahlung, Ankunftszeit, Meldeschein, Rechnung) zum Abhaken. Ändern geht direkt an jeder Stelle.'
+    ),
+    t(
+      'Vermietung: Gäste haben Adresse, Telefon und E-Mail. Die Startseite „Heute“ zeigt An- und Abreisen, im Belegungsplan trägt ein Klick auf einen freien Tag eine Buchung ein.'
+    ),
+    t(
       'Vermietung: Die Rechnung einer Buchung enthält gleich Gast, Zeitraum, Übernachtung mit 7 % USt und den Kurbeitrag ohne USt. Eine stornierte Buchung bekommt die Stornogebühr in Rechnung.'
     ),
     t(

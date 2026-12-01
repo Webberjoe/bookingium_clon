@@ -13,6 +13,9 @@ const api = {
   /** Branchenprofil (main/edition/edition.ts), read like the language */
   getEdition: (): string => ipcRenderer.sendSync('edition:get'),
 
+  /** Whether an edition was ever chosen on this computer */
+  isEditionStored: (): boolean => ipcRenderer.sendSync('edition:isStored'),
+
   /** Stores the edition and reloads this window */
   setEdition: (edition: 'music' | 'general' | 'rental'): Promise<void> =>
     ipcRenderer.invoke('edition:set', edition),

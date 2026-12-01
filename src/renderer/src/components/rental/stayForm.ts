@@ -1,5 +1,5 @@
-// Branchenprofil (clone), rental edition: the stay fields as the form holds them (text) and the
-// stored shape (main/rental/stay.ts). Pure, shared by the wizard and the booking page.
+// Branchenprofil (clone), rental edition: the words for channels, statuses and guests of a stay,
+// and where a stay does not fit its unit. Pure, shared by the booking pages.
 
 import type {
   RentalChannel,
@@ -8,25 +8,6 @@ import type {
   RentalUnitLimits
 } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
-
-export type StayFormValues = {
-  departure: string
-  adults: string
-  /** Ages of the children, comma separated: "4, 9" */
-  children: string
-  pets: string
-  channel: RentalChannel
-  channelRef: string
-}
-
-export const EMPTY_STAY_FORM: StayFormValues = {
-  departure: '',
-  adults: '2',
-  children: '',
-  pets: '0',
-  channel: 'direct',
-  channelRef: ''
-}
 
 export const CHANNEL_LABELS: Record<RentalChannel, string> = {
   direct: t('Direkt (Telefon, E-Mail)'),
@@ -37,51 +18,11 @@ export const CHANNEL_LABELS: Record<RentalChannel, string> = {
   other: t('Sonstige')
 }
 
-export function stayFormOf(stay: RentalStayDto | null): StayFormValues {
-  if (!stay) return EMPTY_STAY_FORM
-  return {
-    departure: stay.departure,
-    adults: String(stay.adults),
-    children: stay.childrenAges.join(', '),
-    pets: String(stay.pets),
-    channel: stay.channel,
-    channelRef: stay.channelRef
-  }
-}
-
-function count(text: string, max: number): number | null {
-  const value = Number(text.trim() || '0')
-  return Number.isInteger(value) && value >= 0 && value <= max ? value : null
-}
-
-/** The stay to store, or the first problem in German for the form */
-export function stayInputOf(
-  values: StayFormValues,
-  arrival: string
-): { stay: RentalStayInput } | { error: string } {
-  if (!values.departure) return { error: t('Bitte die Abreise eintragen.') }
-  if (arrival && values.departure <= arrival) {
-    return { error: t('Die Abreise muss nach der Anreise liegen.') }
-  }
-  const adults = count(values.adults, 50)
-  if (adults === null) return { error: t('Erwachsene: bitte eine Zahl.') }
-  const pets = count(values.pets, 20)
-  if (pets === null) return { error: t('Haustiere: bitte eine Zahl.') }
-  const parts = values.children.split(/[,;\s]+/).filter(Boolean)
-  const ages = parts.map((part) => count(part, 17))
-  if (ages.some((age) => age === null)) {
-    return { error: t('Alter der Kinder: Zahlen von 0 bis 17, mit Komma getrennt.') }
-  }
-  return {
-    stay: {
-      departure: values.departure,
-      adults,
-      childrenAges: ages as number[],
-      pets,
-      channel: values.channel,
-      channelRef: values.channelRef.trim()
-    }
-  }
+/** A booking's status in the words of a host */
+export const RENTAL_STATUS_LABELS: Record<string, string> = {
+  confirmed: t('Fest gebucht'),
+  pending: t('Nur angefragt'),
+  cancelled: t('Storniert')
 }
 
 /** "2 Erwachsene, 2 Kinder (4, 9), 1 Haustier" */

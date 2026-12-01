@@ -1,0 +1,219 @@
+// Branchenprofil (clone), rental edition: a booking in one step (deal memo + stay), changing its
+// unit, dates and guest, its price, and the first setup of a rental computer.
+
+import { container } from 'tsyringe'
+import { TRPCError } from '@trpc/server'
+import { getSqlite } from '../db'
+import { DealMemoService } from '../services/DealMemoService'
+import { CompanyService } from '../services/CompanyService'
+import { VenueService } from '../services/VenueService'
+import { CreateDealMemoInput } from '../api/schemas/deal_memo.schema'
+import { CreateCompanyInput } from '../api/schemas/company.schema'
+import { CreateVenueInput } from '../api/schemas/venue.schema'
+import { getUnit, saveStay, saveUnit } from './RentalStayService'
+import { getGuest } from './RentalGuestService'
+import {
+  bookingName,
+  DEFAULT_RENTAL_UNIT,
+  nightsBetween,
+  type RentalBookingInput,
+  type RentalSetupInput,
+  type RentalSetupState,
+  type RentalStayInput
+} from './stay'
+
+const dealMemos = (): DealMemoService => container.resolve(DealMemoService)
+
+/** Beherbergung in Germany; a booking that has a rate keeps it */
+const LODGING_VAT = 7
+
+const netOf = (grossCents: number, rate: number): number =>
+  Math.round((grossCents * 100) / (100 + rate))
+
+function unitName(venueId: number): string {
+  const row = getSqlite().prepare('SELECT name FROM venue WHERE id = ?').get(venueId) as
+    | { name: string }
+    | undefined
+  if (!row) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Unterkunft nicht gefunden' })
+  return row.name
+}
+
+function guestName(bandId: number): string {
+  const guest = getGuest(bandId)
+  if (!guest) throw new TRPCError({ code: 'BAD_REQUEST', message: 'Gast nicht gefunden' })
+  return guest.name
+}
+
+function assertNights(arrival: string, stay: RentalStayInput): void {
+  if (nightsBetween(arrival, stay.departure) < 1) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Die Abreise muss nach der Anreise liegen.'
+    })
+  }
+}
+
+/**
+ * A new booking with its stay. Its name is guest and unit; the price comes from the unit's price
+ * list unless one is given. A stay that cannot be stored takes the booking back with it.
+ */
+export async function createBooking(
+  input: RentalBookingInput
+): Promise<{ id: number; name: string }> {
+  assertNights(input.arrival, input.stay)
+  const name = bookingName(guestName(input.guestId), unitName(input.venueId))
+  const memo = await dealMemos().createDealMemo(
+    CreateDealMemoInput.parse({
+      name,
+      date: input.arrival,
+      bandId: input.guestId,
+      venueId: input.venueId,
+      status: input.status,
+      notes: input.notes,
+      ...(input.priceCents === null
+        ? {}
+        : {
+            guaranteeAmount: netOf(input.priceCents, LODGING_VAT) / 100,
+            guaranteeVatRate: LODGING_VAT
+          })
+    })
+  )
+  try {
+    saveStay(memo.id, input.stay)
+  } catch (error) {
+    await dealMemos().deleteDealMemo(memo.id)
+    throw error
+  }
+  return { id: memo.id, name }
+}
+
+/**
+ * Moves a booking to another unit, dates or guest and stores its stay. A name the booking got
+ * from guest and unit follows them; a name typed by hand stays.
+ */
+export async function updateBooking(input: {
+  dealMemoId: number
+  venueId: number
+  arrival: string
+  guestId: number
+  stay: RentalStayInput
+}): Promise<void> {
+  assertNights(input.arrival, input.stay)
+  const old = getSqlite()
+    .prepare('SELECT name, band_id, venue_id FROM deal_memo WHERE id = ?')
+    .get(input.dealMemoId) as { name: string; band_id: number; venue_id: number | null } | undefined
+  if (!old) throw new TRPCError({ code: 'NOT_FOUND', message: 'Buchung nicht gefunden' })
+  const autoName =
+    old.venue_id !== null &&
+    old.name === bookingName(guestName(old.band_id), unitName(old.venue_id))
+  await dealMemos().updateDealMemo({
+    id: input.dealMemoId,
+    date: input.arrival,
+    venueId: input.venueId,
+    bandId: input.guestId,
+    ...(autoName ? { name: bookingName(guestName(input.guestId), unitName(input.venueId)) } : {})
+  })
+  saveStay(input.dealMemoId, input.stay)
+}
+
+/**
+ * Sets what the guest pays (gross, cents; null clears it). A single prepayment of the old price
+ * follows the new one, so the payment due stays right.
+ */
+export function setPrice(dealMemoId: number, grossCents: number | null): void {
+  const sqlite = getSqlite()
+  const memo = sqlite
+    .prepare('SELECT guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as
+    | { guarantee_cents: number | null; guarantee_vat_rate: number | null }
+    | undefined
+  if (!memo) throw new TRPCError({ code: 'NOT_FOUND', message: 'Buchung nicht gefunden' })
+  const rate = memo.guarantee_vat_rate ?? LODGING_VAT
+  const net = grossCents === null ? null : netOf(grossCents, rate)
+  sqlite.transaction(() => {
+    sqlite
+      .prepare(
+        `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
+         updated_at = datetime('now') WHERE id = ?`
+      )
+      .run(net, rate, dealMemoId)
+    const deposits = sqlite
+      .prepare('SELECT id, amount_cents FROM deal_memo_deposit WHERE deal_memo_id = ?')
+      .all(dealMemoId) as Array<{ id: number; amount_cents: number }>
+    if (
+      net !== null &&
+      deposits.length === 1 &&
+      deposits[0].amount_cents === memo.guarantee_cents
+    ) {
+      sqlite
+        .prepare('UPDATE deal_memo_deposit SET amount_cents = ? WHERE id = ?')
+        .run(net, deposits[0].id)
+    }
+  })()
+}
+
+export function setupState(): RentalSetupState {
+  const sqlite = getSqlite()
+  const count = (sql: string): number => (sqlite.prepare(sql).get() as { n: number }).n
+  return {
+    units: count('SELECT COUNT(*) AS n FROM venue'),
+    unitsWithPrice: count(
+      `SELECT COUNT(*) AS n FROM rental_unit u JOIN venue v ON v.id = u.venue_id
+       WHERE u.price_person_night_cents IS NOT NULL OR u.seasons != '[]'`
+    ),
+    hasHost: count('SELECT COUNT(*) AS n FROM company WHERE is_default_for_invoicing = 1') > 0,
+    bookings: count('SELECT COUNT(*) AS n FROM deal_memo')
+  }
+}
+
+/** The first setup: the host as the invoicing company, the units with price and channels */
+export async function setup(input: RentalSetupInput): Promise<RentalSetupState> {
+  if (input.host) {
+    const { name, street, zipCode, city, country, email, phone } = input.host
+    await container.resolve(CompanyService).createCompany(
+      CreateCompanyInput.parse({
+        name,
+        isDefaultForInvoicing: true,
+        address: {
+          street,
+          streetNumber: '',
+          addressSuffix: '',
+          zipCode,
+          city,
+          state: '',
+          country,
+          countryCode: ''
+        },
+        contact: { email, phone, mobilePhone: '', homepage: '' }
+      })
+    )
+  }
+  for (const unit of input.units) {
+    const venue = await container
+      .resolve(VenueService)
+      .createVenue(
+        CreateVenueInput.parse({ name: unit.name, kind: unit.kind, capacity: unit.maxGuests })
+      )
+    saveUnit(venue.id, {
+      ...DEFAULT_RENTAL_UNIT,
+      pricePersonNightCents: unit.pricePersonNightCents,
+      channels: input.channels,
+      commissionPercent: input.commissionPercent
+    })
+  }
+  // Units from before keep their prices; they get the channels where they had none
+  if (input.channels.length > 0) {
+    const ids = getSqlite().prepare('SELECT id FROM venue').all() as Array<{ id: number }>
+    for (const { id } of ids) {
+      const unit = getUnit(id)
+      if (unit.channels.length === 0) {
+        saveUnit(id, {
+          ...unit,
+          channels: input.channels,
+          commissionPercent: unit.commissionPercent ?? input.commissionPercent
+        })
+      }
+    }
+  }
+  return setupState()
+}

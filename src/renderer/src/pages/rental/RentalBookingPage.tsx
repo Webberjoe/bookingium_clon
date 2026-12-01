@@ -1,0 +1,256 @@
+import { useState } from 'react'
+import { useNavigate, useParams } from '@tanstack/react-router'
+import { ArrowLeft, Ban, Check, RotateCcw, Trash2 } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { MoreActions } from '@/components/detail/MoreActions'
+import { PageErrorState } from '@/components/load-states'
+import { FollowUpButton, RecordFollowUps } from '@/components/follow-ups/RecordFollowUps'
+import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
+import { MailHistoryPanel } from '@/components/mail/MailHistoryPanel'
+import { StayDetails } from '@/components/rental/StayDetails'
+import {
+  BookingChecklist,
+  EditButton,
+  GuestSection,
+  PaymentSection,
+  Section,
+  StaySection
+} from '@/components/rental/BookingSections'
+import { STATUS_STYLES } from '@/components/event-hub/constants'
+import { grossCentsOf } from '@/components/rental/bookingForm'
+import { useHasMailAccount } from '@/hooks/useHasMailAccount'
+import { useRecentRecordVisit } from '@/hooks/useRecentRecords'
+import { confirmAction, confirmDelete } from '@/lib/confirm'
+import { isNotFound } from '@/lib/queryErrors'
+import { trpcReact } from '@/lib/trpc'
+import { toast } from '@/lib/toast'
+import { formatShortDate } from '@/lib/utils'
+import { nextDay } from '../../../../main/rental/stay'
+import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
+import { t } from '../../../../main/i18n/translate'
+
+/**
+ * Branchenprofil (clone), rental edition: one booking on one page. At the top who, where and
+ * when; then what is still to do as ticks; then stay, guest and payment, each changed where it
+ * is shown - no page-wide edit mode, no tabs.
+ */
+export default function RentalBookingPage() {
+  const { eventId } = useParams({ strict: false }) as { eventId?: string }
+  const id = Number(eventId)
+  const navigate = useNavigate()
+  const utils = trpcReact.useUtils()
+  const hasMailAccount = useHasMailAccount()
+  const booking = trpcReact.dealMemo.getById.useQuery(id, { enabled: Number.isInteger(id) })
+  const stay = trpcReact.rental.getStay.useQuery(id, { enabled: Number.isInteger(id) })
+  const guest = trpcReact.rental.getGuest.useQuery(booking.data?.bandId ?? 0, {
+    enabled: booking.data !== undefined
+  })
+  const invoices = trpcReact.invoice.getByDealMemoId.useQuery(id, {
+    enabled: Number.isInteger(id)
+  })
+  const [notes, setNotes] = useState<string | null>(null)
+
+  const update = trpcReact.dealMemo.update.useMutation({
+    onSuccess: () => {
+      void utils.dealMemo.invalidate()
+      void utils.rental.invalidate()
+      void utils.dashboard.invalidate()
+      setNotes(null)
+      toast.success(t('Buchung gespeichert'))
+    },
+    onError: (error) =>
+      toast.error(t('Buchung konnte nicht gespeichert werden'), { description: error.message })
+  })
+  const remove = trpcReact.dealMemo.delete.useMutation({
+    onSuccess: async () => {
+      await navigate({ to: '/events' })
+      void utils.dealMemo.invalidate()
+      void utils.rental.invalidate()
+      toast.success(t('Buchung gelöscht'))
+    },
+    onError: (error) =>
+      toast.error(t('Buchung konnte nicht gelöscht werden'), { description: error.message })
+  })
+
+  const data = booking.data
+  useRecentRecordVisit(
+    data ? { kind: 'event', label: data.name } : null,
+    !booking.isLoading && !(booking.isError && !isNotFound(booking.error)) && !data
+  )
+
+  if (booking.isLoading) {
+    return <p className="p-6 text-muted-foreground">{t('Buchung wird geladen…')}</p>
+  }
+  if (booking.isError && !isNotFound(booking.error)) {
+    return <PageErrorState error={booking.error} onRetry={() => void booking.refetch()} />
+  }
+  if (!data) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center gap-4">
+        <p className="text-muted-foreground">{t('Buchung nicht gefunden.')}</p>
+        <Button variant="outline" onClick={() => navigate({ to: '/events' })}>
+          {t('Zu allen Buchungen')}
+        </Button>
+      </div>
+    )
+  }
+
+  const cancelled = data.status === 'cancelled'
+  const departure = stay.data?.departure ?? nextDay(data.date)
+  const record = { type: 'event' as const, id: data.id, name: data.name }
+  const hasIssuedInvoice = (invoices.data ?? []).some((invoice) => invoice.status !== 'draft')
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-6 p-6">
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2 mb-3 gap-1.5 text-muted-foreground"
+          onClick={() => navigate({ to: '/events' })}
+        >
+          <ArrowLeft className="h-4 w-4" />
+          {t('Alle Buchungen')}
+        </Button>
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold">{guest.data?.name ?? data.name}</h1>
+            <p className="mt-1 text-muted-foreground tabular-nums">
+              {[data.venueName, `${formatShortDate(data.date)} – ${formatShortDate(departure)}`]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="outline" className={STATUS_STYLES[data.status] ?? ''}>
+              {RENTAL_STATUS_LABELS[data.status] ?? data.status}
+            </Badge>
+            {data.status === 'pending' && (
+              <Button
+                size="sm"
+                className="gap-1.5"
+                disabled={update.isPending}
+                onClick={() => update.mutate({ id: data.id, status: 'confirmed' })}
+              >
+                <Check className="h-3.5 w-3.5" />
+                {t('Fest buchen')}
+              </Button>
+            )}
+            <FollowUpButton record={record} />
+            <MoreActions
+              actions={[
+                cancelled
+                  ? {
+                      label: t('Storno zurücknehmen'),
+                      icon: <RotateCcw className="h-3.5 w-3.5" />,
+                      onSelect: () => update.mutate({ id: data.id, status: 'confirmed' })
+                    }
+                  : {
+                      label: t('Stornieren…'),
+                      icon: <Ban className="h-3.5 w-3.5" />,
+                      destructive: true,
+                      onSelect: () =>
+                        void confirmAction({
+                          title: t('Buchung stornieren?'),
+                          description: t(
+                            'Die Nächte werden wieder frei. Die Buchung bleibt mit dem Vermerk „Storniert“ erhalten; eine Stornogebühr können Sie danach eintragen.'
+                          ),
+                          confirmLabel: t('Stornieren'),
+                          destructive: true
+                        }).then((ok) => ok && update.mutate({ id: data.id, status: 'cancelled' }))
+                    },
+                {
+                  label: t('Löschen…'),
+                  icon: <Trash2 className="h-3.5 w-3.5" />,
+                  destructive: true,
+                  disabled: remove.isPending,
+                  onSelect: () =>
+                    void confirmDelete(t('Buchung „{{name}}“ löschen?', { name: data.name })).then(
+                      (ok) => ok && remove.mutate(data.id)
+                    )
+                }
+              ]}
+            />
+          </div>
+        </div>
+        {cancelled && (
+          <p className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+            {t('Diese Buchung ist storniert. Die Nächte sind wieder frei.')}
+          </p>
+        )}
+      </div>
+
+      <RecordFollowUps record={record} />
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
+        <div className="space-y-6">
+          <StaySection booking={data} stay={stay.data ?? null} />
+          {guest.data && <GuestSection guest={guest.data} />}
+          <PaymentSection booking={data} stay={stay.data ?? null} />
+          {stay.data && (
+            <Section title={t('Ankunft und Meldeschein')}>
+              <StayDetails
+                stay={stay.data}
+                cancelled={cancelled}
+                grossPriceCents={grossCentsOf(data)}
+              />
+            </Section>
+          )}
+        </div>
+        {/* What is to do comes first on narrow windows, at the side on wide ones */}
+        <div className="order-first space-y-6 xl:order-none">
+          {!cancelled && (
+            <Section title={t('Zu erledigen')}>
+              <BookingChecklist
+                booking={data}
+                stay={stay.data ?? null}
+                hasIssuedInvoice={hasIssuedInvoice}
+              />
+            </Section>
+          )}
+          <Section
+            title={t('Notizen')}
+            action={
+              notes === null ? <EditButton onClick={() => setNotes(data.notes)} /> : undefined
+            }
+          >
+            {notes === null ? (
+              <p className="whitespace-pre-line text-sm">
+                {data.notes || <span className="text-muted-foreground">{t('Keine Notizen.')}</span>}
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <Textarea
+                  rows={4}
+                  value={notes}
+                  autoFocus
+                  onChange={(event) => setNotes(event.target.value)}
+                />
+                <div className="flex gap-2">
+                  <Button
+                    onClick={() => update.mutate({ id: data.id, notes })}
+                    disabled={update.isPending}
+                  >
+                    {t('Speichern')}
+                  </Button>
+                  <Button variant="ghost" onClick={() => setNotes(null)}>
+                    {t('Abbrechen')}
+                  </Button>
+                </div>
+              </div>
+            )}
+          </Section>
+        </div>
+      </div>
+
+      <Section title={hasMailAccount ? t('Dokumente und E-Mails') : t('Dokumente')}>
+        <div className="space-y-6">
+          <DocumentsPanel ownerType="event" ownerId={data.id} />
+          {hasMailAccount && <MailHistoryPanel entityType="event" entityId={data.id} />}
+        </div>
+      </Section>
+    </div>
+  )
+}

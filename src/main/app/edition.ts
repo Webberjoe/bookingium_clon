@@ -2,7 +2,7 @@
 // UI language (app/language.ts). The renderer reads it synchronously before its first module runs.
 
 import { app, BrowserWindow, ipcMain } from 'electron'
-import { readFileSync, writeFileSync } from 'fs'
+import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import {
   currentEdition,
@@ -32,6 +32,11 @@ export function setUpEdition(): void {
 
   ipcMain.on('edition:get', (event) => {
     event.returnValue = currentEdition()
+  })
+
+  // Whether anyone chose an industry on this computer yet (the first-start assistant asks)
+  ipcMain.on('edition:isStored', (event) => {
+    event.returnValue = existsSync(editionFile())
   })
 
   // Stores the choice and reloads the window that asked, like the language

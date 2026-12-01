@@ -115,6 +115,22 @@ export const COMMISSION_CHANNELS: readonly RentalChannel[] = ['booking_com', 'ai
 /** What the stay form checks a booking against: the unit's size and whether pets may come */
 export type RentalUnitLimits = { maxGuests: number | null; petsAllowed: boolean }
 
+/** Channels with a calendar of their own, where a booking from elsewhere must be blocked */
+export const BLOCKABLE_CHANNELS: readonly RentalChannel[] = [
+  'website',
+  'booking_com',
+  'feratel',
+  'airbnb'
+]
+
+/** The unit's channels a booking must be blocked in: those with a calendar, but its own */
+export function channelsToBlock(
+  unitChannels: readonly RentalChannel[] | readonly unknown[],
+  own: string
+): RentalChannel[] {
+  return BLOCKABLE_CHANNELS.filter((channel) => channel !== own && unitChannels.includes(channel))
+}
+
 /** Channels where the guest pays the house, not the channel: they get a payment due date */
 export const SELF_PAID_CHANNELS: readonly RentalChannel[] = ['direct', 'website', 'feratel']
 
@@ -169,6 +185,116 @@ export function quoteStay(
 /** An ISO day moved by whole days */
 export function addDaysIso(day: string, days: number): string {
   return new Date(Date.parse(day) + days * DAY_MS).toISOString().slice(0, 10)
+}
+
+/**
+ * A guest as the rental edition shows one: a name with an address, phone and e-mail. Stored as a
+ * band (the booking's band) with a company of its own that holds the contact data, so invoices
+ * to the guest find the address where invoices to a band look for it.
+ */
+export const RentalGuestInput = z.object({
+  name: z.string().trim().min(1, 'Bitte den Namen des Gastes eintragen.').max(200),
+  /** Street and house number in one line */
+  street: z.string().trim().max(200),
+  zipCode: z.string().trim().max(20),
+  city: z.string().trim().max(100),
+  country: z.string().trim().max(100),
+  email: z.string().trim().email('Ungültige E-Mail-Adresse').or(z.literal('')),
+  phone: z.string().trim().max(50)
+})
+export type RentalGuestInput = z.infer<typeof RentalGuestInput>
+
+export const EMPTY_GUEST: RentalGuestInput = {
+  name: '',
+  street: '',
+  zipCode: '',
+  city: '',
+  country: '',
+  email: '',
+  phone: ''
+}
+
+export type RentalGuestDto = RentalGuestInput & { id: number; notes: string }
+
+/** One guest in the guest list */
+export type RentalGuestRow = {
+  id: number
+  name: string
+  city: string
+  email: string
+  phone: string
+  bookings: number
+  /** The latest arrival of a booking that is not cancelled, null for none */
+  lastArrival: string | null
+}
+
+/** The guest's address in one line, for the Meldeschein */
+export function guestAddressLine(
+  guest: Pick<RentalGuestInput, 'street' | 'zipCode' | 'city' | 'country'>
+): string {
+  return [guest.street, `${guest.zipCode} ${guest.city}`.trim(), guest.country]
+    .filter(Boolean)
+    .join(', ')
+}
+
+/** What a booking is made of in the rental edition: unit, stay, guest, price */
+export const RentalBookingInput = z.object({
+  venueId: z.number().int().positive(),
+  arrival: IsoDate,
+  stay: RentalStayInput,
+  guestId: z.number().int().positive(),
+  /** pending: only asked for or reserved; confirmed: booked */
+  status: z.enum(['pending', 'confirmed']),
+  /** What the guest pays (gross), in cents; null = from the unit's price list */
+  priceCents: z.number().int().min(0).max(100_000_000).nullable(),
+  notes: z.string().trim().max(4000)
+})
+export type RentalBookingInput = z.infer<typeof RentalBookingInput>
+
+/** The name a booking gets: guest and unit ("Familie Muster · Rotspitze") */
+export function bookingName(guest: string, unit: string): string {
+  return `${guest} · ${unit}`
+}
+
+/** The first steps of a new rental computer: own data, units, channels */
+export const RentalSetupInput = z.object({
+  /** The host as invoices name them; null keeps the stored default company */
+  host: RentalGuestInput.nullable(),
+  units: z
+    .array(
+      z.object({
+        name: z.string().trim().min(1).max(200),
+        kind: z.enum(['venue', 'festival']),
+        maxGuests: z.number().int().min(1).max(100).nullable(),
+        pricePersonNightCents: z.number().int().min(0).max(100_000_000).nullable()
+      })
+    )
+    .max(50),
+  channels: z.array(RentalChannel).max(RentalChannel.options.length),
+  commissionPercent: z.number().min(0).max(50).nullable()
+})
+export type RentalSetupInput = z.infer<typeof RentalSetupInput>
+
+/** What is set up already: drives the first-steps card and the setup assistant */
+export type RentalSetupState = {
+  units: number
+  unitsWithPrice: number
+  hasHost: boolean
+  bookings: number
+}
+
+/** One booking in the occupancy plan */
+export type OccupancyStay = {
+  dealMemoId: number
+  name: string
+  guestName: string | null
+  venueId: number
+  arrival: string
+  departure: string
+  status: string
+  /** Adults and children; null for a booking without a stay */
+  persons: number | null
+  channel: string | null
 }
 
 /** A booking of the same unit whose stay overlaps */

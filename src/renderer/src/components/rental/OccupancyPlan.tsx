@@ -22,7 +22,14 @@ function monthDays(year: number, month: number): string[] {
  * night of the month, each booking a bar over its nights. Bookings that share a night of one
  * unit stack, the later one in amber: an overbooking shows at a glance.
  */
-export function OccupancyPlan() {
+export function OccupancyPlan({
+  onPickDay,
+  title = t('Belegung')
+}: {
+  /** A click on a free night of a unit: a new booking from that day */
+  onPickDay?: (venueId: number, day: string) => void
+  title?: string
+} = {}) {
   const now = new Date()
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() })
   const days = monthDays(month.year, month.month)
@@ -36,7 +43,7 @@ export function OccupancyPlan() {
       const next = new Date(year, m + by, 1)
       return { year: next.getFullYear(), month: next.getMonth() }
     })
-  const title = new Date(month.year, month.month, 1).toLocaleDateString(uiLocale(), {
+  const monthTitle = new Date(month.year, month.month, 1).toLocaleDateString(uiLocale(), {
     month: 'long',
     year: 'numeric'
   })
@@ -45,12 +52,12 @@ export function OccupancyPlan() {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between space-y-0">
-        <CardTitle className="text-base">{t('Belegung')}</CardTitle>
+        <CardTitle className="text-base">{title}</CardTitle>
         <div className="flex items-center gap-1">
           <Button size="icon" variant="ghost" aria-label={t('Vormonat')} onClick={() => shift(-1)}>
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="w-36 text-center text-sm tabular-nums">{title}</span>
+          <span className="w-36 text-center text-sm tabular-nums">{monthTitle}</span>
           <Button
             size="icon"
             variant="ghost"
@@ -92,6 +99,27 @@ export function OccupancyPlan() {
               <div key={unit.id} className="grid grid-cols-[10rem_1fr] items-center border-t py-1">
                 <span className="truncate pr-3 text-sm">{unit.name}</span>
                 <div className="grid gap-y-0.5" style={columns}>
+                  {onPickDay &&
+                    days.map((day, index) => (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => onPickDay(unit.id, day)}
+                        title={t('Neue Buchung: {{unit}} ab {{date}}', {
+                          unit: unit.name,
+                          date: new Date(`${day}T12:00:00`).toLocaleDateString(uiLocale())
+                        })}
+                        aria-label={t('Neue Buchung: {{unit}} ab {{date}}', {
+                          unit: unit.name,
+                          date: new Date(`${day}T12:00:00`).toLocaleDateString(uiLocale())
+                        })}
+                        style={{
+                          gridColumn: `${index + 1} / ${index + 2}`,
+                          gridRow: `1 / span ${Math.max(1, ...lanes.map((item) => item.lane + 1))}`
+                        }}
+                        className="min-h-7 rounded-sm hover:bg-muted"
+                      />
+                    ))}
                   {lanes.map(({ stay, lane }) => {
                     const start = stay.arrival < first ? 0 : days.indexOf(stay.arrival)
                     const lastNight = addDaysIso(stay.departure, -1)
@@ -101,21 +129,21 @@ export function OccupancyPlan() {
                         key={stay.dealMemoId}
                         to="/events/$eventId"
                         params={{ eventId: String(stay.dealMemoId) }}
-                        title={stay.name}
+                        title={`${stay.name}${stay.persons ? ` · ${t('{{count}} Pers.', { count: stay.persons })}` : ''}`}
                         style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 1 }}
                         className={cn(
-                          'truncate rounded-sm px-1.5 py-0.5 transition-colors',
+                          'relative z-10 truncate rounded-sm px-1.5 py-1 transition-colors',
                           lane === 0
                             ? 'bg-primary/15 hover:bg-primary/25'
                             : 'bg-amber-500/25 text-amber-900 hover:bg-amber-500/35 dark:text-amber-200',
                           stay.status === 'pending' && 'border border-dashed border-primary/40'
                         )}
                       >
-                        {stay.name}
+                        {stay.guestName ?? stay.name}
                       </Link>
                     )
                   })}
-                  {lanes.length === 0 && (
+                  {lanes.length === 0 && !onPickDay && (
                     <span className="h-5" style={{ gridColumn: `1 / ${days.length + 1}` }} />
                   )}
                 </div>

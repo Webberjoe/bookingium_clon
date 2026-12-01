@@ -12,7 +12,16 @@ import {
   SidebarMenuButton,
   SidebarMenuItem
 } from '@/components/ui/sidebar'
-import { getGroupedRoutes, getRouteShortcut, isRouteActive, ROUTES } from '@/lib/routing'
+import { ChevronRight } from 'lucide-react'
+import {
+  getGroupedRoutes,
+  getRouteShortcut,
+  getSplitRoutes,
+  isRouteActive,
+  ROUTES,
+  type GroupedRoute,
+  type RouteInfo
+} from '@/lib/routing'
 import { useRouteShown } from '@/hooks/useRouteShown'
 import { useMailUnreadCount } from '@/hooks/useMailUnreadCount'
 import { unreadBadgeLabel, unreadBadgeTitle } from '@/components/mail/unreadBadge'
@@ -20,6 +29,7 @@ import { countDue } from '@/lib/followUps'
 import { trpcReact } from '@/lib/trpc'
 import { cn } from '@/lib/utils'
 import { t } from '../../../main/i18n/translate'
+import { currentEdition } from '../../../main/edition/edition'
 // The app icon's source, so the sidebar always shows the same mark
 import logoUrl from '../../../../build/icon.svg'
 
@@ -38,6 +48,80 @@ export function AppSidebar({
   const dueCount = countDue(followUps.data ?? [])
   // Unread mail in every account's INBOX, on the E-Mail item (only while the mail client is on)
   const unreadMail = useMailUnreadCount()
+
+  const split = getSplitRoutes((route) => routeShown(route.path))
+  // "Weitere Bereiche" stays open once opened, and opens itself while one of its pages is shown
+  const [moreOpen, setMoreOpen] = React.useState(() => localStorage.getItem(MORE_OPEN_KEY) === '1')
+  const moreActive =
+    split?.more.some((group) =>
+      group.items.some((item) => isRouteActive(item.path, currentPath))
+    ) ?? false
+  const toggleMore = (): void => {
+    localStorage.setItem(MORE_OPEN_KEY, moreOpen ? '0' : '1')
+    setMoreOpen(!moreOpen)
+  }
+
+  const renderItem = (item: RouteInfo): React.ReactNode => {
+    const shortcut = getRouteShortcut(item.path)
+    const keys = shortcut ? `Alt+${shortcut}` : undefined
+    return (
+      <SidebarMenuItem key={item.path}>
+        <SidebarMenuButton
+          asChild
+          isActive={isRouteActive(item.path, currentPath)}
+          title={collapsed ? (keys ? `${item.title} (${keys})` : item.title) : keys}
+          className={cn(collapsed && 'justify-center')}
+        >
+          <Link to={item.path}>
+            <item.icon />
+            <span className={cn(collapsed && 'sr-only')}>{item.title}</span>
+          </Link>
+        </SidebarMenuButton>
+        {item.path === '/' && dueCount > 0 && (
+          <SidebarMenuBadge
+            title={t(
+              dueCount === 1 ? '{{count}} Wiedervorlage fällig' : '{{count}} Wiedervorlagen fällig',
+              { count: dueCount }
+            )}
+            className={cn(
+              'bg-primary/15 text-primary',
+              collapsed &&
+                'top-0 right-0 h-4 min-w-4 bg-primary text-[10px] text-primary-foreground'
+            )}
+          >
+            {dueCount}
+            <span className="sr-only"> {t('Wiedervorlagen fällig')}</span>
+          </SidebarMenuBadge>
+        )}
+        {item.path === ROUTES.mail.path && unreadMail.total > 0 && (
+          <SidebarMenuBadge
+            title={unreadBadgeTitle(unreadMail.accounts)}
+            className={cn(
+              'bg-primary/15 text-primary',
+              collapsed &&
+                'top-0 right-0 h-4 min-w-4 bg-primary text-[10px] text-primary-foreground'
+            )}
+          >
+            {unreadBadgeLabel(unreadMail.total)}
+            <span className="sr-only"> {t('ungelesen im Posteingang')}</span>
+          </SidebarMenuBadge>
+        )}
+      </SidebarMenuItem>
+    )
+  }
+
+  const renderGroup = (group: GroupedRoute): React.ReactNode => (
+    <SidebarGroup key={group.title} className={cn(collapsed && 'px-2')}>
+      {collapsed ? (
+        <h2 className="sr-only">{group.title}</h2>
+      ) : (
+        <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+      )}
+      <SidebarGroupContent>
+        <SidebarMenu>{group.items.map(renderItem)}</SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  )
 
   return (
     <Sidebar
@@ -58,77 +142,52 @@ export function AppSidebar({
         <Link
           to="/"
           className="flex w-fit items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          title={t('Zum Dashboard')}
+          title={currentEdition() === 'rental' ? t('Zur Startseite') : t('Zum Dashboard')}
         >
           <img src={logoUrl} alt="" className="size-7" />
           <h1 className={cn('text-lg font-bold', collapsed && 'sr-only')}>Bookingium</h1>
         </Link>
       </SidebarHeader>
       <SidebarContent>
-        {navGroups.map((group) => (
-          <SidebarGroup key={group.title} className={cn(collapsed && 'px-2')}>
-            {collapsed ? (
-              <h2 className="sr-only">{group.title}</h2>
-            ) : (
-              <SidebarGroupLabel>{group.title}</SidebarGroupLabel>
+        {split ? (
+          <>
+            <SidebarGroup className={cn(collapsed && 'px-2')}>
+              <SidebarGroupContent>
+                <SidebarMenu className="gap-1">{split.main.map(renderItem)}</SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+            {split.more.length > 0 && (
+              <>
+                <SidebarGroup className={cn('pt-4', collapsed && 'px-2')}>
+                  <button
+                    type="button"
+                    onClick={toggleMore}
+                    aria-expanded={moreOpen || moreActive}
+                    title={collapsed ? t('Weitere Bereiche') : undefined}
+                    className={cn(
+                      'flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-sidebar-foreground/70 hover:text-sidebar-foreground',
+                      collapsed && 'justify-center px-0'
+                    )}
+                  >
+                    <ChevronRight
+                      className={cn(
+                        'h-3.5 w-3.5 transition-transform',
+                        (moreOpen || moreActive) && 'rotate-90'
+                      )}
+                    />
+                    <span className={cn(collapsed && 'sr-only')}>{t('Weitere Bereiche')}</span>
+                  </button>
+                </SidebarGroup>
+                {(moreOpen || moreActive) && split.more.map(renderGroup)}
+              </>
             )}
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => {
-                  const shortcut = getRouteShortcut(item.path)
-                  const keys = shortcut ? `Alt+${shortcut}` : undefined
-                  return (
-                    <SidebarMenuItem key={item.path}>
-                      <SidebarMenuButton
-                        asChild
-                        isActive={isRouteActive(item.path, currentPath)}
-                        title={collapsed ? (keys ? `${item.title} (${keys})` : item.title) : keys}
-                        className={cn(collapsed && 'justify-center')}
-                      >
-                        <Link to={item.path}>
-                          <item.icon />
-                          <span className={cn(collapsed && 'sr-only')}>{item.title}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                      {item.path === '/' && dueCount > 0 && (
-                        <SidebarMenuBadge
-                          title={t(
-                            dueCount === 1
-                              ? '{{count}} Wiedervorlage fällig'
-                              : '{{count}} Wiedervorlagen fällig',
-                            { count: dueCount }
-                          )}
-                          className={cn(
-                            'bg-primary/15 text-primary',
-                            collapsed &&
-                              'top-0 right-0 h-4 min-w-4 bg-primary text-[10px] text-primary-foreground'
-                          )}
-                        >
-                          {dueCount}
-                          <span className="sr-only"> {t('Wiedervorlagen fällig')}</span>
-                        </SidebarMenuBadge>
-                      )}
-                      {item.path === ROUTES.mail.path && unreadMail.total > 0 && (
-                        <SidebarMenuBadge
-                          title={unreadBadgeTitle(unreadMail.accounts)}
-                          className={cn(
-                            'bg-primary/15 text-primary',
-                            collapsed &&
-                              'top-0 right-0 h-4 min-w-4 bg-primary text-[10px] text-primary-foreground'
-                          )}
-                        >
-                          {unreadBadgeLabel(unreadMail.total)}
-                          <span className="sr-only"> {t('ungelesen im Posteingang')}</span>
-                        </SidebarMenuBadge>
-                      )}
-                    </SidebarMenuItem>
-                  )
-                })}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-        ))}
+          </>
+        ) : (
+          navGroups.map(renderGroup)
+        )}
       </SidebarContent>
     </Sidebar>
   )
 }
+
+const MORE_OPEN_KEY = 'sidebar-more-open'

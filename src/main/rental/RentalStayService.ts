@@ -8,9 +8,12 @@ import { TRPCError } from '@trpc/server'
 import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
 import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
+import { getGuest } from './RentalGuestService'
 import {
   addDaysIso,
   COMMISSION_CHANNELS,
+  channelsToBlock,
+  guestAddressLine,
   DEFAULT_RENTAL_UNIT,
   nextDay,
   nightsBetween,
@@ -18,6 +21,7 @@ import {
   RentalChannel,
   RentalSeason,
   SELF_PAID_CHANNELS,
+  type OccupancyStay,
   type RentalConflictDto,
   type RentalQuote,
   type RentalStayDetails,
@@ -132,6 +136,16 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
            @children_ages, @pets, @channel, @channel_ref)`
         )
         .run({ ...values, id: nextRowId(), deal_memo_id: dealMemoId })
+      // The Meldeschein starts with the guest's own address
+      const band = sqlite.prepare('SELECT band_id FROM deal_memo WHERE id = ?').get(dealMemoId) as {
+        band_id: number
+      }
+      const guest = getGuest(band.band_id)
+      if (guest) {
+        sqlite
+          .prepare('UPDATE rental_stay SET guest_address = ? WHERE deal_memo_id = ?')
+          .run(guestAddressLine(guest), dealMemoId)
+      }
     }
     fillPriceAndPayment(dealMemoId, input)
   })()
@@ -353,16 +367,6 @@ export function listDepartures(): Array<{ dealMemoId: number; departure: string 
   return rows.map((row) => ({ dealMemoId: row.deal_memo_id, departure: row.departure }))
 }
 
-/** One booking in the occupancy plan */
-export type OccupancyStay = {
-  dealMemoId: number
-  name: string
-  venueId: number
-  arrival: string
-  departure: string
-  status: string
-}
-
 /**
  * The occupancy plan from..to (ISO days, inclusive): every unit (venue) and the bookings with a
  * night in that time, not cancelled or archived. A booking without a stay counts as one night.
@@ -372,15 +376,19 @@ export function occupancy(
   to: string
 ): { units: Array<{ id: number; name: string }>; stays: OccupancyStay[] } {
   const sqlite = getSqlite()
-  const units = sqlite.prepare('SELECT id, name FROM venue ORDER BY name').all() as Array<{
+  const units = sqlite
+    .prepare('SELECT id, name FROM venue ORDER BY name COLLATE NOCASE')
+    .all() as Array<{
     id: number
     name: string
   }>
   const stays = sqlite
     .prepare(
-      `SELECT d.id AS dealMemoId, d.name, d.venue_id AS venueId, d.date AS arrival, d.status,
-         COALESCE(s.departure, date(d.date, '+1 day')) AS departure
+      `SELECT d.id AS dealMemoId, d.name, b.name AS guestName, d.venue_id AS venueId,
+         d.date AS arrival, d.status, COALESCE(s.departure, date(d.date, '+1 day')) AS departure,
+         s.adults + json_array_length(s.children_ages) AS persons, s.channel
        FROM deal_memo d LEFT JOIN rental_stay s ON s.deal_memo_id = d.id
+       LEFT JOIN band b ON b.id = d.band_id
        WHERE d.venue_id IS NOT NULL AND d.status != 'cancelled' AND d.archived_at IS NULL
          AND d.date <= @to AND COALESCE(s.departure, date(d.date, '+1 day')) > @from
        ORDER BY d.date`
@@ -538,9 +546,7 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
     if (row.registered_at === null && row.date <= today) {
       items.push({ ...base, kind: 'registration', date: row.date })
     }
-    const otherChannels = parseJsonArray(row.channels ?? '[]').filter(
-      (channel) => channel !== row.channel
-    )
+    const otherChannels = channelsToBlock(parseJsonArray(row.channels ?? '[]'), row.channel)
     if (row.blocked_at === null && row.departure > today && otherChannels.length > 0) {
       // Due right away: until it is blocked, the other channels can sell the same nights
       items.push({ ...base, kind: 'block', date: row.date < today ? row.date : today })

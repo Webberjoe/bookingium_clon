@@ -22,16 +22,28 @@ const savedPdfPaths = new Set<string>()
 function printWindowToPdf(wc: Electron.WebContents): Promise<Buffer> {
   const job = (printQueues.get(wc) ?? Promise.resolve())
     .catch(() => {})
-    .then(() =>
-      wc.printToPDF({
+    .then(() => printWithRetry(wc))
+  printQueues.set(wc, job)
+  return job
+}
+
+// Right after the page re-renders (e.g. a language switch re-paginates it) Chromium can refuse
+// a print with "Printing failed"; a moment later it works. A few tries, then the error.
+async function printWithRetry(wc: Electron.WebContents, tries = 4): Promise<Buffer> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await wc.printToPDF({
         landscape: false,
         printBackground: true,
         pageSize: 'A4',
         margins: { top: 0.787, bottom: 0.787, left: 0.787, right: 0.787 }
       })
-    )
-  printQueues.set(wc, job)
-  return job
+    } catch (error) {
+      const retry = attempt < tries && String(error).includes('Printing failed')
+      if (!retry) throw error
+      await new Promise((resolve) => setTimeout(resolve, 400 * attempt))
+    }
+  }
 }
 
 /**

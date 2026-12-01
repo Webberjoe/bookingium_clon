@@ -1,8 +1,11 @@
 import { t, uiLocale } from '../../../../main/i18n/translate'
 export const STATUS_STYLES: Record<string, string> = {
-  confirmed: 'bg-green-100 text-green-800 border-green-200',
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200'
+  confirmed:
+    'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900',
+  pending:
+    'bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-950 dark:text-yellow-300 dark:border-yellow-900',
+  cancelled:
+    'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900'
 }
 
 export const STATUS_LABELS: Record<string, string> = {

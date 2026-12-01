@@ -56,6 +56,16 @@ import { isPersonTab, type PersonTab } from '@/components/person/constants'
 import { isSettingsTab, type SettingsTab } from '@/components/settings/constants'
 import { isReleaseTab, type ReleaseTab } from '@/components/release/constants'
 import { t } from '../../main/i18n/translate'
+import { currentEdition } from '../../main/edition/edition'
+import RentalTodayPage from '@/pages/rental/RentalTodayPage'
+import OccupancyPage from '@/pages/rental/OccupancyPage'
+import RentalBookingPage from '@/pages/rental/RentalBookingPage'
+import RentalGuestsPage from '@/pages/rental/RentalGuestsPage'
+import RentalGuestPage from '@/pages/rental/RentalGuestPage'
+
+// Branchenprofil (clone): the rental edition's own start, booking and guest pages. The edition
+// is fixed per window load (i18nSetup.ts), so choosing here at module scope is safe.
+const rental = currentEdition() === 'rental'
 
 const hashHistory = createHashHistory()
 // Back/forward buttons in the top bar
@@ -75,7 +85,7 @@ const appLayoutRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.dashboard.path,
-  component: DashboardPage
+  component: rental ? RentalTodayPage : DashboardPage
 })
 
 const calendarRoute = createRoute({
@@ -95,7 +105,7 @@ const bandRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.bands.path,
   validateSearch: validateListSearch,
-  component: BandPage
+  component: rental ? RentalGuestsPage : BandPage
 })
 
 const personRoute = createRoute({
@@ -202,6 +212,12 @@ const contactListRoute = createRoute({
   component: ContactListPage
 })
 
+const occupancyRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.occupancy.path,
+  component: OccupancyPage
+})
+
 const mapRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.map.path,
@@ -246,7 +262,7 @@ const eventHubRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { tab?: EventTab } => ({
     tab: isEventTab(search.tab) ? search.tab : undefined
   }),
-  component: EventHubPage
+  component: rental ? RentalBookingPage : EventHubPage
 })
 
 const bandDetailRoute = createRoute({
@@ -257,7 +273,7 @@ const bandDetailRoute = createRoute({
     // the Marketing tab's view (Maßnahmen | Atlas) and the atlas filters; only on that tab
     ...(search.tab === 'marketing' ? marketingSearch(search) : {})
   }),
-  component: BandDetailPage
+  component: rental ? RentalGuestPage : BandDetailPage
 })
 
 const companyDetailRoute = createRoute({
@@ -367,6 +383,7 @@ const routeTree = rootRoute.addChildren([
     releaseDetailRoute,
     contactListRoute,
     mapRoute,
+    occupancyRoute,
     mailRoute,
     eventRoute,
     invoiceRoute,

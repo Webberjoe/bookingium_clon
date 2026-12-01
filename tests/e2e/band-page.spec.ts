@@ -51,7 +51,9 @@ test('band page shows members, events, contracts, invoices and documents', async
 
   // Contracts and invoices share one tab
   await page.getByRole('tab', { name: 'Verträge & Rechnungen' }).click()
-  await expect(page.getByRole('button', { name: 'Neuer Vertrag' })).toBeVisible()
+  await expect(
+    page.locator('#section-contracts').getByRole('button', { name: 'Neuer Vertrag' })
+  ).toBeVisible()
   await expect(
     page.getByText('Für diese Band gibt es noch keinen Managementvertrag.')
   ).toBeVisible()
