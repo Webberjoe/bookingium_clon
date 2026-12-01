@@ -44,10 +44,13 @@ export function SetupAssistant() {
   if (!state || closed) return null
   const empty = state.units === 0 && state.bookings === 0 && !state.hasHost
   if (!window.api.isEditionStored() && empty) return <ChooseEdition />
-  if (currentEdition() === 'rental' && state.units === 0) {
+  // The general edition only asks for the own data, the rental one for the house as well
+  const general = currentEdition() === 'general' && !state.hasHost
+  if (general || (currentEdition() === 'rental' && state.units === 0)) {
     return (
       <RentalSetup
         hasHost={state.hasHost}
+        hostOnly={general}
         onDone={() => {
           localStorage.setItem(DONE_KEY, '1')
           setClosed(true)
@@ -115,11 +118,21 @@ function ChooseEdition() {
   )
 }
 
-function RentalSetup({ hasHost, onDone }: { hasHost: boolean; onDone: () => void }) {
+function RentalSetup({
+  hasHost,
+  hostOnly,
+  onDone
+}: {
+  hasHost: boolean
+  hostOnly: boolean
+  onDone: () => void
+}) {
   const utils = trpcReact.useUtils()
-  const pages = hasHost
-    ? (['units', 'channels'] as const)
-    : (['host', 'units', 'channels'] as const)
+  const pages: ReadonlyArray<'host' | 'units' | 'channels'> = hostOnly
+    ? ['host']
+    : hasHost
+      ? ['units', 'channels']
+      : ['host', 'units', 'channels']
   const [page, setPage] = useState(0)
   const [host, setHost] = useState<RentalGuestInput>(EMPTY_GUEST)
   const [units, setUnits] = useState<UnitDraft[]>([{ ...EMPTY_UNIT }])

@@ -104,7 +104,12 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         keineAbsprachen: 'Keine Konditionen hinterlegt',
         absprachenBeispiel: 'z. B. Pauschale 2.000 €, Stundensatz 80 €…',
         absprachenHinweis: 'Die Preisvereinbarung für diesen Auftrag.',
-        start: 'dem Dashboard'
+        start: 'dem Dashboard',
+        aufenthalte: 'Aufträge',
+        zuletzt: 'Letzter Auftrag',
+        namensBeispiel: 'z. B. Muster GmbH oder Anna Muster',
+        notizBeispiel: 'z. B. Termine am liebsten vormittags',
+        listeHinweis: 'Alle Kunden mit Kontakt und Aufträgen.'
       }
     },
     en: {
@@ -120,7 +125,12 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         noAgreements: 'No terms entered',
         agreementsExample: 'e.g. flat fee €2,000, €80 per hour…',
         agreementsHint: 'The price agreement for this job.',
-        start: 'the dashboard'
+        start: 'the dashboard',
+        stays: 'Jobs',
+        last: 'Last job',
+        nameExample: 'e.g. Muster Ltd or Anna Muster',
+        noteExample: 'e.g. prefers morning appointments',
+        listHint: 'Every customer with contact details and jobs.'
       }
     }
   },
@@ -140,7 +150,12 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         absprachenBeispiel: 'z. B. Ankunft gegen 18 Uhr, Babybett, Hund im Erdgeschoss…',
         absprachenHinweis: 'Was mit dem Gast abgesprochen ist.',
         // The start page: "Heute" in the rental edition
-        start: 'der Startseite „Heute“'
+        start: 'der Startseite „Heute“',
+        aufenthalte: 'Aufenthalte',
+        zuletzt: 'Zuletzt da',
+        namensBeispiel: 'z. B. Familie Muster oder Anna Muster',
+        notizBeispiel: 'z. B. Stammgast, mag die Wohnung im Erdgeschoss',
+        listeHinweis: 'Alle Gäste mit Kontakt und Aufenthalten.'
       }
     },
     en: {
@@ -156,7 +171,12 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         noAgreements: 'No agreements',
         agreementsExample: 'e.g. arrival around 6 pm, baby cot, dog on the ground floor…',
         agreementsHint: 'What was agreed with the guest.',
-        start: 'the “Today” page'
+        start: 'the “Today” page',
+        stays: 'Stays',
+        last: 'Last stay',
+        nameExample: 'e.g. Muster family or Anna Muster',
+        noteExample: 'e.g. regular guest, likes the ground-floor apartment',
+        listHint: 'Every guest with contact details and stays.'
       }
     }
   }
@@ -762,6 +782,56 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
       'The tiles at the top show price, contract and invoice. A click leads to the section where you change it. “Edit” switches all sections into edit mode at once, “Save all” saves them together.'
     ],
   Gage: ['Preis', 'Price'],
+  // The guest pages of the rental edition, the customer pages of the general one
+  Gäste: ['[K.pl]', '[k.Pl]'],
+  Gast: ['[K.sg]', '[k.Sg]'],
+  Buchungen: ['[A.pl]', '[a.Pl]'],
+  '1 Gast': ['1 [K.sg]', '1 [k.sg]'],
+  '{{count}} Gäste': ['{{count}} [K.pl]', '{{count}} [k.pl]'],
+  'Alle Gäste': ['Alle [K.pl]', 'All [k.pl]'],
+  'Alle Gäste mit Kontakt und Aufenthalten.': ['[W.listeHinweis]', '[w.listHint]'],
+  '+ Neuer Gast': ['+ [K.Neuer]', '+ New [k.sg]'],
+  'Neuer Gast': ['[K.Neuer]', 'New [k.sg]'],
+  'Gast anlegen': ['[K.sg] anlegen', 'Add [k.sg]'],
+  'Gast „{{name}}“ angelegt': ['[K.sg] „{{name}}“ angelegt', '[k.Sg] “{{name}}” added'],
+  'Gast konnte nicht angelegt werden': [
+    '[K.sg] konnte nicht angelegt werden',
+    '[k.Sg] could not be added'
+  ],
+  'Gast gespeichert': ['[K.sg] gespeichert', '[k.Sg] saved'],
+  'Gast konnte nicht gespeichert werden': [
+    '[K.sg] konnte nicht gespeichert werden',
+    '[k.Sg] could not be saved'
+  ],
+  'Gast gelöscht': ['[K.sg] gelöscht', '[k.Sg] deleted'],
+  'Gast konnte nicht gelöscht werden': [
+    '[K.sg] konnte nicht gelöscht werden',
+    '[k.Sg] could not be deleted'
+  ],
+  'Gast nicht gefunden.': ['[K.sg] nicht gefunden.', '[k.Sg] not found.'],
+  'Gast wird geladen…': ['[K.sg] wird geladen…', 'Loading [k.sg]…'],
+  'Gast „{{name}}“ löschen?': ['[K.sg] „{{name}}“ löschen?', 'Delete [k.sg] “{{name}}”?'],
+  'Gäste suchen': ['[K.pl] suchen', 'Search [k.pl]'],
+  'Kein Gast passt zur Suche.': ['[K.Kein] passt zur Suche.', 'No [k.sg] matches the search.'],
+  'Zu allen Gästen': ['Zu allen [K.plDat]', 'To all [k.pl]'],
+  'Zuletzt da': ['[W.zuletzt]', '[w.last]'],
+  Aufenthalte: ['[W.aufenthalte]', '[w.stays]'],
+  'Noch keine Buchung.': ['Noch [A.kein].', 'No [a.sg] yet.'],
+  'Neue Buchung für diesen Gast': ['[A.Neuer] für [K.diesen]', 'New [a.sg] for this [k.sg]'],
+  'Ein Gast mit Buchungen kann nicht gelöscht werden.': [
+    '[K.Ein] mit [A.plDat] kann nicht gelöscht werden.',
+    'A [k.sg] with [a.pl] cannot be deleted.'
+  ],
+  'Noch keine Gäste. Gäste entstehen auch direkt beim Eintragen einer Buchung.': [
+    'Noch keine [K.pl]. [K.pl] entstehen auch direkt beim Eintragen [A.eines].',
+    'No [k.pl] yet. [k.Pl] are also added right when entering [a.a].'
+  ],
+  'Bitte den Namen des Gastes eintragen.': [
+    'Bitte den Namen [K.des] eintragen.',
+    "Please enter the [k.sg]'s name."
+  ],
+  'z. B. Familie Muster oder Anna Muster': ['[W.namensBeispiel]', '[w.nameExample]'],
+  'z. B. Stammgast, mag die Wohnung im Erdgeschoss': ['[W.notizBeispiel]', '[w.noteExample]'],
   'Zu {{recordName}}. Erscheint am Fälligkeitstag auf dem Dashboard.': [
     'Zu {{recordName}}. Erscheint am Fälligkeitstag auf [W.start].',
     'For {{recordName}}. Appears on [w.start] on the due date.'

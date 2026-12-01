@@ -6,10 +6,9 @@ import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { MoreActions } from '@/components/detail/MoreActions'
 import { EditButton, GuestSection, Section } from '@/components/rental/BookingSections'
-import {
-  RentalBookingDialog,
-  type RentalBookingPrefill
-} from '@/components/rental/RentalBookingDialog'
+import { CreateEventWizard } from '@/components/forms/CreateEventWizard'
+import { STATUS_LABELS } from '@/components/event-hub/constants'
+import { currentEdition } from '../../../../main/edition/edition'
 import { STATUS_STYLES } from '@/components/event-hub/constants'
 import { confirmDelete } from '@/lib/confirm'
 import { trpcReact } from '@/lib/trpc'
@@ -28,7 +27,9 @@ export default function RentalGuestPage() {
   const guest = trpcReact.rental.getGuest.useQuery(id, { enabled: Number.isInteger(id) })
   const bookings = trpcReact.dealMemo.listByBand.useQuery(id, { enabled: Number.isInteger(id) })
   const [notes, setNotes] = useState<string | null>(null)
-  const [prefill, setPrefill] = useState<RentalBookingPrefill | null>(null)
+  // A new booking (rental) or job (general) for this guest or customer
+  const [booking, setBooking] = useState(false)
+  const statusLabels = currentEdition() === 'rental' ? RENTAL_STATUS_LABELS : STATUS_LABELS
 
   const saveNotes = trpcReact.rental.saveGuest.useMutation({
     onSuccess: () => {
@@ -79,7 +80,7 @@ export default function RentalGuestPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-2xl font-bold">{data.name}</h1>
           <div className="flex items-center gap-2">
-            <Button className="gap-1.5" onClick={() => setPrefill({ guestId: data.id })}>
+            <Button className="gap-1.5" onClick={() => setBooking(true)}>
               <Plus className="h-4 w-4" />
               {t('Neue Buchung für diesen Gast')}
             </Button>
@@ -164,7 +165,7 @@ export default function RentalGuestPage() {
                     <span className="text-muted-foreground"> · {booking.venueName ?? ''}</span>
                   </span>
                   <Badge variant="outline" className={STATUS_STYLES[booking.status] ?? ''}>
-                    {RENTAL_STATUS_LABELS[booking.status] ?? booking.status}
+                    {statusLabels[booking.status] ?? booking.status}
                   </Badge>
                 </Link>
               </li>
@@ -173,12 +174,12 @@ export default function RentalGuestPage() {
         )}
       </Section>
 
-      <RentalBookingDialog
-        isOpen={prefill !== null}
-        prefill={prefill ?? undefined}
-        onClose={() => setPrefill(null)}
-        onSuccess={(booking) =>
-          void navigate({ to: '/events/$eventId', params: { eventId: String(booking.id) } })
+      <CreateEventWizard
+        isOpen={booking}
+        prefill={{ bandId: data.id }}
+        onClose={() => setBooking(false)}
+        onSuccess={(created) =>
+          void navigate({ to: '/events/$eventId', params: { eventId: String(created.id) } })
         }
       />
     </div>

@@ -15,6 +15,10 @@ export type UnitFormValues = {
   channels: RentalChannel[]
   paymentDaysBefore: string
   commissionPercent: string
+  priceMode: 'person' | 'unit'
+  weekendSurcharge: string
+  cleaningFee: string
+  minNights: string
   /** Rows of the seasons table: dates as ISO days, the price as typed */
   seasons: SeasonFormValues[]
 }
@@ -38,6 +42,10 @@ export function unitFormOf(unit: RentalUnitInput): UnitFormValues {
     paymentDaysBefore: String(unit.paymentDaysBefore),
     commissionPercent:
       unit.commissionPercent === null ? '' : String(unit.commissionPercent).replace('.', ','),
+    priceMode: unit.priceMode,
+    weekendSurcharge: unit.weekendSurchargePercent ? String(unit.weekendSurchargePercent) : '',
+    cleaningFee: euros(unit.cleaningFeeCents),
+    minNights: String(unit.minNights),
     seasons: unit.seasons.map((season) => ({
       from: season.from,
       to: season.to,
@@ -64,7 +72,9 @@ export function unitInputOf(values: UnitFormValues): { unit: RentalUnitInput } |
   const petFeeCents = cents(values.petFee)
   const taxAdultNightCents = cents(values.taxAdultNight)
   const taxChildNightCents = cents(values.taxChildNight)
+  const cleaningFeeCents = cents(values.cleaningFee)
   if (
+    cleaningFeeCents === undefined ||
     pricePersonNightCents === undefined ||
     petFeeCents === undefined ||
     taxAdultNightCents === undefined ||
@@ -83,6 +93,14 @@ export function unitInputOf(values: UnitFormValues): { unit: RentalUnitInput } |
     return { error: t('Provision: bitte 0 bis 50 Prozent.') }
   }
   if (Number.isNaN(commission)) return { error: t('Provision: bitte 0 bis 50 Prozent.') }
+  const weekend = values.weekendSurcharge.trim() ? parseAmount(values.weekendSurcharge) : 0
+  if (weekend === null || Number.isNaN(weekend) || weekend < 0 || weekend > 200) {
+    return { error: t('Wochenend-Aufschlag: bitte 0 bis 200 Prozent.') }
+  }
+  const minNights = whole(values.minNights || '1', 365)
+  if (minNights === undefined || minNights < 1) {
+    return { error: t('Mindestaufenthalt: bitte mindestens 1 Nacht.') }
+  }
   const seasons: RentalUnitInput['seasons'] = []
   // Rows left fully empty are ignored, like empty deposit rows
   for (const row of values.seasons.filter((season) => season.from || season.to || season.price)) {
@@ -103,7 +121,11 @@ export function unitInputOf(values: UnitFormValues): { unit: RentalUnitInput } |
       taxChildFromAge,
       channels: values.channels,
       paymentDaysBefore,
-      commissionPercent: commission
+      commissionPercent: commission,
+      priceMode: values.priceMode,
+      weekendSurchargePercent: weekend,
+      cleaningFeeCents,
+      minNights
     }
   }
 }

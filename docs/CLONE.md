@@ -101,5 +101,20 @@ The router picks the rental pages at module scope (`router.tsx`), like the menu 
 edition is fixed per window load. `tests/e2e/rental-simple.spec.ts` fails when a main rental page
 names a band, show, event, deal, club, festival or tour.
 
-For the general edition the same parts apply: give it `mainRoutes` and, where its work differs,
-pages of its own behind the router switch.
+The menu's main pages can be chosen per computer in Einstellungen › Allgemein › Menü
+(`lib/menuChoice.ts`, `components/settings/MenuCard.tsx`); without a choice the edition's
+`mainRoutes` apply.
+
+A unit is described in `rental_unit` too (size, who fits, rooms, amenities, times;
+`RentalUnitDetails`, `UnitDetailsPanel`), and its price list knows a price per person or per
+unit, a weekend surcharge, the final cleaning and a minimum stay. Every unit has a colour of its
+own, derived from its id (`components/rental/unitColor.ts`).
+
+### General edition
+
+The same parts, with its own nouns: `mainRoutes` (Heute, Kalender, Aufträge, Kunden, Rechnungen,
+Einsatzorte), the start page `pages/general/GeneralTodayPage.tsx`, a job on one screen
+(`components/general/JobDialog.tsx`, chosen in `CreateEventWizard`), and the guest pages as
+customer pages - their texts go through `dictionary.ts` templates, so they read "Kunde" and
+"Auftrag" there. The setup assistant asks the general edition for the own data only.
+`tests/e2e/general-simple.spec.ts` covers it.

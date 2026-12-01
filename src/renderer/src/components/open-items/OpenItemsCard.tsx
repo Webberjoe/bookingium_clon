@@ -127,7 +127,7 @@ export function OpenItemsCard() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>
-          {currentEdition() === 'rental' ? t('Zu erledigen') : t('Offene Punkte')}
+          {currentEdition() === 'music' ? t('Offene Punkte') : t('Zu erledigen')}
           {count > 0 && <span className="ml-2 font-normal text-muted-foreground">{count}</span>}
         </CardTitle>
         {open.length > 0 && !selected && (
@@ -146,9 +146,11 @@ export function OpenItemsCard() {
               ? t(
                   'Nichts zu tun: alle Zahlungen da, Ankunftszeiten vereinbart, Meldescheine ausgefüllt und Rechnungen gestellt.'
                 )
-              : t(
-                  'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.'
-                )}
+              : currentEdition() === 'general'
+                ? t('Nichts zu tun: keine Zahlung fällig, jeder vergangene Auftrag abgerechnet.')
+                : t(
+                    'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.'
+                  )}
           </p>
         ) : (
           <>

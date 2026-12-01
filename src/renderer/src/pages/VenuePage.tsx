@@ -27,6 +27,7 @@ import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { formatCapacity } from '../../../main/api/schemas/capacity'
 import { t } from '../../../main/i18n/translate'
 import { currentEdition, isModuleShown } from '../../../main/edition/edition'
+import { unitSummary } from '@/components/rental/unitDetails'
 
 /** The Clubs list or the Festivals list: the same venue table, one kind each */
 export default function VenuePage({ kind }: { kind: VenueKind }) {
@@ -70,6 +71,9 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
     onSaved: formSheet.close
   })
 
+  const units = trpcReact.rental.units.useQuery(undefined, {
+    enabled: currentEdition() === 'rental'
+  })
   const columns: ColumnDef<VenueDto>[] = [
     {
       accessorKey: 'name',
@@ -134,6 +138,26 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
       )
     }
   ]
+  // Branchenprofil (clone), rental edition: what a unit is instead of its capacity and notes
+  const rental = currentEdition() === 'rental'
+  const unitSummaries = new Map(
+    (units.data ?? []).map((unit) => [unit.id, unitSummary(unit.details)])
+  )
+  const shownColumns: ColumnDef<VenueDto>[] = rental
+    ? [
+        columns[0],
+        {
+          id: 'details',
+          header: t('Beschreibung'),
+          cell: ({ row }) => unitSummaries.get(row.original.id) || '-'
+        },
+        ...columns.filter(
+          (column) =>
+            !('accessorKey' in column) ||
+            !['name', 'capacity', 'notes'].includes(String(column.accessorKey))
+        )
+      ]
+    : columns
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-6">
@@ -147,7 +171,7 @@ export default function VenuePage({ kind }: { kind: VenueKind }) {
       />
 
       <DataTable
-        columns={columns}
+        columns={shownColumns}
         data={listRows(venues.data)}
         itemLabel={{ singular: copy.singular, plural: copy.plural }}
         hasMore={venues.hasNextPage ?? false}

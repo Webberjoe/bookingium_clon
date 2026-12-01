@@ -8,6 +8,8 @@ import { cn } from '@/lib/utils'
 import { addDaysIso } from '../../../../main/rental/stay'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 import { planLanes } from './occupancyLanes'
+import { UnitName } from './UnitDot'
+import { unitTint } from './unitColor'
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -69,22 +71,41 @@ export function OccupancyPlan({
         </div>
       </CardHeader>
       <CardContent className="overflow-x-auto">
-        <div className="min-w-[48rem] space-y-1 text-xs">
-          <div className="grid grid-cols-[10rem_1fr] items-end">
+        <div className="relative min-w-[48rem] text-xs">
+          {/* Weekends tinted and today marked, behind every row */}
+          <div
+            className="pointer-events-none absolute inset-y-0 left-40 right-0 grid"
+            style={columns}
+          >
+            {days.map((day) => {
+              const weekday = new Date(`${day}T12:00:00`).getDay()
+              return (
+                <span
+                  key={day}
+                  className={cn(
+                    (weekday === 0 || weekday === 6) && 'bg-muted/60',
+                    day === today && 'bg-primary/[0.07] ring-1 ring-inset ring-primary/30'
+                  )}
+                />
+              )
+            })}
+          </div>
+          <div className="relative grid grid-cols-[10rem_1fr] items-end pb-1">
             <span />
             <div className="grid" style={columns}>
               {days.map((day) => {
                 const date = new Date(`${day}T12:00:00`)
-                const weekend = date.getDay() === 0 || date.getDay() === 6
                 return (
                   <span
                     key={day}
                     className={cn(
-                      'text-center tabular-nums text-muted-foreground',
-                      weekend && 'text-foreground',
-                      day === today && 'font-semibold text-primary'
+                      'flex flex-col items-center leading-tight tabular-nums text-muted-foreground',
+                      day === today && 'font-semibold text-foreground'
                     )}
                   >
+                    <span className="text-[10px]">
+                      {date.toLocaleDateString(uiLocale(), { weekday: 'narrow' })}
+                    </span>
                     {date.getDate()}
                   </span>
                 )
@@ -96,8 +117,13 @@ export function OccupancyPlan({
               (plan.data?.stays ?? []).filter((stay) => stay.venueId === unit.id)
             )
             return (
-              <div key={unit.id} className="grid grid-cols-[10rem_1fr] items-center border-t py-1">
-                <span className="truncate pr-3 text-sm">{unit.name}</span>
+              <div
+                key={unit.id}
+                className="relative grid grid-cols-[10rem_1fr] items-center border-t py-1.5"
+              >
+                <span className="truncate pr-3 text-sm font-medium">
+                  <UnitName venueId={unit.id} name={unit.name} />
+                </span>
                 <div className="grid gap-y-0.5" style={columns}>
                   {onPickDay &&
                     days.map((day, index) => (
@@ -117,7 +143,7 @@ export function OccupancyPlan({
                           gridColumn: `${index + 1} / ${index + 2}`,
                           gridRow: `1 / span ${Math.max(1, ...lanes.map((item) => item.lane + 1))}`
                         }}
-                        className="min-h-7 rounded-sm hover:bg-muted"
+                        className="min-h-8 rounded-sm hover:bg-foreground/[0.06] focus-visible:outline-2 focus-visible:outline-ring"
                       />
                     ))}
                   {lanes.map(({ stay, lane }) => {
@@ -130,13 +156,17 @@ export function OccupancyPlan({
                         to="/events/$eventId"
                         params={{ eventId: String(stay.dealMemoId) }}
                         title={`${stay.name}${stay.persons ? ` · ${t('{{count}} Pers.', { count: stay.persons })}` : ''}`}
-                        style={{ gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 1 }}
+                        style={{
+                          gridColumn: `${start + 1} / ${end + 2}`,
+                          gridRow: lane + 1,
+                          ...(lane === 0 ? unitTint(unit.id, 26) : {})
+                        }}
                         className={cn(
-                          'relative z-10 truncate rounded-sm px-1.5 py-1 transition-colors',
-                          lane === 0
-                            ? 'bg-primary/15 hover:bg-primary/25'
-                            : 'bg-amber-500/25 text-amber-900 hover:bg-amber-500/35 dark:text-amber-200',
-                          stay.status === 'pending' && 'border border-dashed border-primary/40'
+                          'relative z-10 truncate rounded-md border-l-4 px-2 py-1.5 text-[13px] font-medium hover:brightness-95',
+                          lane > 0 &&
+                            'border-amber-500 bg-amber-500/25 text-amber-900 dark:text-amber-200',
+                          stay.status === 'pending' &&
+                            'border-y border-r border-dashed border-y-current/30 border-r-current/30 italic'
                         )}
                       >
                         {stay.guestName ?? stay.name}

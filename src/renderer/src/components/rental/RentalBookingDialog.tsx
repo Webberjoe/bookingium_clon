@@ -175,13 +175,15 @@ export function RentalBookingDialog({
             <section className="space-y-2">
               <Label htmlFor="booking-price">{t('Preis für den Aufenthalt')}</Label>
               <p className="text-sm text-muted-foreground">
-                {listPrice !== null
-                  ? t('Laut Preisliste: {{amount}}. Nur ausfüllen, wenn der Preis abweicht.', {
-                      amount: formatMoney(listPrice / 100, 'EUR')
-                    })
-                  : t(
-                      'Für diese Unterkunft ist keine Preisliste hinterlegt: bitte den Preis eintragen.'
-                    )}
+                {!('stay' in input)
+                  ? t('Bookingium rechnet den Preis aus, sobald Unterkunft und Daten gewählt sind.')
+                  : listPrice !== null
+                    ? t('Laut Preisliste: {{amount}}. Nur ausfüllen, wenn der Preis abweicht.', {
+                        amount: formatMoney(listPrice / 100, 'EUR')
+                      })
+                    : t(
+                        'Für diese Unterkunft ist keine Preisliste hinterlegt: bitte den Preis eintragen.'
+                      )}
               </p>
               <div className="flex max-w-xs items-center gap-2">
                 <Input
@@ -193,7 +195,9 @@ export function RentalBookingDialog({
                   value={price}
                   onChange={(event) => setPrice(event.target.value)}
                 />
-                <span className="text-sm text-muted-foreground">{t('€ (inkl. MwSt.)')}</span>
+                <span className="whitespace-nowrap text-sm text-muted-foreground">
+                  {t('€ (inkl. MwSt.)')}
+                </span>
               </div>
             </section>
 

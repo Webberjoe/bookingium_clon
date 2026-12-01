@@ -82,7 +82,9 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'advancing',
       'occupancy'
     ],
-    hiddenFields: ['ticketPrices', 'posters', 'bandProfile']
+    hiddenFields: ['ticketPrices', 'posters', 'bandProfile'],
+    // Heute, Kalender, Aufträge, Kunden, Rechnungen, Einsatzorte, Einstellungen
+    mainRoutes: ['/', '/calendar', '/events', '/band', '/invoices', '/clubs', '/settings']
   },
   // Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft für einen Zeitraum
   rental: {

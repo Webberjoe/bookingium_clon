@@ -61,7 +61,7 @@ describe('was ist neu', () => {
     expect(whatsNewFor('2026.12.1', '2026.12.0')).toEqual(patch)
     expect(whatsNewFor('2026.12.1', '2026.12.1')).toEqual([])
     expect(whatsNewFor('2026.12.1', '2026.11.0')).toEqual([...patch, ...WHATS_NEW_CLONE['2026.12']])
-    expect(whatsNewFor('2026.12.2', '2026.12.1')).toEqual([])
+    expect(whatsNewFor('2026.12.9', '2026.12.1')).toEqual([])
   })
 
   it('shows nothing for a version without highlights', () => {

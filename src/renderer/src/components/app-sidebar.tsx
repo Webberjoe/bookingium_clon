@@ -23,6 +23,7 @@ import {
   type RouteInfo
 } from '@/lib/routing'
 import { useRouteShown } from '@/hooks/useRouteShown'
+import { useMainRoutes } from '@/lib/menuChoice'
 import { useMailUnreadCount } from '@/hooks/useMailUnreadCount'
 import { unreadBadgeLabel, unreadBadgeTitle } from '@/components/mail/unreadBadge'
 import { countDue } from '@/lib/followUps'
@@ -49,7 +50,7 @@ export function AppSidebar({
   // Unread mail in every account's INBOX, on the E-Mail item (only while the mail client is on)
   const unreadMail = useMailUnreadCount()
 
-  const split = getSplitRoutes((route) => routeShown(route.path))
+  const split = getSplitRoutes((route) => routeShown(route.path), useMainRoutes())
   // "Weitere Bereiche" stays open once opened, and opens itself while one of its pages is shown
   const [moreOpen, setMoreOpen] = React.useState(() => localStorage.getItem(MORE_OPEN_KEY) === '1')
   const moreActive =
@@ -142,7 +143,7 @@ export function AppSidebar({
         <Link
           to="/"
           className="flex w-fit items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          title={currentEdition() === 'rental' ? t('Zur Startseite') : t('Zum Dashboard')}
+          title={currentEdition() === 'music' ? t('Zum Dashboard') : t('Zur Startseite')}
         >
           <img src={logoUrl} alt="" className="size-7" />
           <h1 className={cn('text-lg font-bold', collapsed && 'sr-only')}>Bookingium</h1>

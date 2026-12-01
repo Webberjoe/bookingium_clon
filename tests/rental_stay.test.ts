@@ -21,6 +21,7 @@ import {
 import { planLanes } from '../src/renderer/src/components/rental/occupancyLanes'
 import {
   DEFAULT_RENTAL_UNIT,
+  EMPTY_UNIT_DETAILS,
   ensureRentalTables,
   nightsBetween,
   quoteStay,
@@ -28,7 +29,12 @@ import {
 } from '../src/main/rental/stay'
 import { stayCovers, stayNights, stayWithin } from '../src/renderer/src/components/rental/stayDays'
 import { stayLimitProblems } from '../src/renderer/src/components/rental/stayForm'
-import { unitLimits } from '../src/main/rental/RentalStayService'
+import {
+  getUnit,
+  getUnitDetails,
+  saveUnitDetails,
+  unitLimits
+} from '../src/main/rental/RentalStayService'
 
 setupTestDb()
 
@@ -170,6 +176,7 @@ describe('rental stay', () => {
 
 describe('rental price list', () => {
   const unit = {
+    ...DEFAULT_RENTAL_UNIT,
     pricePersonNightCents: 4250,
     seasons: [] as Array<{ from: string; to: string; pricePersonNightCents: number }>,
     petsAllowed: true,
@@ -384,18 +391,42 @@ describe('rental price list', () => {
 
   it('warns about too many guests and pets where none may come', () => {
     const family = { adults: 2, childrenAges: [4, 9], pets: 1 }
-    expect(stayLimitProblems(family, { maxGuests: 4, petsAllowed: true })).toEqual([])
-    expect(stayLimitProblems(family, { maxGuests: 3, petsAllowed: false })).toEqual([
+    const open = {
+      maxGuests: 4,
+      maxAdults: null,
+      maxChildren: null,
+      petsAllowed: true,
+      minNights: 1
+    }
+    expect(stayLimitProblems(family, open, 3)).toEqual([])
+    expect(stayLimitProblems(family, { ...open, maxGuests: 3, petsAllowed: false })).toEqual([
       '4 Gäste, die Unterkunft hat Platz für 3',
       'In der Unterkunft sind keine Haustiere erlaubt'
+    ])
+    expect(
+      stayLimitProblems(family, { ...open, maxAdults: 1, maxChildren: 1, minNights: 5 }, 3)
+    ).toEqual([
+      '2 Erwachsene, die Unterkunft ist für höchstens 1',
+      '2 Kinder, die Unterkunft ist für höchstens 1',
+      '3 Nächte, die Unterkunft wird ab 5 Nächten vermietet'
     ])
     const { sqlite } = getTestDb()
     const small = Number(
       sqlite.prepare("INSERT INTO venue (name, capacity) VALUES ('Zimmer Klein', 2)").run()
         .lastInsertRowid
     )
-    expect(unitLimits(small)).toEqual({ maxGuests: 2, petsAllowed: true })
-    saveUnit(small, { ...DEFAULT_RENTAL_UNIT, petsAllowed: false })
-    expect(unitLimits(small)).toEqual({ maxGuests: 2, petsAllowed: false })
+    expect(unitLimits(small)).toEqual({ ...open, maxGuests: 2 })
+    saveUnit(small, { ...DEFAULT_RENTAL_UNIT, petsAllowed: false, minNights: 3 })
+    saveUnitDetails(small, { ...EMPTY_UNIT_DETAILS, maxGuests: 3, maxChildren: 1, sizeSqm: 24 })
+    expect(unitLimits(small)).toEqual({
+      maxGuests: 3,
+      maxAdults: null,
+      maxChildren: 1,
+      petsAllowed: false,
+      minNights: 3
+    })
+    expect(getUnitDetails(small)).toMatchObject({ sizeSqm: 24, maxGuests: 3 })
+    // The price list stays as it was
+    expect(getUnit(small)).toMatchObject({ petsAllowed: false, minNights: 3 })
   })
 })

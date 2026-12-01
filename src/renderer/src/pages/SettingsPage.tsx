@@ -40,6 +40,7 @@ import { InvoiceEmailCard } from '@/components/invoice/InvoiceEmailCard'
 import { ImportDialog } from '@/components/import/ImportDialog'
 import { AppearanceCard } from '@/components/settings/AppearanceCard'
 import { EditionCard } from '@/components/settings/EditionCard'
+import { MenuCard } from '@/components/settings/MenuCard'
 import { isModuleShown } from '../../../main/edition/edition'
 import { OwnCompanySettings } from '@/components/settings/OwnCompanySettings'
 import { DuplicatesCard } from '@/components/settings/DuplicatesCard'
@@ -512,6 +513,7 @@ export default function SettingsPage() {
           <GeneralCard />
           <AppearanceCard />
           <EditionCard />
+          <MenuCard />
           <TipsCard />
           {isModuleShown('map') && <MapPreviewSwitchCard />}
           <NotificationsCard />

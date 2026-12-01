@@ -49,7 +49,9 @@ export function guestsText(stay: Pick<RentalStayDto, 'adults' | 'childrenAges' |
 /** Where a stay does not fit its unit (too many guests, pets where none may come); empty if it does */
 export function stayLimitProblems(
   stay: Pick<RentalStayInput, 'adults' | 'childrenAges' | 'pets'>,
-  limits: RentalUnitLimits
+  limits: RentalUnitLimits,
+  /** The stay's nights, for the unit's shortest stay; left out, that is not checked */
+  nights?: number
 ): string[] {
   const problems: string[] = []
   const persons = stay.adults + stay.childrenAges.length
@@ -61,8 +63,32 @@ export function stayLimitProblems(
       })
     )
   }
+  if (limits.maxAdults !== null && stay.adults > limits.maxAdults) {
+    problems.push(
+      t('{{count}} Erwachsene, die Unterkunft ist für höchstens {{max}}', {
+        count: stay.adults,
+        max: limits.maxAdults
+      })
+    )
+  }
+  if (limits.maxChildren !== null && stay.childrenAges.length > limits.maxChildren) {
+    problems.push(
+      t('{{count}} Kinder, die Unterkunft ist für höchstens {{max}}', {
+        count: stay.childrenAges.length,
+        max: limits.maxChildren
+      })
+    )
+  }
   if (stay.pets > 0 && !limits.petsAllowed) {
     problems.push(t('In der Unterkunft sind keine Haustiere erlaubt'))
+  }
+  if (nights !== undefined && nights > 0 && nights < limits.minNights) {
+    problems.push(
+      t('{{nights}} Nächte, die Unterkunft wird ab {{min}} Nächten vermietet', {
+        nights,
+        min: limits.minNights
+      })
+    )
   }
   return problems
 }

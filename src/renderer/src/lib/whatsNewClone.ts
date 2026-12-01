@@ -4,6 +4,23 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.2': [
+    t(
+      'Vermietung: Jede Ferienwohnung lässt sich genau beschreiben – Größe, Zimmer, Schlafzimmer, Betten, Bäder, wie viele Erwachsene und Kinder Platz haben, Ausstattung, An- und Abreisezeiten. Passt eine Buchung nicht, warnt Bookingium.'
+    ),
+    t(
+      'Vermietung: Preis pro Person oder pro Wohnung, Aufschlag am Wochenende, Endreinigung und Mindestaufenthalt.'
+    ),
+    t(
+      'Vermietung: Jede Wohnung hat ihre eigene Farbe. „Heute im Haus“ zeigt pro Wohnung, wer da ist, kommt oder geht.'
+    ),
+    t(
+      'Einstellungen › Menü: selbst wählen, welche Bereiche links im Menü stehen und in welcher Reihenfolge, z. B. E-Mail.'
+    ),
+    t(
+      'Allgemein, einfacher: Startseite „Heute“, ein neuer Auftrag auf einer Seite, Kunden mit Adresse, Telefon und E-Mail.'
+    )
+  ],
   '2026.12.1': [
     t(
       'Vermietung, einfacher: Das Menü zeigt nur noch Heute, Belegungsplan, Buchungen, Gäste, Rechnungen und Unterkünfte. Alles andere liegt unter „Weitere Bereiche“.'

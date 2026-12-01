@@ -8,6 +8,7 @@ import {
   RentalSetupInput,
   RentalStayDetails,
   RentalStayInput,
+  RentalUnitDetails,
   RentalUnitInput
 } from '../../rental/stay'
 import {
@@ -29,6 +30,9 @@ import {
   findConflicts,
   getStay,
   getUnit,
+  getUnitDetails,
+  listUnits,
+  saveUnitDetails,
   invoiceLines,
   listDepartures,
   markStay,
@@ -163,6 +167,15 @@ export const rentalRouter = t.router({
   /** What is set up already (units, prices, own data, bookings) */
   setupState: t.procedure.query(() => setupState()),
   setup: t.procedure.input(RentalSetupInput).mutation(({ input }) => setup(input)),
+
+  /** Every unit with its description */
+  units: t.procedure.query(() => listUnits()),
+
+  /** A unit's description: size, rooms, who fits, equipment, times */
+  getUnitDetails: t.procedure.input(Id).query(({ input }) => getUnitDetails(input)),
+  saveUnitDetails: t.procedure
+    .input(z.object({ venueId: Id, details: RentalUnitDetails }))
+    .mutation(({ input }) => saveUnitDetails(input.venueId, input.details)),
 
   saveUnit: t.procedure
     .input(z.object({ venueId: Id, unit: RentalUnitInput }))

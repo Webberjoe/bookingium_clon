@@ -224,7 +224,10 @@ export function EventPage() {
       cell: (info) => {
         const status = (info.getValue() as string) || 'pending'
         return (
-          <Badge variant="outline" className={cn('capitalize', STATUS_STYLES[status] ?? '')}>
+          <Badge
+            variant="outline"
+            className={cn(!rentalList && 'capitalize', STATUS_STYLES[status] ?? '')}
+          >
             {(rentalList ? RENTAL_STATUS_LABELS : STATUS_LABELS)[status] ?? status}
           </Badge>
         )

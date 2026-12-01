@@ -62,10 +62,13 @@ import OccupancyPage from '@/pages/rental/OccupancyPage'
 import RentalBookingPage from '@/pages/rental/RentalBookingPage'
 import RentalGuestsPage from '@/pages/rental/RentalGuestsPage'
 import RentalGuestPage from '@/pages/rental/RentalGuestPage'
+import GeneralTodayPage from '@/pages/general/GeneralTodayPage'
 
 // Branchenprofil (clone): the rental edition's own start, booking and guest pages. The edition
 // is fixed per window load (i18nSetup.ts), so choosing here at module scope is safe.
 const rental = currentEdition() === 'rental'
+// The general edition shares the guest pages (as customers) and has a start page of its own
+const simple = currentEdition() !== 'music'
 
 const hashHistory = createHashHistory()
 // Back/forward buttons in the top bar
@@ -85,7 +88,7 @@ const appLayoutRoute = createRoute({
 const indexRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.dashboard.path,
-  component: rental ? RentalTodayPage : DashboardPage
+  component: rental ? RentalTodayPage : simple ? GeneralTodayPage : DashboardPage
 })
 
 const calendarRoute = createRoute({
@@ -105,7 +108,7 @@ const bandRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.bands.path,
   validateSearch: validateListSearch,
-  component: rental ? RentalGuestsPage : BandPage
+  component: simple ? RentalGuestsPage : BandPage
 })
 
 const personRoute = createRoute({
@@ -273,7 +276,7 @@ const bandDetailRoute = createRoute({
     // the Marketing tab's view (Maßnahmen | Atlas) and the atlas filters; only on that tab
     ...(search.tab === 'marketing' ? marketingSearch(search) : {})
   }),
-  component: rental ? RentalGuestPage : BandDetailPage
+  component: simple ? RentalGuestPage : BandDetailPage
 })
 
 const companyDetailRoute = createRoute({
