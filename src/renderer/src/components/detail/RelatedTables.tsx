@@ -5,6 +5,7 @@ import { VENUE_KIND_LABELS, type VenueDto } from '../../../../main/api/schemas/v
 import { formatCapacity } from '../../../../main/api/schemas/capacity'
 import { eventPlace } from '@/components/event-list/pastEvent'
 import { t } from '../../../../main/i18n/translate'
+import { isFieldShown } from '../../../../main/edition/edition'
 
 /**
  * #172: tables of the records linked to a detail page's record, shared by the
@@ -50,11 +51,16 @@ export function RelatedBandsTable<T extends { id: number; name: string; genre: s
           className: 'font-medium',
           sortValue: (band) => band.name
         },
-        {
-          header: t('Genre'),
-          cell: (band) => band.genre || '–',
-          sortValue: (band) => band.genre || ''
-        },
+        // Branchenprofil (clone): genres are music only
+        ...(isFieldShown('genres')
+          ? [
+              {
+                header: t('Genre'),
+                cell: (band: { genre?: string | null }) => band.genre || '–',
+                sortValue: (band: { genre?: string | null }) => band.genre || ''
+              }
+            ]
+          : []),
         ...(roles ? [roleColumn(roles)] : [])
       ]}
       onRowClick={(band) => navigate({ to: '/band/$bandId', params: { bandId: String(band.id) } })}

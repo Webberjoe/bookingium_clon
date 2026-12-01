@@ -63,6 +63,8 @@ import RentalBookingPage from '@/pages/rental/RentalBookingPage'
 import RentalGuestsPage from '@/pages/rental/RentalGuestsPage'
 import RentalGuestPage from '@/pages/rental/RentalGuestPage'
 import GeneralTodayPage from '@/pages/general/GeneralTodayPage'
+import RentalUnitsPage from '@/pages/rental/RentalUnitsPage'
+import RentalUnitPage from '@/pages/rental/RentalUnitPage'
 
 // Branchenprofil (clone): the rental edition's own start, booking and guest pages. The edition
 // is fixed per window load (i18nSetup.ts), so choosing here at module scope is safe.
@@ -167,7 +169,7 @@ const clubRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.clubs.path,
   validateSearch: validateListSearch,
-  component: () => <VenuePage key="venue" kind="venue" />
+  component: rental ? RentalUnitsPage : () => <VenuePage key="venue" kind="venue" />
 })
 
 const festivalRoute = createRoute({
@@ -296,14 +298,14 @@ const clubDetailRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/clubs/$venueId',
   validateSearch: validateVenueSearch,
-  component: VenueDetailPage
+  component: rental ? RentalUnitPage : VenueDetailPage
 })
 
 const festivalDetailRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/festivals/$venueId',
   validateSearch: validateVenueSearch,
-  component: VenueDetailPage
+  component: rental ? RentalUnitPage : VenueDetailPage
 })
 
 // Links that do not know the kind (search, follow-ups, memberships) and older links: the page
@@ -312,7 +314,7 @@ const venueDetailRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/venues/$venueId',
   validateSearch: validateVenueSearch,
-  component: VenueDetailPage
+  component: rental ? RentalUnitPage : VenueDetailPage
 })
 
 const settingsRoute = createRoute({

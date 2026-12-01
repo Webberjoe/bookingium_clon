@@ -10,7 +10,8 @@ import { VenueService } from '../services/VenueService'
 import { CreateDealMemoInput } from '../api/schemas/deal_memo.schema'
 import { CreateCompanyInput } from '../api/schemas/company.schema'
 import { CreateVenueInput } from '../api/schemas/venue.schema'
-import { getUnit, saveStay, saveUnit } from './RentalStayService'
+import { getUnit, saveStay, saveUnit, saveUnitDetails } from './RentalStayService'
+import { nextRowId } from '../sync/ids'
 import { getGuest } from './RentalGuestService'
 import {
   bookingName,
@@ -19,6 +20,7 @@ import {
   type RentalBookingInput,
   type RentalSetupInput,
   type RentalSetupState,
+  type RentalUnitEdit,
   type RentalStayInput
 } from './stay'
 
@@ -150,6 +152,73 @@ export function setPrice(dealMemoId: number, grossCents: number | null): void {
         .run(net, deposits[0].id)
     }
   })()
+}
+
+/** A unit's address: its own row, made on the first save */
+function saveUnitAddress(venueId: number, input: RentalUnitEdit): void {
+  const sqlite = getSqlite()
+  const venue = sqlite.prepare('SELECT address_id FROM venue WHERE id = ?').get(venueId) as {
+    address_id: number | null
+  }
+  const values = { street: input.street, zip: input.zipCode, city: input.city }
+  if (venue.address_id !== null) {
+    sqlite
+      .prepare('UPDATE address SET street = @street, zip_code = @zip, city = @city WHERE id = @id')
+      .run({ ...values, id: venue.address_id })
+    return
+  }
+  if (!input.street && !input.zipCode && !input.city) return
+  // nextRowId() is null without sync: SQLite assigns the id then, so take the one it used
+  const inserted = sqlite
+    .prepare(
+      `INSERT INTO address (id, street, street_number, address_suffix, zip_code, city, state,
+       country, country_code) VALUES (@id, @street, '', '', @zip, @city, '', '', '')`
+    )
+    .run({ ...values, id: nextRowId() })
+  sqlite
+    .prepare('UPDATE venue SET address_id = ? WHERE id = ?')
+    .run(Number(inserted.lastInsertRowid), venueId)
+}
+
+/** A new unit with its description and address */
+export async function createUnit(input: RentalUnitEdit): Promise<{ id: number }> {
+  const venue = await container
+    .resolve(VenueService)
+    .createVenue(CreateVenueInput.parse({ name: input.name, kind: input.kind }))
+  getSqlite().transaction(() => {
+    saveUnitDetails(venue.id, input.details)
+    saveUnitAddress(venue.id, input)
+  })()
+  return { id: venue.id }
+}
+
+/** A unit's name, kind, description and address */
+export function updateUnit(venueId: number, input: RentalUnitEdit): void {
+  const sqlite = getSqlite()
+  sqlite.transaction(() => {
+    const changed = sqlite
+      .prepare("UPDATE venue SET name = ?, kind = ?, updated_at = datetime('now') WHERE id = ?")
+      .run(input.name, input.kind, venueId)
+    if (changed.changes === 0) {
+      throw new TRPCError({ code: 'NOT_FOUND', message: 'Unterkunft nicht gefunden' })
+    }
+    saveUnitDetails(venueId, input.details)
+    saveUnitAddress(venueId, input)
+  })()
+}
+
+/** Deletes a unit without bookings; one with bookings would leave them without a unit */
+export async function deleteUnit(venueId: number): Promise<void> {
+  const used = getSqlite()
+    .prepare('SELECT COUNT(*) AS n FROM deal_memo WHERE venue_id = ?')
+    .get(venueId) as { n: number }
+  if (used.n > 0) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Die Unterkunft hat Buchungen und kann nicht gelöscht werden.'
+    })
+  }
+  await container.resolve(VenueService).deleteVenue(venueId)
 }
 
 export function setupState(): RentalSetupState {

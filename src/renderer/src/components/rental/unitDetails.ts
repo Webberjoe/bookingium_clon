@@ -2,6 +2,7 @@
 // the stored shape (main/rental/stay.ts). Pure.
 
 import type { RentalAmenity, RentalUnitDetails } from '../../../../main/rental/stay'
+import { EMPTY_UNIT_DETAILS } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
 export const AMENITY_LABELS: Record<RentalAmenity, string> = {
@@ -108,4 +109,25 @@ export function unitSummary(details: RentalUnitDetails): string {
   ]
     .filter(Boolean)
     .join(' · ')
+}
+
+/** What the window edits: name, kind, address and the description */
+export type RentalUnitStart = {
+  venueId: number | null
+  name: string
+  kind: 'venue' | 'festival'
+  street: string
+  zipCode: string
+  city: string
+  details: RentalUnitDetails
+}
+
+export const NEW_UNIT: RentalUnitStart = {
+  venueId: null,
+  name: '',
+  kind: 'venue',
+  street: '',
+  zipCode: '',
+  city: '',
+  details: EMPTY_UNIT_DETAILS
 }

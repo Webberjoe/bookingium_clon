@@ -4,6 +4,15 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.3': [
+    t(
+      'Vermietung: Unterkünfte haben ein eigenes Fenster zum Anlegen und Bearbeiten – Name, Art, Größe, Gäste, Zimmer, Betten, Bäder, Ausstattung, Zeiten und Adresse. Firma, Genres und Gebietsschutz der Clubs sind dort weg.'
+    ),
+    t(
+      'Vermietung und Allgemein: keine Genres und keine Art „Radio/Medien“ mehr; E-Mail-Vorlagen sprechen von {Gast} bzw. {Kunde} statt {Band}.'
+    ),
+    t('Allgemein: keine Abrechnung des Veranstalters mehr am Auftrag.')
+  ],
   '2026.12.2': [
     t(
       'Vermietung: Jede Ferienwohnung lässt sich genau beschreiben – Größe, Zimmer, Schlafzimmer, Betten, Bäder, wie viele Erwachsene und Kinder Platz haben, Ausstattung, An- und Abreisezeiten. Passt eine Buchung nicht, warnt Bookingium.'

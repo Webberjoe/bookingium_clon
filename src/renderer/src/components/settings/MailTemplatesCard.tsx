@@ -20,6 +20,7 @@ import type { MailTemplateDto } from '../../../../main/api/schemas/mailTemplate.
 import { MAIL_TEMPLATE_PLACEHOLDERS } from '../../../../main/mail/mailTemplate'
 import { DocumentTemplates } from './DocumentTemplates'
 import { t } from '../../../../main/i18n/translate'
+import { placeholderName } from '../../../../main/edition/placeholders'
 
 const EMPTY = { name: '', subject: '', body: '' }
 
@@ -27,7 +28,7 @@ function Placeholders() {
   return MAIL_TEMPLATE_PLACEHOLDERS.map((name, index) => (
     <span key={name}>
       {index > 0 && ', '}
-      <code className="rounded bg-muted px-1">{`{${name}}`}</code>
+      <code className="rounded bg-muted px-1">{`{${placeholderName(name)}}`}</code>
     </span>
   ))
 }

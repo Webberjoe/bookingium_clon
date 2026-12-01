@@ -12,6 +12,7 @@ import type { EmailTemplateKind } from '../../../../main/api/schemas/settings.sc
 import type { DocumentTemplateDto } from '../../../../main/api/schemas/mailTemplate.schema'
 import { INVOICE_EMAIL_PLACEHOLDERS } from '../../../../main/mail/invoiceEmail'
 import { CONTRACT_EMAIL_PLACEHOLDERS } from '../../../../main/mail/contractEmail'
+import { placeholderName } from '../../../../main/edition/placeholders'
 
 const TEMPLATE_KINDS: Array<{ value: EmailTemplateKind; label: string }> = [
   { value: 'invoice', label: 'Rechnung' },
@@ -27,7 +28,7 @@ function Placeholders({ names }: { names: readonly string[] }) {
   return names.map((name, index) => (
     <span key={name}>
       {index > 0 && ', '}
-      <code className="rounded bg-muted px-1">{`{${name}}`}</code>
+      <code className="rounded bg-muted px-1">{`{${placeholderName(name)}}`}</code>
     </span>
   ))
 }

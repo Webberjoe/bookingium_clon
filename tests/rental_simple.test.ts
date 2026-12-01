@@ -5,9 +5,12 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { getTestDb, setupTestDb } from './helpers/setup'
 import { setEdition } from '../src/main/edition/edition'
 import { editionText } from '../src/main/edition/dictionary'
-import { getStay, getUnit, saveUnit } from '../src/main/rental/RentalStayService'
+import { getStay, getUnit, getUnitDetails, saveUnit } from '../src/main/rental/RentalStayService'
 import { createGuest, getGuest, listGuests, saveGuest } from '../src/main/rental/RentalGuestService'
 import {
+  createUnit,
+  deleteUnit,
+  updateUnit,
   createBooking,
   setPrice,
   setup,
@@ -19,6 +22,7 @@ import {
   channelsToBlock,
   DEFAULT_RENTAL_UNIT,
   EMPTY_GUEST,
+  EMPTY_UNIT_DETAILS,
   ensureRentalTables,
   guestAddressLine,
   quoteStay
@@ -329,5 +333,44 @@ describe('guest pages in the general edition', () => {
     } finally {
       setEdition('music')
     }
+  })
+})
+
+describe('units', () => {
+  it('are created and changed with name, kind, description and address', async () => {
+    const { id } = await createUnit({
+      name: 'Gipfelstube',
+      kind: 'festival',
+      details: { ...EMPTY_UNIT_DETAILS, maxGuests: 2, sizeSqm: 18, beds: 2 },
+      street: 'Musterweg 2',
+      zipCode: '87541',
+      city: 'Musterdorf'
+    })
+    expect(getUnitDetails(id)).toMatchObject({ maxGuests: 2, sizeSqm: 18, beds: 2 })
+    updateUnit(id, {
+      name: 'Gipfelstube Süd',
+      kind: 'venue',
+      details: { ...EMPTY_UNIT_DETAILS, maxGuests: 3, bedrooms: 1 },
+      street: 'Musterweg 4',
+      zipCode: '87541',
+      city: 'Musterdorf'
+    })
+    const row = getTestDb()
+      .sqlite.prepare(
+        `SELECT v.name, v.kind, v.capacity, a.street FROM venue v
+         JOIN address a ON a.id = v.address_id WHERE v.id = ?`
+      )
+      .get(id)
+    expect(row).toEqual({
+      name: 'Gipfelstube Süd',
+      kind: 'venue',
+      capacity: 3,
+      street: 'Musterweg 4'
+    })
+    expect(getUnitDetails(id)).toMatchObject({ bedrooms: 1, sizeSqm: null })
+  })
+
+  it('cannot be deleted while it has bookings', async () => {
+    await expect(deleteUnit(unit)).rejects.toThrow('Buchungen')
   })
 })

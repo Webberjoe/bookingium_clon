@@ -9,6 +9,8 @@ import type { EmailTemplate } from '../api/schemas/settings.schema'
 import type { ComposeDraft } from './composeWindow'
 import { formatMoney as formatAmount } from '../invoice/money'
 
+import { withPlaceholderAliases } from '../edition/placeholders'
+
 export type Lang = 'de' | 'en'
 
 /** The placeholders a template can use, in the order the settings list them */
@@ -81,7 +83,9 @@ export function invoiceEmailValues(
 
 /** Fills {Platzhalter}; unknown ones stay as typed */
 export function fillPlaceholders(text: string, values: Record<string, string>): string {
-  return text.replace(/\{([^{}]+)\}/g, (match, name: string) => values[name.trim()] ?? match)
+  // Branchenprofil (clone): {Gast} or {Kunde} fill like {Band}
+  const all = withPlaceholderAliases(values)
+  return text.replace(/\{([^{}]+)\}/g, (match, name: string) => all[name.trim()] ?? match)
 }
 
 /** Drops the separators an empty value leaves behind ("Rechnung 12 – " -> "Rechnung 12") */

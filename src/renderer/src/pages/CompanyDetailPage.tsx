@@ -27,6 +27,7 @@ import { VENUE_KIND_LABELS } from '../../../main/api/schemas/venue.schema'
 import type { CompanyDto } from '../../../main/api/schemas/company.schema'
 import { COMPANY_KIND_LABELS } from '../../../main/api/schemas/company.schema'
 import { t } from '../../../main/i18n/translate'
+import { isFieldShown } from '../../../main/edition/edition'
 
 /**
  * Overview: the company's data in one sheet, then what it is linked to (bands, clubs and
@@ -113,7 +114,7 @@ function OverviewTab({ company }: { company: CompanyDto }) {
               company.kind === 'media'
                 ? [
                     [t('Art'), COMPANY_KIND_LABELS[company.kind]],
-                    [t('Genres'), company.genres]
+                    [t('Genres'), isFieldShown('genres') && company.genres]
                   ]
                 : []
           },

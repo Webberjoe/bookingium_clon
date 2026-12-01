@@ -24,6 +24,7 @@ import {
   type CreateCompanyInput
 } from '../../../../main/api/schemas/company.schema'
 import { t } from '../../../../main/i18n/translate'
+import { isFieldShown } from '../../../../main/edition/edition'
 
 /** IBAN/BIC as stored: no spaces, upper case */
 const compact = (value: string) => value.replace(/\s+/g, '').toUpperCase()
@@ -183,20 +184,24 @@ export function CompanyForm({
           )}
         </form.AppField>
 
-        <form.AppField name="kind">
-          {(field) => (
-            <field.SelectField
-              label={t('Art')}
-              options={KIND_OPTIONS}
-              hint={t('Radio/Medien stehen mit ihren Ansprechpartnern in den Verteilern.')}
-            />
-          )}
-        </form.AppField>
+        {/* Branchenprofil (clone): Radio/Medien are the music Verteiler's, like the genres */}
+        {isFieldShown('genres') && (
+          <form.AppField name="kind">
+            {(field) => (
+              <field.SelectField
+                label={t('Art')}
+                options={KIND_OPTIONS}
+                hint={t('Radio/Medien stehen mit ihren Ansprechpartnern in den Verteilern.')}
+              />
+            )}
+          </form.AppField>
+        )}
 
         {/* Genres only matter for the Verteiler, so only media companies get them */}
         <form.Subscribe selector={(state) => state.values.kind}>
           {(kind) =>
-            kind === 'media' && (
+            kind === 'media' &&
+            isFieldShown('genres') && (
               <form.AppField name="genres">
                 {(field) => (
                   <field.FieldRow

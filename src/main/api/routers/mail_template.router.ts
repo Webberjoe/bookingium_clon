@@ -8,6 +8,8 @@ import {
   SaveMailTemplateInput
 } from '../schemas/mailTemplate.schema'
 
+import { inEditionWords } from '../../edition/placeholders'
+
 const t = initTRPC.create()
 const service = container.resolve(MailTemplateService)
 
@@ -22,7 +24,14 @@ export const mailTemplateRouter = t.router({
   event: t.procedure.input(z.number()).query(({ input }) => service.event(input)),
 
   // #136: the fixed texts for invoices, reminders, dunning letters and contracts
-  documents: t.procedure.query(() => service.documents()),
+  // Branchenprofil (clone): shown with the edition's placeholder names ({Gast} for {Band})
+  documents: t.procedure.query(() =>
+    service.documents().map((template) => ({
+      ...template,
+      subject: inEditionWords(template.subject),
+      body: inEditionWords(template.body)
+    }))
+  ),
 
   saveDocument: t.procedure
     .input(SaveDocumentTemplateInput)
