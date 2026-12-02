@@ -509,13 +509,15 @@ function ContactLine({
   )
 }
 
-/** Price, Kurbeitrag and the invoices of a booking */
+/** Price, Kurbeitrag and the invoices of a booking; `job`: a general edition job, no stay */
 export function PaymentSection({
   booking,
-  stay
+  stay,
+  job = false
 }: {
   booking: Booking
   stay: RentalStayDto | null
+  job?: boolean
 }) {
   const utils = trpcReact.useUtils()
   const [price, setPrice] = useState<string | null>(null)
@@ -524,17 +526,23 @@ export function PaymentSection({
   const quote = trpcReact.rental.quote.useQuery(booking.id).data
   const invoices = trpcReact.invoice.getByDealMemoId.useQuery(booking.id)
   const lines = trpcReact.rental.invoiceLines.useQuery(booking.id).data
-  const gross = grossCentsOf(booking)
-  const savePrice = trpcReact.rental.setPrice.useMutation({
+  // A job's price is net (as its window asks for it), a stay's includes VAT
+  const gross =
+    job && booking.guaranteeAmount !== null
+      ? Math.round(booking.guaranteeAmount * 100)
+      : grossCentsOf(booking)
+  const priceSaved = {
     onSuccess: () => {
       void utils.dealMemo.invalidate()
       void utils.dashboard.invalidate()
       setPrice(null)
       toast.success(t('Preis gespeichert'))
     },
-    onError: (error) =>
+    onError: (error: { message: string }) =>
       toast.error(t('Preis konnte nicht gespeichert werden'), { description: error.message })
-  })
+  }
+  const savePrice = trpcReact.rental.setPrice.useMutation(priceSaved)
+  const saveNet = trpcReact.dealMemo.update.useMutation(priceSaved)
   const createInvoice = trpcReact.invoice.createForDealMemo.useMutation({
     onSuccess: (created) => {
       void utils.invoice.invalidate()
@@ -551,7 +559,9 @@ export function PaymentSection({
       <div className="space-y-4">
         {price !== null ? (
           <div className="space-y-2">
-            <Label htmlFor="booking-gross">{t('Preis für den Aufenthalt (inkl. MwSt.)')}</Label>
+            <Label htmlFor="booking-gross">
+              {job ? t('Preis (netto)') : t('Preis für den Aufenthalt (inkl. MwSt.)')}
+            </Label>
             <div className="flex max-w-xs items-center gap-2">
               <Input
                 id="booking-gross"
@@ -560,18 +570,24 @@ export function PaymentSection({
                 autoFocus
                 onChange={(event) => setPrice(event.target.value)}
               />
-              <span className="text-sm text-muted-foreground">€</span>
+              <span className="text-sm text-muted-foreground">{job ? t('€ netto') : '€'}</span>
             </div>
             {problem && <p className="text-sm text-destructive">{problem}</p>}
             <SaveCancel
-              saving={savePrice.isPending}
+              saving={savePrice.isPending || saveNet.isPending}
               onCancel={() => setPrice(null)}
               onSave={() => {
                 const cents = centsOf(price)
                 if (cents === undefined)
                   return setProblem(t('Preis bitte in Euro, z. B. 840 oder 840,50.'))
                 setProblem(null)
-                savePrice.mutate({ dealMemoId: booking.id, grossCents: cents })
+                if (job) {
+                  saveNet.mutate({
+                    id: booking.id,
+                    guaranteeAmount: cents === null ? null : cents / 100,
+                    guaranteeVatRate: booking.guaranteeVatRate ?? 19
+                  })
+                } else savePrice.mutate({ dealMemoId: booking.id, grossCents: cents })
               }}
             />
           </div>
@@ -581,6 +597,11 @@ export function PaymentSection({
               <dt className="text-muted-foreground">{t('Preis')}</dt>
               <dd className="text-base font-semibold tabular-nums">
                 {gross === null ? t('noch kein Preis') : money(gross)}
+                {job && gross !== null && (
+                  <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                    {t('netto')}
+                  </span>
+                )}
                 {quote?.totalCents != null && gross !== null && quote.totalCents !== gross && (
                   <span className="ml-2 text-sm font-normal text-muted-foreground">
                     {t('Preisliste: {{amount}}', { amount: money(quote.totalCents) })}
@@ -640,9 +661,11 @@ export function PaymentSection({
           {(invoices.data?.length ?? 0) === 0 ? (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <FileText className="h-4 w-4" />
-              {t(
-                'Noch keine Rechnung. Bookingium füllt sie mit Gast, Zeitraum und Kurbeitrag vor.'
-              )}
+              {job
+                ? t('Noch keine Rechnung. Bookingium füllt sie mit Kunde und Preis vor.')
+                : t(
+                    'Noch keine Rechnung. Bookingium füllt sie mit Gast, Zeitraum und Kurbeitrag vor.'
+                  )}
             </p>
           ) : (
             <ul className="space-y-2">

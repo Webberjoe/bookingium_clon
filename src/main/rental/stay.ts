@@ -160,7 +160,12 @@ export const RentalUnitDetails = z.object({
   /** "ab 16 Uhr" */
   checkInFrom: z.string().trim().max(50),
   checkOutUntil: z.string().trim().max(50),
-  description: z.string().trim().max(4000)
+  description: z.string().trim().max(4000),
+  /** The unit's colour (#RRGGBB) in the plan and lists; null: one from its id */
+  color: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/)
+    .nullable()
 })
 export type RentalUnitDetails = z.infer<typeof RentalUnitDetails>
 
@@ -189,7 +194,8 @@ export const EMPTY_UNIT_DETAILS: RentalUnitDetails = {
   amenities: [],
   checkInFrom: '',
   checkOutUntil: '',
-  description: ''
+  description: '',
+  color: null
 }
 
 /** Channels that collect the price themselves and keep a commission */
@@ -490,7 +496,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS rental_unit_venue_idx ON rental_unit (venue_id
     amenities: "TEXT NOT NULL DEFAULT '[]'",
     check_in_from: "TEXT NOT NULL DEFAULT ''",
     check_out_until: "TEXT NOT NULL DEFAULT ''",
-    description: "TEXT NOT NULL DEFAULT ''"
+    description: "TEXT NOT NULL DEFAULT ''",
+    // 2026.12.4: a colour the host picks
+    color: 'TEXT'
   })
 }
 

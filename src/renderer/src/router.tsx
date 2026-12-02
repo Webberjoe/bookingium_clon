@@ -65,6 +65,7 @@ import RentalGuestPage from '@/pages/rental/RentalGuestPage'
 import GeneralTodayPage from '@/pages/general/GeneralTodayPage'
 import RentalUnitsPage from '@/pages/rental/RentalUnitsPage'
 import RentalUnitPage from '@/pages/rental/RentalUnitPage'
+import GeneralJobPage from '@/pages/general/GeneralJobPage'
 
 // Branchenprofil (clone): the rental edition's own start, booking and guest pages. The edition
 // is fixed per window load (i18nSetup.ts), so choosing here at module scope is safe.
@@ -267,7 +268,7 @@ const eventHubRoute = createRoute({
   validateSearch: (search: Record<string, unknown>): { tab?: EventTab } => ({
     tab: isEventTab(search.tab) ? search.tab : undefined
   }),
-  component: rental ? RentalBookingPage : EventHubPage
+  component: rental ? RentalBookingPage : simple ? GeneralJobPage : EventHubPage
 })
 
 const bandDetailRoute = createRoute({

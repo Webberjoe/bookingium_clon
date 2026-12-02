@@ -43,6 +43,19 @@ test('a job on one screen, the customer page and the menu choice', async () => {
       timeout: 15_000
     })
 
+    // The job's own page: what, when, where, customer and price on one page, no tabs
+    await expect(page.getByRole('tab')).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Kunde', exact: true })).toBeVisible()
+    await expect(page.locator('dd', { hasText: '1.200,00' })).toBeVisible()
+    const jobSection = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Auftrag', exact: true })
+    })
+    await expect(jobSection.getByText('kein Ort eingetragen')).toBeVisible()
+    await jobSection.getByRole('button', { name: 'Ändern' }).click()
+    await jobSection.getByLabel('Bezeichnung').fill('Bühnentechnik Stadtfest Ulm')
+    await jobSection.getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.getByRole('heading', { name: 'Bühnentechnik Stadtfest Ulm' })).toBeVisible()
+
     // The customer page lists it
     await nav.getByRole('link', { name: 'Kunden', exact: true }).click()
     await page.getByRole('button', { name: 'Muster Veranstaltungen' }).click()
@@ -82,12 +95,18 @@ test('a rental unit is described and the booking window shows it', async () => {
     await dialog.getByLabel('Schlafzimmer').fill('1')
     await dialog.getByLabel('Betten').fill('2')
     await dialog.getByRole('button', { name: 'Sauna' }).click()
+    await dialog.getByRole('radio', { name: 'Alpenrose' }).click()
     await dialog.getByRole('button', { name: 'Speichern' }).click()
     const description = page.locator('section', {
       has: page.getByRole('heading', { name: 'Beschreibung' })
     })
     await expect(description.getByText('42 m²')).toBeVisible()
     await expect(description.getByText('Sauna')).toBeVisible()
+    // The picked colour on the unit's dot
+    await expect(page.locator('h1 span[aria-hidden]').first()).toHaveCSS(
+      'background-color',
+      'rgb(163, 58, 98)'
+    )
 
     // A new unit from the list
     await nav.getByRole('link', { name: 'Unterkünfte' }).click()

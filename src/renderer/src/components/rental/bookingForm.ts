@@ -84,7 +84,10 @@ export function bookingInputOf(
 export function centsOf(text: string): number | null | undefined {
   const clean = text.trim().replace(/\s|€/g, '')
   if (!clean) return null
-  const normal = clean.includes(',') ? clean.replace(/\./g, '').replace(',', '.') : clean
+  // "1.200" is twelve hundred (German thousands dot), "840.50" a decimal point
+  const thousands = !clean.includes(',') && /^\d{1,3}(\.\d{3})+$/.test(clean)
+  const normal =
+    clean.includes(',') || thousands ? clean.replace(/\./g, '').replace(',', '.') : clean
   const amount = Number(normal)
   return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : undefined
 }

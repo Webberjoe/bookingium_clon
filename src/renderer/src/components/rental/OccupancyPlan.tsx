@@ -9,7 +9,7 @@ import { addDaysIso } from '../../../../main/rental/stay'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 import { planLanes } from './occupancyLanes'
 import { UnitName } from './UnitDot'
-import { unitTint } from './unitColor'
+import { unitTint, useUnitColor } from './unitColor'
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -32,6 +32,7 @@ export function OccupancyPlan({
   onPickDay?: (venueId: number, day: string) => void
   title?: string
 } = {}) {
+  const colorOf = useUnitColor()
   const now = new Date()
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() })
   const days = monthDays(month.year, month.month)
@@ -159,7 +160,7 @@ export function OccupancyPlan({
                         style={{
                           gridColumn: `${start + 1} / ${end + 2}`,
                           gridRow: lane + 1,
-                          ...(lane === 0 ? unitTint(unit.id, 26) : {})
+                          ...(lane === 0 ? unitTint(colorOf(unit.id), 26) : {})
                         }}
                         className={cn(
                           'relative z-10 truncate rounded-md border-l-4 px-2 py-1.5 text-[13px] font-medium hover:brightness-95',

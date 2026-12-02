@@ -1,13 +1,14 @@
 import { cn } from '@/lib/utils'
-import { unitColor } from './unitColor'
+import { useUnitColor } from './unitColor'
 
 /** The unit's colour as a small dot, before its name */
 export function UnitDot({ venueId, className }: { venueId: number | null; className?: string }) {
+  const colorOf = useUnitColor()
   return (
     <span
       aria-hidden
       className={cn('inline-block h-2.5 w-2.5 shrink-0 rounded-full', className)}
-      style={{ backgroundColor: unitColor(venueId) }}
+      style={{ backgroundColor: colorOf(venueId) }}
     />
   )
 }

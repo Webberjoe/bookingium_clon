@@ -115,6 +115,9 @@ page `RentalUnitPage` and the window `RentalUnitDialog` (name, kind, description
 `rental.createUnit` / `updateUnit` / `deleteUnit`, which refuses a unit with bookings). The club
 form and page with company, genres and territory stay music only.
 
+A unit's colour (`details.color`, column `rental_unit.color`) is picked in its window; without a
+pick `autoUnitColor` derives one from the venue id. `useUnitColor()` reads it everywhere.
+
 Mail templates: `edition/placeholders.ts` gives the placeholders the edition's names ({Gast},
 {Kunde} for {Band}); both names fill, and the settings show the edition's.
 
@@ -125,4 +128,7 @@ Einsatzorte), the start page `pages/general/GeneralTodayPage.tsx`, a job on one 
 (`components/general/JobDialog.tsx`, chosen in `CreateEventWizard`), and the guest pages as
 customer pages - their texts go through `dictionary.ts` templates, so they read "Kunde" and
 "Auftrag" there. The setup assistant asks the general edition for the own data only.
+A job has its own page `pages/general/GeneralJobPage.tsx` instead of the tabbed `EventHubPage`:
+what, when and where, the customer (`GuestSection`), the net price with invoices
+(`PaymentSection` with `job`), notes and documents.
 `tests/e2e/general-simple.spec.ts` covers it.

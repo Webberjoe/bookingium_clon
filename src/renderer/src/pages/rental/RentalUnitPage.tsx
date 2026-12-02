@@ -23,6 +23,7 @@ import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatShortDate } from '@/lib/utils'
 import { parseRecordId } from '@/lib/recordId'
+import { EMPTY_UNIT_DETAILS } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
 /**
@@ -74,21 +75,7 @@ export default function RentalUnitPage() {
       street: [data.address?.street, data.address?.streetNumber].filter(Boolean).join(' '),
       zipCode: data.address?.zipCode ?? '',
       city: data.address?.city ?? '',
-      details: details.data ?? {
-        sizeSqm: null,
-        maxGuests: data.capacity ?? null,
-        maxAdults: null,
-        maxChildren: null,
-        rooms: null,
-        bedrooms: null,
-        beds: null,
-        bathrooms: null,
-        floor: '',
-        amenities: [],
-        checkInFrom: '',
-        checkOutUntil: '',
-        description: ''
-      }
+      details: details.data ?? { ...EMPTY_UNIT_DETAILS, maxGuests: data.capacity ?? null }
     })
   const today = localIsoDate()
   const list = [...(bookings.data ?? [])].sort((a, b) => a.date.localeCompare(b.date))
