@@ -33,6 +33,17 @@ export function isDrafts(folder: FolderNode | undefined): boolean {
   return Boolean(folder?.specialUse?.includes('Drafts'))
 }
 
+/** Folders of own mails (Sent, Drafts): their list shows the recipients, not the sender */
+export function showsRecipients(folder: FolderNode | undefined): boolean {
+  return Boolean(folder?.specialUse?.includes('Sent') || folder?.specialUse?.includes('Drafts'))
+}
+
+/** "An: …" for a list row: names, else addresses */
+export function recipientLine(to: { name: string; email: string }[]): string {
+  const names = to.map((r) => r.name || r.email).filter(Boolean)
+  return names.length ? t('An: {{value}}', { value: names.join(', ') }) : t('(Kein Empfänger)')
+}
+
 export function isTrash(folder: FolderNode | undefined): boolean {
   return Boolean(folder?.specialUse?.includes('Trash'))
 }

@@ -39,6 +39,11 @@ function OverviewTab({ company }: { company: CompanyDto }) {
     enabled: company.invoiceContactPersonId !== null
   })
   const bands = trpcReact.band.listByCompany.useQuery(company.id)
+  const companies = trpcReact.company.getListItems.useQuery(undefined, {
+    enabled: company.parentCompanyId !== null
+  })
+  const parent = companies.data?.find((entry) => entry.id === company.parentCompanyId)
+  const branches = trpcReact.company.listByParent.useQuery(company.id)
   const venues = trpcReact.venue.listByCompany.useQuery(company.id)
   const events = trpcReact.dealMemo.listByCompany.useQuery(company.id)
   const invoices = trpcReact.invoice.listByCompany.useQuery(company.id)
@@ -64,7 +69,22 @@ function OverviewTab({ company }: { company: CompanyDto }) {
         groups={[
           {
             title: t('Kontakt'),
-            facts: [...contactFacts(contact), [t('Adresse'), addressBlock(company.address)]]
+            facts: [
+              ...contactFacts(contact),
+              [t('Adresse'), addressBlock(company.address)],
+              [
+                t('Gehört zu'),
+                parent && (
+                  <Link
+                    to="/companies/$companyId"
+                    params={{ companyId: String(parent.id) }}
+                    className="font-medium hover:underline"
+                  >
+                    {parent.name}
+                  </Link>
+                )
+              ]
+            ]
           },
           {
             title: t('Rechnungen'),
@@ -147,6 +167,22 @@ function OverviewTab({ company }: { company: CompanyDto }) {
           />
         </div>
         <LinkList
+          title={t('Ableger und Tochterfirmen')}
+          items={branches.data?.map((branch) => ({
+            key: `company-${branch.id}`,
+            label: (
+              <Link
+                to="/companies/$companyId"
+                params={{ companyId: String(branch.id) }}
+                className="hover:underline"
+              >
+                {branch.name}
+              </Link>
+            ),
+            detail: branch.address?.city
+          }))}
+        />
+        <LinkList
           title={t('Nächste Events')}
           items={eventItems(upcoming(events.data))}
           action={
@@ -174,7 +210,10 @@ function OverviewTab({ company }: { company: CompanyDto }) {
         />
       </div>
       <CompanyMarketingCard companyId={company.id} />
-      <TabSection id="section-contacts" title={t('Ansprechpartner')}>
+      <TabSection
+        id="section-contacts"
+        title={invoiceContact ? t('Weitere Ansprechpartner') : t('Ansprechpartner')}
+      >
         <MembersPanel entityType="company" entityId={company.id} />
       </TabSection>
     </div>

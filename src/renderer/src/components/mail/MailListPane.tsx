@@ -14,7 +14,7 @@ import { MessageList, type QuickActions } from './MessageList'
 import { type MailActions, MessageMenu } from './MessageMenu'
 import { ThreadList } from './ThreadList'
 import type { Selection } from './selection'
-import { folderLabel } from './format'
+import { folderLabel, showsRecipients } from './format'
 import type {
   FolderNode,
   MessageListItem,
@@ -123,6 +123,9 @@ export function MailListPane({
         ) : (
           <MessageList
             items={listItems}
+            recipientFolderIds={
+              new Set(allFolders.filter((f) => showsRecipients(f)).map((f) => f.id))
+            }
             selection={selection}
             onSelectionChange={changeSelection}
             multiple={canWrite}

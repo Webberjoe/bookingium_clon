@@ -26,6 +26,10 @@ export const formsEn: Record<string, string> = {
   'Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben.':
     'Represents the band in performance contracts (letterhead, “represented by”, signature VP1). Single events can override it.',
   'Standard ({{value}})': 'Default ({{value}})',
+  'Gehört zu (optional)': 'Belongs to (optional)',
+  'Für Ableger und Tochterfirmen: die Mutterfirma. Rechnungen und Verträge laufen weiter über diese Firma selbst.':
+    'For branches and subsidiaries: the parent company. Invoices and contracts still go through this company itself.',
+  'Kein Management (Firma der Band)': "No management (the band's company)",
   'z. B. Rock, Metal, Pop': 'e.g. rock, metal, pop',
   Gründung: 'Founded',
   'Weitere Anmerkungen hinzufügen…': 'Add further notes…',

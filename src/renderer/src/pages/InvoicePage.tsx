@@ -35,6 +35,7 @@ import {
 } from '../../../main/api/schemas/invoice.schema'
 import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
+import { MonthFilter } from '@/components/MonthFilter'
 import { Tip } from '@/components/Tip'
 import { t } from '../../../main/i18n/translate'
 
@@ -44,6 +45,7 @@ export default function InvoicePage() {
     desc: true
   })
   const [search, setSearch] = useListSearch('invoices')
+  const [month, setMonth] = useState('')
 
   // Create uses the form sheet; existing invoices open in the edit sheet
   // (drafts editable, issued invoices locked)
@@ -61,6 +63,7 @@ export default function InvoicePage() {
     {
       pageSize: LIST_CHUNK_SIZE,
       search: search || undefined,
+      month: month || undefined,
       ...sortInput
     },
     infiniteListOptions
@@ -169,7 +172,9 @@ export default function InvoicePage() {
         description={t(
           'Eventbezogene oder eigenständige Rechnungen mit bearbeitbarem Status und Positionen erstellen.'
         )}
-      />
+      >
+        <MonthFilter value={month} onChange={setMonth} />
+      </ListPageHeader>
       <Tip id="invoices" className="mb-4" />
 
       <DataTable
@@ -181,7 +186,7 @@ export default function InvoicePage() {
         onLoadMore={() => void invoices.fetchNextPage()}
         sorting={sorting}
         onSortingChange={setSorting}
-        filtered={Boolean(search)}
+        filtered={Boolean(search) || Boolean(month)}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder={t('Rechnungen filtern…')}

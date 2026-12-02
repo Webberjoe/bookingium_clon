@@ -51,6 +51,37 @@ describe('InvoiceService', () => {
     expect(b.invoice_number).toBe((a.invoice_number ?? 0) + 1)
   })
 
+  it('lists only the invoices issued in the chosen month', async () => {
+    const companies = container.resolve(CompanyService)
+    const invoices = container.resolve(InvoiceService)
+    const company = await companies.createCompany(issuer)
+    const line = {
+      description: 'A',
+      quantity: 1,
+      unitPriceNet: 100,
+      taxRate: 19,
+      taxCode: 'standard' as const
+    }
+    const october = await invoices.createInvoice({
+      companyId: company.id,
+      issueDate: '2026-10-15',
+      lineItems: [line]
+    })
+    await invoices.createInvoice({
+      companyId: company.id,
+      issueDate: '2026-11-02',
+      lineItems: [line]
+    })
+
+    const listed = await invoices.getAllInvoicesPaginated({
+      page: 1,
+      pageSize: 50,
+      month: '2026-10'
+    })
+    expect(listed.items.map((invoice) => invoice.id)).toEqual([october.id])
+    expect(listed.total).toBe(1)
+  })
+
   it('two issuers number independently', async () => {
     const companies = container.resolve(CompanyService)
     const invoices = container.resolve(InvoiceService)

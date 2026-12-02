@@ -364,6 +364,7 @@ export class MessageViews {
       subject: row.subject || '(no subject)',
       fromName: row.from_name,
       fromEmail: row.from_email,
+      to: this.safeJson(row.to_json, []),
       date: row.date,
       internalDate: row.internal_date,
       hasAttachments: row.has_attachments === 1,
@@ -408,7 +409,6 @@ export class MessageViews {
     }
     return {
       ...base,
-      to: this.safeJson(row.to_json, []),
       cc: this.safeJson(row.cc_json, []),
       messageId: row.message_id,
       inReplyTo: row.in_reply_to,

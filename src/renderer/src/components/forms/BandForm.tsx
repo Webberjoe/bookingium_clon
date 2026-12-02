@@ -156,31 +156,44 @@ export function BandForm({
         </form.AppField>
 
         {/* Management company: "vertreten durch" in contracts */}
-        <form.AppField name="managementCompanyId">
-          {(field) => (
-            <field.FieldRow
-              label={t('Management (vertreten durch)')}
-              hint={t(
-                'Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben.'
+        <form.Subscribe selector={(state) => state.values.companyId}>
+          {(bandCompanyId) => (
+            <form.AppField name="managementCompanyId">
+              {(field) => (
+                <field.FieldRow
+                  label={t('Management (vertreten durch)')}
+                  hint={t(
+                    'Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben.'
+                  )}
+                >
+                  <SearchableSelect
+                    id={field.name}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                    // "Kein Management" stores the band's own company: contracts then show no
+                    // representative and the band's company is VP1 and letterhead
+                    options={
+                      bandCompanyId
+                        ? [
+                            { value: bandCompanyId, label: t('Kein Management (Firma der Band)') },
+                            ...companyOptions.filter((option) => option.value !== bandCompanyId)
+                          ]
+                        : companyOptions
+                    }
+                    noneLabel={t('Standard ({{value}})', {
+                      value: defaultCompany.data?.name ?? t('keine Standard-Firma')
+                    })}
+                    searchPlaceholder={t('Firma suchen…')}
+                    emptyText={t('Keine Firma gefunden.')}
+                    onCreateNew={(name) => setNewCompany({ field: 'managementCompanyId', name })}
+                    createNewLabel={t('Neue Firma anlegen')}
+                    disabled={isSubmitting || companies.isLoading}
+                  />
+                </field.FieldRow>
               )}
-            >
-              <SearchableSelect
-                id={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                options={companyOptions}
-                noneLabel={t('Standard ({{value}})', {
-                  value: defaultCompany.data?.name ?? t('keine Standard-Firma')
-                })}
-                searchPlaceholder={t('Firma suchen…')}
-                emptyText={t('Keine Firma gefunden.')}
-                onCreateNew={(name) => setNewCompany({ field: 'managementCompanyId', name })}
-                createNewLabel={t('Neue Firma anlegen')}
-                disabled={isSubmitting || companies.isLoading}
-              />
-            </field.FieldRow>
+            </form.AppField>
           )}
-        </form.AppField>
+        </form.Subscribe>
 
         <form.AppField name="genre">
           {(field) => (

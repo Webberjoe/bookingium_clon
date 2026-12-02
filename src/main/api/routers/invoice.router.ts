@@ -18,7 +18,7 @@ import {
   type InvoiceEmailKind,
   type InvoiceMailDto
 } from '../schemas/invoice.schema'
-import { PaginationInput } from '../schemas/base.schema'
+import { InvoiceListInput } from '../schemas/invoice.schema'
 import { adminOnly } from '../access'
 
 const t = initTRPC.create()
@@ -28,7 +28,7 @@ const invoiceService = container.resolve(InvoiceService)
 const eInvoiceService = container.resolve(EInvoiceService)
 
 export const invoiceRouter = t.router({
-  getAllPaginated: t.procedure.input(PaginationInput).query(async ({ input }) => {
+  getAllPaginated: t.procedure.input(InvoiceListInput).query(async ({ input }) => {
     const result = await invoiceService.getAllInvoicesPaginated(input)
     return {
       ...result,

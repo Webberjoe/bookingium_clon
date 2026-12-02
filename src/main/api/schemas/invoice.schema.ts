@@ -1,5 +1,10 @@
 import { z } from 'zod'
-import { TimestampFields, createPaginatedResponse } from './base.schema'
+import {
+  MonthInput,
+  PaginationInput,
+  TimestampFields,
+  createPaginatedResponse
+} from './base.schema'
 import { CURRENCY_CODE_PATTERN } from '../../invoice/money'
 import { DatevUploadEmails } from './datev.schema'
 
@@ -297,6 +302,10 @@ export type CompanyInvoiceSettingsDto = z.infer<typeof CompanyInvoiceSettingsDto
 
 export const PaginatedInvoiceResponse = createPaginatedResponse(InvoiceListItemDto)
 export type PaginatedInvoiceResponse = z.infer<typeof PaginatedInvoiceResponse>
+
+/** The invoice list: searched, sorted, optionally one month (issue date, else created) */
+export const InvoiceListInput = PaginationInput.extend({ month: MonthInput })
+export type InvoiceListInput = z.infer<typeof InvoiceListInput>
 
 export const UpsertCompanyInvoiceSettingsInput = z.object({
   companyId: z.number(),

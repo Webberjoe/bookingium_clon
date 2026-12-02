@@ -27,6 +27,8 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { confirmAction } from '@/lib/confirm'
+import { PersonQuickCreateDialog } from '@/components/quick-create/PersonQuickCreateDialog'
+import { personFromSearch, type PersonPrefill } from '@/components/quick-create/personPrefill'
 import { COMPANY_MEMBER_ROLE_SUGGESTIONS } from '../../../main/api/schemas/einvoice_party.schema'
 import { t } from '../../../main/i18n/translate'
 
@@ -72,6 +74,7 @@ export function MembersPanel({
   const [personId, setPersonId] = useState<string>('')
   const [role, setRole] = useState('')
   const [notes, setNotes] = useState('')
+  const [createPerson, setCreatePerson] = useState<PersonPrefill | null>(null)
 
   const membersQuery = trpcReact.relation.getBandMembers.useQuery(
     { bandId: entityId ?? 0 },
@@ -240,7 +243,8 @@ export function MembersPanel({
       return
     }
 
-    const updateData = { id: editingId, role: role.trim() || undefined, notes: notes || undefined }
+    // '' clears the note; only an empty role is left out (the role is required)
+    const updateData = { id: editingId, role: role.trim() || undefined, notes: notes.trim() }
     if (entityType === 'band') {
       updateMutation.mutate(updateData)
     } else if (entityType === 'company') {
@@ -366,6 +370,8 @@ export function MembersPanel({
                   }))}
                   placeholder={t('Person auswählen')}
                   searchPlaceholder={t('Person suchen…')}
+                  onCreateNew={(query) => setCreatePerson(personFromSearch(query))}
+                  createNewLabel={t('Neue Person anlegen')}
                 />
               </div>
             )}
@@ -405,6 +411,17 @@ export function MembersPanel({
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {createPerson && (
+        <PersonQuickCreateDialog
+          isOpen
+          prefill={createPerson}
+          onClose={() => setCreatePerson(null)}
+          onCreated={(id) => {
+            setPersonId(String(id))
+            void utils.person.getListItems.invalidate()
+          }}
+        />
+      )}
     </>
   )
 }
