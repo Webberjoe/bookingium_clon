@@ -4,6 +4,15 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.4': [
+    t(
+      'Vermietung: Die Farbe jeder Unterkunft lässt sich im Fenster der Unterkunft selbst wählen – sie gilt im Belegungsplan, auf „Heute“ und bei den Buchungen.'
+    ),
+    t(
+      'Allgemein: Ein Auftrag hat eine einfache Seite ohne Reiter – Auftrag, Kunde, Preis mit Rechnungen, Notizen und Dokumente, jeweils direkt änderbar.'
+    ),
+    t('Behoben: Ein Preis wie „1.200“ wurde als 1,20 € gespeichert.')
+  ],
   '2026.12.3': [
     t(
       'Vermietung: Unterkünfte haben ein eigenes Fenster zum Anlegen und Bearbeiten – Name, Art, Größe, Gäste, Zimmer, Betten, Bäder, Ausstattung, Zeiten und Adresse. Firma, Genres und Gebietsschutz der Clubs sind dort weg.'
