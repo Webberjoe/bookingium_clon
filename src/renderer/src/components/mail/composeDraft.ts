@@ -188,7 +188,7 @@ export function fromSavedDraft(draft: SavedDraft): ComposeState {
     bcc: draft.bcc,
     subject: draft.subject,
     bodyText: draft.bodyText,
-    bodyHtml: null,
+    bodyHtml: draft.bodyHtml,
     inReplyTo: draft.inReplyTo,
     references: draft.references,
     attachments: draft.attachments,
