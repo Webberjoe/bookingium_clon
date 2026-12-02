@@ -433,6 +433,12 @@ export const rentalEn: Record<string, string> = {
   'z. B. Bühnentechnik Stadtfest': 'e.g. stage tech for the town festival',
   '€ netto': '€ net',
   // General edition job page
+  'Vermietung: Die Farbe jeder Unterkunft lässt sich im Fenster der Unterkunft selbst wählen – sie gilt im Belegungsplan, auf „Heute“ und bei den Buchungen.':
+    'Rental: pick the colour of each property in its window - it shows in the occupancy plan, on “Today” and on the bookings.',
+  'Allgemein: Ein Auftrag hat eine einfache Seite ohne Reiter – Auftrag, Kunde, Preis mit Rechnungen, Notizen und Dokumente, jeweils direkt änderbar.':
+    'General: a job has a simple page without tabs - job, customer, price with invoices, notes and documents, each changed right there.',
+  'Behoben: Ein Preis wie „1.200“ wurde als 1,20 € gespeichert.':
+    'Fixed: a price like “1.200” was saved as €1.20.',
   'Preis (netto)': 'Price (net)',
   netto: 'net',
   'Noch keine Rechnung. Bookingium füllt sie mit Kunde und Preis vor.':
