@@ -1,12 +1,14 @@
 // How the editor starts a reply or forward from a mail: who it goes to, the subject
 // prefix, the quote and the threading headers that keep it in the conversation
 import { describe, expect, it } from 'vitest'
+import { toEditorHtml } from '../src/renderer/src/components/mail/composeBody'
 import {
   attachmentKey,
   composeTo,
   draftDirtyKey,
   editAsNewCompose,
   emptyCompose,
+  fromSavedDraft,
   pasteContent,
   forwardCompose,
   parseAddress,
@@ -285,5 +287,19 @@ describe('editAsNewCompose (#240)', () => {
 
   it('carries nothing along from a mail without attachments', () => {
     expect(editAsNewCompose(message()).forwardsFrom).toBeUndefined()
+  })
+})
+
+describe('fromSavedDraft', () => {
+  it('reopens a saved draft with its formatting, not as plain text', () => {
+    const state = fromSavedDraft({
+      id: 1, uid: 3, to: [], cc: [], bcc: [], subject: 'Angebot',
+      bodyText: 'Hallo\nPunkt',
+      bodyHtml: '<div dir="auto"><p><b>Hallo</b></p><ul><li>Punkt</li></ul></div>',
+      inReplyTo: null, references: [], attachments: []
+    })
+    expect(toEditorHtml(state.bodyText, state.bodyHtml)).toBe(
+      '<div><p><b>Hallo</b></p><ul><li>Punkt</li></ul></div>'
+    )
   })
 })

@@ -94,6 +94,7 @@ describe('signature insertion (B8)', () => {
       bcc: [],
       subject: 'Angebot',
       bodyText: withSignature(emptyCompose(), SIGNATURE).bodyText,
+      bodyHtml: null,
       inReplyTo: null,
       references: [],
       attachments: []
