@@ -10,7 +10,7 @@ import type {
   InvoiceStatus,
   UpdateInvoiceInput
 } from '../api/schemas/invoice.schema'
-import type { PaginationInput } from '../api/schemas/base.schema'
+import type { InvoiceListInput } from '../api/schemas/invoice.schema'
 import { toCents } from '../einvoice/amounts'
 import type { Tx } from './tx'
 import { createCancellationTx } from './invoice/cancellation'
@@ -106,11 +106,11 @@ export class InvoiceRepository {
     ])[0]
   }
 
-  async getAllPaginated(pagination: PaginationInput) {
-    const { search } = pagination
+  async getAllPaginated(pagination: InvoiceListInput) {
+    const { search, month } = pagination
     const { page, pageSize, offset } = listPage(pagination)
 
-    const whereClause = search
+    const searchClause = search
       ? or(
           like(schema.company.name, `%${search}%`),
           like(schema.deal_memo.name, `%${search}%`),
@@ -121,6 +121,12 @@ export class InvoiceRepository {
           sql`CAST(${schema.invoice.invoice_number} AS TEXT) LIKE ${`%${search}%`}`
         )
       : undefined
+    const whereClause = and(
+      searchClause,
+      month
+        ? sql`substr(coalesce(${schema.invoice.issue_date}, ${schema.invoice.created_at}), 1, 7) = ${month}`
+        : undefined
+    )
 
     const countResult = await db
       .select({ count: sql<number>`count(*)` })

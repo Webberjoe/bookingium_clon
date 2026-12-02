@@ -35,6 +35,8 @@ export type MessageListItem = {
   subject: string;
   fromName: string;
   fromEmail: string;
+  /** recipients, shown instead of the sender in Sent and Drafts */
+  to: { name: string; email: string }[];
   date: string | null;     // ISO
   internalDate: string | null;
   hasAttachments: boolean;
@@ -52,7 +54,6 @@ export type MessageListItem = {
 };
 
 export type MessageDetail = MessageListItem & {
-  to: { name: string; email: string }[];
   cc: { name: string; email: string }[];
   messageId: string | null;
   inReplyTo: string | null;

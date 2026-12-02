@@ -88,6 +88,8 @@ const SHELL: Record<string, string> = {
 const COMMON: Record<string, string> = {
   'Wird geladen…': 'Loading…',
   'Weitere werden geladen…': 'Loading more…',
+  // Month filter of a list (MonthFilter)
+  'Nur diesen Monat zeigen': 'Show this month only',
   'Nicht geladen': 'Not loaded',
   '{{count}} {{noun}}': '{{count}} {{noun}}',
   '{{count}} {{noun}} gefunden': '{{count}} {{noun}} found',

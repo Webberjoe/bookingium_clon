@@ -16,7 +16,7 @@ import {
   type UpsertCompanyInvoiceSettingsInput,
   type UpdateInvoiceInput
 } from '../api/schemas/invoice.schema'
-import type { PaginationInput } from '../api/schemas/base.schema'
+import type { InvoiceListInput } from '../api/schemas/invoice.schema'
 
 const STATUS_LABELS: Record<InvoiceStatus, string> = {
   draft: 'Entwurf',
@@ -34,7 +34,7 @@ export class InvoiceService {
     @inject(InvoiceSettingsRepository) private invoiceSettingsRepository: InvoiceSettingsRepository
   ) {}
 
-  async getAllInvoicesPaginated(pagination: PaginationInput) {
+  async getAllInvoicesPaginated(pagination: InvoiceListInput) {
     return await this.invoiceRepository.getAllPaginated(pagination)
   }
 

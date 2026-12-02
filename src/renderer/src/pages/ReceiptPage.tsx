@@ -16,6 +16,7 @@ import { formatShortDate } from '@/lib/utils'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { DataTable } from '@/components/data-table'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
+import { MonthFilter } from '@/components/MonthFilter'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
@@ -51,6 +52,7 @@ export default function ReceiptPage() {
   const [search, setSearch] = useListSearch('receipts')
   const [category, setCategory] = useState<ReceiptCategory | typeof ALL>(ALL)
   const [notSent, setNotSent] = useState(false)
+  const [month, setMonth] = useState('')
   // Dropped or picked files, taken one after another
   const [queue, setQueue] = useState<ReceiptSource[]>([])
   const [queueIndex, setQueueIndex] = useState(0)
@@ -64,6 +66,7 @@ export default function ReceiptPage() {
       search: search || undefined,
       category: category === ALL ? undefined : category,
       notSent: notSent || undefined,
+      month: month || undefined,
       ...sortInput
     },
     infiniteListOptions
@@ -295,6 +298,7 @@ export default function ReceiptPage() {
             ))}
           </SelectContent>
         </Select>
+        <MonthFilter value={month} onChange={setMonth} />
         <div className="flex items-center gap-2">
           <Switch id="receipts-not-sent" checked={notSent} onCheckedChange={setNotSent} />
           <Label htmlFor="receipts-not-sent">{t('Nur nicht übergebene')}</Label>
@@ -310,7 +314,7 @@ export default function ReceiptPage() {
         onLoadMore={() => void receipts.fetchNextPage()}
         sorting={sorting}
         onSortingChange={setSorting}
-        filtered={Boolean(search) || category !== ALL || notSent}
+        filtered={Boolean(search) || category !== ALL || notSent || Boolean(month)}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder={t('Belege filtern…')}

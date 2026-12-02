@@ -117,6 +117,8 @@ export const mailEn: Record<string, string> = {
   'Mail konnte nicht zugeordnet werden': 'Mail could not be assigned',
   'Mail zuordnen': 'Assign mail',
   '(Kein Betreff)': '(No subject)',
+  'An: {{value}}': 'To: {{value}}',
+  '(Kein Empfänger)': '(No recipient)',
   'Zuordnen zu': 'Assign to',
   Zuordnen: 'Assign',
   Postfach: 'Mailbox',

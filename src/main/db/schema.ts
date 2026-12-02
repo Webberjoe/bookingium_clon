@@ -188,6 +188,10 @@ export const company = sqliteTable(
     invoice_contact_person_id: integer('invoice_contact_person_id').references(() => person.id, {
       onDelete: 'set null'
     }),
+    // "Gehört zu": the parent company of a branch or subsidiary; each stays its own legal entity
+    parent_company_id: integer('parent_company_id').references((): AnySQLiteColumn => company.id, {
+      onDelete: 'set null'
+    }),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -197,6 +201,7 @@ export const company = sqliteTable(
   },
   (table) => [
     index('company_name_idx').on(table.name),
+    index('company_parent_idx').on(table.parent_company_id),
     uniqueIndex('company_customer_number_idx').on(table.customer_number),
     // One company issues invoices by default
     uniqueIndex('company_default_for_invoicing_idx')

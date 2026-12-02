@@ -78,6 +78,7 @@ export function CompanyForm({
   isSubmitting = false
 }: CompanyFormProps) {
   const persons = trpcReact.person.getListItems.useQuery()
+  const companies = trpcReact.company.getListItems.useQuery()
   const banks = trpcReact.bank.getAll.useQuery()
   const [logoPreview, setLogoPreview] = useState<string>(company?.logoPath || '')
   const [signaturePreview, setSignaturePreview] = useState<string>(company?.signaturePath || '')
@@ -141,6 +142,7 @@ export function CompanyForm({
         bankName: company?.bank?.bankName ?? ''
       },
       invoiceContactPersonId: company?.invoiceContactPersonId ?? null,
+      parentCompanyId: company?.parentCompanyId ?? null,
       address: addressDefaults(company?.address),
       contact: contactDefaults(company?.contact)
     },
@@ -192,6 +194,33 @@ export function CompanyForm({
             />
           )}
         </form.AppField>
+
+        {/* Branches and subsidiaries stay companies of their own, linked to their parent */}
+        <form.Field name="parentCompanyId">
+          {(field) => (
+            <FieldShell>
+              <InfoLabel
+                htmlFor="parentCompanyId"
+                text={t('Gehört zu (optional)')}
+                info={t(
+                  'Für Ableger und Tochterfirmen: die Mutterfirma. Rechnungen und Verträge laufen weiter über diese Firma selbst.'
+                )}
+              />
+              <SearchableSelect
+                id="parentCompanyId"
+                value={field.state.value}
+                onChange={field.handleChange}
+                options={(companies.data ?? [])
+                  .filter((entry) => entry.id !== company?.id)
+                  .map((entry) => ({ value: entry.id, label: entry.name }))}
+                noneLabel={t('Keiner')}
+                searchPlaceholder={t('Firma suchen…')}
+                emptyText={t('Keine Firma gefunden.')}
+                disabled={isSubmitting}
+              />
+            </FieldShell>
+          )}
+        </form.Field>
 
         {/* Genres only matter for the Verteiler, so only media companies get them */}
         <form.Subscribe selector={(state) => state.values.kind}>

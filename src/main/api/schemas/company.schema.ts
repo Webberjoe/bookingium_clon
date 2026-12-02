@@ -61,6 +61,8 @@ export const CompanyDto = z
     isDefaultForInvoicing: z.boolean(),
     // Contact person printed into e-invoices (seller contact)
     invoiceContactPersonId: z.number().nullable(),
+    /** "Gehört zu": parent company, null for none */
+    parentCompanyId: z.number().nullable(),
     address: AddressDto.nullable(),
     contact: ContactDto.nullable(),
     bank: BankDto.nullable()
@@ -98,6 +100,7 @@ export const CreateCompanyInput = z.object({
   customerNumber: CustomerNumberInput.optional(),
   isDefaultForInvoicing: z.boolean().optional().default(false),
   invoiceContactPersonId: z.number().nullable().optional(),
+  parentCompanyId: z.number().nullable().optional(),
   address: AddressInput.optional(),
   contact: ContactInput.optional(),
   bankId: z.number().nullable().optional(),
@@ -121,6 +124,7 @@ export const UpdateCompanyInput = z.object({
   customerNumber: CustomerNumberInput.optional(),
   isDefaultForInvoicing: z.boolean().optional(),
   invoiceContactPersonId: z.number().nullable().optional(),
+  parentCompanyId: z.number().nullable().optional(),
   address: AddressInput.optional(),
   contact: ContactInput.optional(),
   bankId: z.number().nullable().optional(),

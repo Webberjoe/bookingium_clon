@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@/components/ui/context-menu'
 import type { MessageListItem } from '../../../../main/mailclient/core/types'
-import { MAIL_DRAG_TYPE, formatListDate, snippetParts } from './format'
+import { MAIL_DRAG_TYPE, formatListDate, recipientLine, snippetParts } from './format'
 import { type Selection, clickSelection, moveSelection, selectAll, single } from './selection'
 import { t } from '../../../../main/i18n/translate'
 
@@ -113,9 +113,12 @@ export function MessageList({
   hasMore,
   loadingMore,
   onLoadMore,
-  emptyText
+  emptyText,
+  recipientFolderIds
 }: {
   items: MessageListItem[]
+  /** Folders whose rows name the recipients instead of the sender (Sent, Drafts) */
+  recipientFolderIds?: Set<string>
   selection: Selection
   onSelectionChange: (next: Selection, how?: 'menu') => void
   /** Several mails can be selected at once (accounts that can write) */
@@ -300,7 +303,9 @@ export function MessageList({
                 )
               )}
               <span className={cn('min-w-0 flex-1 truncate', !m.isRead && 'font-semibold')}>
-                {m.fromName || m.fromEmail || '(Unbekannt)'}
+                {recipientFolderIds?.has(m.folderId)
+                  ? recipientLine(m.to)
+                  : m.fromName || m.fromEmail || '(Unbekannt)'}
               </span>
               <ReplyStateIcons answered={m.isAnswered} forwarded={m.isForwarded} />
               {m.isFlagged && (
