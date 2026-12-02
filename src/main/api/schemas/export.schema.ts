@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { TERMS } from '../terms'
 import { VenueKind } from './venue.schema'
-import { SortDirection } from './base.schema'
+import { MonthInput, SortDirection } from './base.schema'
 
 // ========================================
 // CSV export of the lists
@@ -37,6 +37,8 @@ export const ExportListInput = z.object({
   search: z.string().optional(),
   // Clubs and festivals only
   kind: VenueKind.optional(),
+  // Invoices only: the list's month filter
+  month: MonthInput,
   // The grid's sort order
   sortBy: z.string().optional(),
   sortDir: SortDirection.optional()
