@@ -197,7 +197,7 @@ export default function InvoicePage() {
         onRowClick={openInvoice}
         actionButton={
           <ListToolbar createLabel={t('+ Neue Rechnung')} onCreate={sheet.openCreate}>
-            <ExportButton list="invoices" sort={sortInput} search={search} />
+            <ExportButton list="invoices" sort={sortInput} search={search} month={month} />
           </ListToolbar>
         }
       />
