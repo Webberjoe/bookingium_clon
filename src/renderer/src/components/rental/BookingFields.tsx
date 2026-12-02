@@ -10,7 +10,7 @@ import { NightStrip } from './NightStrip'
 import { CHANNEL_LABELS, stayLimitProblems } from './stayForm'
 import { bookingInputOf, type BookingFormValues } from './bookingForm'
 import { unitSummary } from './unitDetails'
-import { unitColor } from './unitColor'
+import { useUnitColor } from './unitColor'
 import { nightsBetween, RentalChannel } from '../../../../main/rental/stay'
 import { t } from '../../../../main/i18n/translate'
 
@@ -132,6 +132,7 @@ export function BookingFields({
   excludeId?: number
 }) {
   const units = trpcReact.rental.units.useQuery()
+  const colorOf = useUnitColor()
   const set = <K extends keyof BookingFormValues>(key: K, value: BookingFormValues[K]) =>
     onChange({ ...values, [key]: value })
   const nights =
@@ -159,7 +160,7 @@ export function BookingFields({
               value: unit.id,
               label: unit.name,
               hint: unitSummary(unit.details) || undefined,
-              color: unitColor(unit.id)
+              color: colorOf(unit.id)
             }))}
             value={values.venueId}
             onChange={(id) => set('venueId', id)}

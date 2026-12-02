@@ -298,6 +298,8 @@ describe('booking form', () => {
     expect(centsOf('840')).toBe(84000)
     expect(centsOf('840,50 €')).toBe(84050)
     expect(centsOf('1.240,50')).toBe(124050)
+    expect(centsOf('1.200')).toBe(120000)
+    expect(centsOf('840.50')).toBe(84050)
     expect(centsOf('abc')).toBeUndefined()
   })
 })
@@ -350,7 +352,7 @@ describe('units', () => {
     updateUnit(id, {
       name: 'Gipfelstube Süd',
       kind: 'venue',
-      details: { ...EMPTY_UNIT_DETAILS, maxGuests: 3, bedrooms: 1 },
+      details: { ...EMPTY_UNIT_DETAILS, maxGuests: 3, bedrooms: 1, color: '#A33A62' },
       street: 'Musterweg 4',
       zipCode: '87541',
       city: 'Musterdorf'
@@ -367,7 +369,8 @@ describe('units', () => {
       capacity: 3,
       street: 'Musterweg 4'
     })
-    expect(getUnitDetails(id)).toMatchObject({ bedrooms: 1, sizeSqm: null })
+    expect(getUnitDetails(id)).toMatchObject({ bedrooms: 1, sizeSqm: null, color: '#A33A62' })
+    expect(getUnitDetails(unit).color).toBeNull()
   })
 
   it('cannot be deleted while it has bookings', async () => {

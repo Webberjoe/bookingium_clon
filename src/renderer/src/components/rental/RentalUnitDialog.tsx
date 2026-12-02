@@ -15,6 +15,7 @@ import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { cn } from '@/lib/utils'
 import { ChoiceButtons } from './BookingFields'
+import { UNIT_COLORS, UNIT_COLOR_NAMES, autoUnitColor } from './unitColor'
 import {
   AMENITY_LABELS,
   UNIT_COUNT_LABELS,
@@ -150,6 +151,42 @@ export function RentalUnitDialog({
               value={kind}
               onChange={setKind}
             />
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="text-sm font-semibold" id="unit-color-label">
+              {t('Farbe im Belegungsplan')}
+            </h3>
+            <div
+              role="radiogroup"
+              aria-labelledby="unit-color-label"
+              className="flex flex-wrap gap-2"
+            >
+              {[null, ...UNIT_COLORS].map((color) => {
+                const on = form.color === color
+                const shown = color ?? autoUnitColor(start?.venueId)
+                return (
+                  <button
+                    key={color ?? 'auto'}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => set('color', color)}
+                    className={cn(
+                      'flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors',
+                      on ? 'border-foreground ring-2 ring-foreground/20' : 'hover:bg-muted'
+                    )}
+                  >
+                    <span
+                      aria-hidden
+                      className="h-3.5 w-3.5 rounded-full"
+                      style={{ backgroundColor: shown }}
+                    />
+                    {color ? UNIT_COLOR_NAMES[color] : t('Automatisch')}
+                  </button>
+                )
+              })}
+            </div>
           </section>
 
           <section className="space-y-2">

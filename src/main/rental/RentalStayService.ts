@@ -289,6 +289,7 @@ type UnitRow = {
   check_in_from: string
   check_out_until: string
   description: string
+  color: string | null
 }
 
 /** The price list of a unit, the defaults while none is stored */
@@ -346,7 +347,8 @@ export function getUnitDetails(venueId: number): RentalUnitDetails {
     ),
     checkInFrom: row.check_in_from,
     checkOutUntil: row.check_out_until,
-    description: row.description
+    description: row.description,
+    color: row.color ?? null
   }
 }
 
@@ -361,7 +363,7 @@ export function saveUnitDetails(venueId: number, details: RentalUnitDetails): Re
          max_children = @max_children, rooms = @rooms, bedrooms = @bedrooms, beds = @beds,
          bathrooms = @bathrooms, floor = @floor, amenities = @amenities,
          check_in_from = @check_in_from, check_out_until = @check_out_until,
-         description = @description WHERE venue_id = @venue_id`
+         description = @description, color = @color WHERE venue_id = @venue_id`
       )
       .run({
         venue_id: venueId,
@@ -376,7 +378,8 @@ export function saveUnitDetails(venueId: number, details: RentalUnitDetails): Re
         amenities: JSON.stringify(details.amenities),
         check_in_from: details.checkInFrom,
         check_out_until: details.checkOutUntil,
-        description: details.description
+        description: details.description,
+        color: details.color
       })
     sqlite
       .prepare("UPDATE venue SET capacity = ?, updated_at = datetime('now') WHERE id = ?")

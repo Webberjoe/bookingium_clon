@@ -91,7 +91,8 @@ export function unitDetailsOf(
       amenities: form.amenities,
       checkInFrom: form.checkInFrom.trim(),
       checkOutUntil: form.checkOutUntil.trim(),
-      description: form.description.trim()
+      description: form.description.trim(),
+      color: form.color
     }
   }
 }

@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { OpenItemsCard } from '@/components/open-items/OpenItemsCard'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
 import { UnitName } from '@/components/rental/UnitDot'
-import { unitTint } from '@/components/rental/unitColor'
+import { unitTint, useUnitColor } from '@/components/rental/unitColor'
 import {
   RentalBookingDialog,
   type RentalBookingPrefill
@@ -201,6 +201,7 @@ function UnitToday({
   today: string
   onBook: () => void
 }) {
+  const colorOf = useUnitColor()
   const leaving = stays.find((stay) => stay.departure === today)
   const arriving = stays.find((stay) => stay.arrival === today)
   const staying = stays.find((stay) => stay.arrival < today && today < stay.departure)
@@ -227,7 +228,7 @@ function UnitToday({
   return (
     <li
       className="grid items-center gap-x-6 gap-y-1 rounded-xl border border-l-4 px-4 py-3 sm:grid-cols-[12rem_1fr_auto]"
-      style={unitTint(unit.id, free ? 0 : 10)}
+      style={unitTint(colorOf(unit.id), free ? 0 : 10)}
     >
       <span className="text-[15px] font-semibold">
         <UnitName venueId={unit.id} name={unit.name} />
