@@ -3,7 +3,7 @@
 // hint on the tax code; the saved PDF is read back. A concert contract has the same switch.
 import { test, expect } from '@playwright/test'
 import { execFileSync } from 'child_process'
-import { mkdtempSync, rmSync } from 'fs'
+import { existsSync, mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { launchApp, type AppHandle } from './helpers/launch'
@@ -108,7 +108,8 @@ test('prints a contract in English and German', async () => {
 
   const file = await saveTo('Concert_performance_agreement.pdf')
   await page.getByRole('button', { name: 'Als PDF speichern' }).click()
-  await expect(page.locator('[data-sonner-toast]', { hasText: 'gespeichert' }).last()).toBeVisible()
+  // The file itself, not a toast: the invoice test's "gespeichert" toast may still be showing
+  await expect.poll(() => existsSync(file), { timeout: 15_000 }).toBe(true)
   const text = pdfText(file)
   expect(text).toContain('CONCERT PERFORMANCE AGREEMENT')
   expect(text).not.toContain('KONZERTVERTRAG')
