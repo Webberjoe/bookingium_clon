@@ -10,6 +10,7 @@ import {
   type MailShowsInput,
   type PersonRefDto,
   type SetStageInput,
+  type CompleteManyInput,
   type SaveAdvancingInput,
   type SaveTicketQuotaInput,
   type SaveTicketReportInput,
@@ -127,6 +128,20 @@ export class AdvancingService {
       localContactId: show.localContact?.id ?? null,
       notes: show.notes
     })
+  }
+
+  /**
+   * Sets several shows to "Abgeschlossen"; one already there keeps its date. Every event is
+   * checked first, so an unknown one changes nothing. Returns how many changed.
+   */
+  completeMany(input: CompleteManyInput, today = localIsoDate()): number {
+    const eventIds = [...new Set(input.eventIds)]
+    if (!eventIds.every((id) => this.repository.eventExists(id))) {
+      throw new Error('Event nicht gefunden')
+    }
+    const open = eventIds.filter((id) => this.repository.statusOf(id) !== 'done')
+    for (const eventId of open) this.setStage({ eventId, status: 'done' }, today)
+    return open.length
   }
 
   /** #235: the advancing mail went out - a show not yet further is now "angeschrieben" */

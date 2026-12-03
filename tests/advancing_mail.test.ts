@@ -245,6 +245,22 @@ describe('a mail and its shows', () => {
     service.markContacted(event.id, '2026-11-20')
     expect(service.get(event.id).status).toBe('done')
   })
+
+  it('completes several picked shows at once; one already done keeps its date', () => {
+    const service = container.resolve(AdvancingService)
+    const one = show('2026-12-14', 'a@one.example.com').event
+    const two = show('2026-12-15', 'a@two.example.com').event
+    service.setStage({ eventId: two.id, status: 'done' }, '2026-11-01')
+    expect(service.completeMany({ eventIds: [one.id, two.id, one.id] }, TODAY)).toBe(1)
+    expect(service.get(one.id)).toMatchObject({ status: 'done', statusDate: TODAY })
+    expect(service.get(two.id).statusDate).toBe('2026-11-01')
+
+    const three = show('2026-12-16', 'a@three.example.com').event
+    expect(() => service.completeMany({ eventIds: [three.id, 999999] }, TODAY)).toThrow(
+      'Event nicht gefunden'
+    )
+    expect(service.get(three.id).status).toBe('open')
+  })
 })
 
 describe('open points of advancing and tickets', () => {

@@ -7,6 +7,7 @@ import { eq } from 'drizzle-orm'
 import { db } from '../src/main/db/index'
 import { schema } from '../src/main/db/schema'
 import { EventStepService } from '../src/main/services/EventStepService'
+import { AdvancingService } from '../src/main/services/AdvancingService'
 import { OpenItemsService } from '../src/main/services/OpenItemsService'
 import { keyOf } from '../src/main/sync/merge'
 import { ALIAS_KEYS } from '../src/main/sync/tables'
@@ -160,5 +161,23 @@ describe('steps done outside the program', () => {
       })
     ).toThrow('Event nicht gefunden')
     expect(steps().list(id)).toEqual([])
+  })
+
+  it('sets the advancing status to Abgeschlossen when advancing is ticked', () => {
+    const advancing = () => container.resolve(AdvancingService)
+    const one = event()
+    steps().set({ eventId: one, step: 'advancing', done: true })
+    expect(advancing().get(one).status).toBe('done')
+    // unticking keeps the status: it was set, not guessed
+    steps().set({ eventId: one, step: 'advancing', done: false })
+    expect(advancing().get(one).status).toBe('done')
+
+    const two = event()
+    steps().setMany({ steps: [{ eventId: two, step: 'advancing' }], done: true })
+    expect(advancing().get(two).status).toBe('done')
+    // other steps leave it alone
+    const three = event()
+    steps().set({ eventId: three, step: 'hotel', done: true })
+    expect(advancing().get(three).status).toBe('open')
   })
 })
