@@ -179,9 +179,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
       <div className="space-y-6">
         {/* ── Deal terms ── */}
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-            {t('Deal')}
-          </h3>
+          <h3 className="text-sm font-semibold mb-4">{t('Deal')}</h3>
           {isEditing ? (
             <div className="space-y-2">
               <Label htmlFor="deal-terms">{t('Konditionen')}</Label>
@@ -208,9 +206,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
 
         {/* ── Posters / marketing ── */}
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-            {t('Marketing')}
-          </h3>
+          <h3 className="text-sm font-semibold mb-4">{t('Marketing')}</h3>
           {isEditing ? (
             <div className="space-y-2">
               <Label htmlFor="posters">{t('Plakate')}</Label>
@@ -236,7 +232,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
 
       {/* ── Right Column: Ticket Prices ── */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+        <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
           <Euro className="h-4 w-4" />
           {t('Ticketpreise')}
         </h3>
@@ -299,7 +295,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
         <Separator />
 
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+          <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <FileSignature className="h-4 w-4" />
             {t('Vertrag (Gage)')}
           </h3>
@@ -532,9 +528,7 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
         <Separator />
 
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-            {t('Rechnungsstellung')}
-          </h3>
+          <h3 className="text-sm font-semibold mb-4">{t('Rechnungsstellung')}</h3>
           <ExternalDoneToggle eventId={event.id} step="invoice" className="mb-4" />
 
           {isEditing ? (

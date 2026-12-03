@@ -1,7 +1,7 @@
 import {
   Building2,
   CalendarDays,
-  CalendarRange,
+  ChartGantt,
   ChartColumn,
   Disc3,
   FileText,
@@ -86,7 +86,7 @@ export const ROUTES = {
     path: '/availability',
     title: t('Belegungsplan'),
     group: t('Planung'),
-    icon: CalendarRange
+    icon: ChartGantt
   },
   // #289: the label copies of the releases
   releases: { path: '/releases', title: t('Releases'), group: t('Planung'), icon: Disc3 },

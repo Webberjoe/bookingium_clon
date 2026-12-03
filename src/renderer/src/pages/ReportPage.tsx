@@ -77,7 +77,7 @@ export default function ReportPage() {
   const data = report.data
 
   return (
-    <div className="space-y-6">
+    <div className="w-full space-y-6 p-6">
       <ListPageHeader
         title={t('Auswertung')}
         description={t(

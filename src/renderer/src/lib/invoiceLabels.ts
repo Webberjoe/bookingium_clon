@@ -17,11 +17,15 @@ export const INVOICE_STATUS_LABELS: Record<InvoiceStatus, string> = {
 }
 
 export const INVOICE_STATUS_STYLES: Record<InvoiceStatus, string> = {
-  draft: 'bg-slate-100 text-slate-800 border-slate-200',
-  issued: 'bg-blue-100 text-blue-800 border-blue-200',
-  paid: 'bg-green-100 text-green-800 border-green-200',
-  overdue: 'bg-amber-100 text-amber-900 border-amber-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200'
+  draft:
+    'bg-slate-100 text-slate-800 border-slate-200 dark:bg-slate-950 dark:text-slate-300 dark:border-slate-900',
+  issued:
+    'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-900',
+  paid: 'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900',
+  overdue:
+    'bg-amber-100 text-amber-900 border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-900',
+  cancelled:
+    'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900'
 }
 
 /** List label of an invoice number: "#1040", or "Entwurf" before it is issued */

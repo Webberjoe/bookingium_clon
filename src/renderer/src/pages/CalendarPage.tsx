@@ -369,7 +369,7 @@ export default function CalendarPage() {
                   aria-label={t('Agenturbuchungen an diesem Tag')}
                   className="space-y-2 pt-1"
                 >
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {t('Agenturbuchungen')}
                   </h3>
                   <AgencyBookingList bookings={selectedDayAgency} />
@@ -380,7 +380,7 @@ export default function CalendarPage() {
                   aria-label={t('Abonnierte Kalender an diesem Tag')}
                   className="space-y-2 pt-1"
                 >
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {t('Abonnierte Kalender')}
                   </h3>
                   <SubscribedEntryList entries={selectedDaySubscribed} day={selectedKey} />
@@ -388,15 +388,13 @@ export default function CalendarPage() {
               )}
               {selectedDayAppointments.length > 0 && (
                 <section aria-label={t('Termine an diesem Tag')} className="space-y-2 pt-1">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {t('Termine')}
-                  </h3>
+                  <h3 className="text-xs font-medium text-muted-foreground">{t('Termine')}</h3>
                   <AppointmentList appointments={selectedDayAppointments} day={selectedKey} />
                 </section>
               )}
               {selectedDayFollowUps.length > 0 && (
                 <section aria-label={t('Wiedervorlagen an diesem Tag')} className="space-y-2 pt-1">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {t('Wiedervorlagen')}
                   </h3>
                   <FollowUpList followUps={selectedDayFollowUps} showRecord />

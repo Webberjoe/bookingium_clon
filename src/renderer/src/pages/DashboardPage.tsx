@@ -53,6 +53,7 @@ export default function DashboardPage() {
       <Tip id="dashboard" />
 
       <StatusLine
+        large
         items={[
           {
             label: t('Events nächste 7 Tage'),
@@ -72,7 +73,8 @@ export default function DashboardPage() {
           },
           {
             label: t('Offene Rechnungen'),
-            value: `${stats?.openInvoicesCount ?? '–'} · ${formatMoney(stats?.openInvoiceAmount ?? 0, 'EUR')}`,
+            value: String(stats?.openInvoicesCount ?? '–'),
+            note: formatMoney(stats?.openInvoiceAmount ?? 0, 'EUR'),
             onClick: () => navigate({ to: '/invoices' })
           },
           {

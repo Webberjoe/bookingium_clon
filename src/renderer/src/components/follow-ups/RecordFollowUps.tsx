@@ -40,9 +40,7 @@ export function RecordFollowUps({ record }: RecordProps) {
       aria-label={t('Wiedervorlagen')}
       className="mb-6 max-w-2xl rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/20"
     >
-      <h2 className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {t('Wiedervorlagen')}
-      </h2>
+      <h2 className="mb-2 text-xs font-medium text-muted-foreground">{t('Wiedervorlagen')}</h2>
       <FollowUpList followUps={followUps} />
     </section>
   )

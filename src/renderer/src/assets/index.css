@@ -153,6 +153,12 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Thin scrollbars in the app chrome: the default one was a heavy grey bar beside the menu */
+  [data-sidebar='content'],
+  [data-testid='content-scroll'] {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
   /* H4: Tailwind's preflight sets `list-style: none` on every list, so the
      compose editor's bullet list rendered as plain lines - the markup was right,
      it just looked as if the button did nothing. Restore it inside the editor

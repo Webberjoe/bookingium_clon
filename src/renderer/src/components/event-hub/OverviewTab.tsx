@@ -203,9 +203,7 @@ export function OverviewTab({
 
       {/* ── Who takes part: one row each, changed in place ── */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-          {t('Beteiligte')}
-        </h3>
+        <h3 className="text-sm font-semibold mb-3">{t('Beteiligte')}</h3>
         <div className="divide-y rounded-lg border">
           <SwappableEntityCard
             compact
@@ -282,9 +280,7 @@ export function OverviewTab({
 
       {/* ── Event Details ── */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-          {t('Eventdetails')}
-        </h3>
+        <h3 className="text-sm font-semibold mb-4">{t('Eventdetails')}</h3>
 
         {isEditing ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -450,9 +446,7 @@ export function OverviewTab({
 
       {/* Maßnahmen (radio spots, posters …) booked for this show */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-          {t('Marketing')}
-        </h3>
+        <h3 className="text-sm font-semibold mb-4">{t('Marketing')}</h3>
         <MarketingActions
           scope={{ dealMemoId: event.id }}
           bandId={event.bandId}

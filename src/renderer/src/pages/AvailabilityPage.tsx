@@ -65,7 +65,7 @@ export default function AvailabilityPage() {
   const clashes = [...cells.values()].filter((cell) => cell.clash).length
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-h-0 w-full flex-col p-6">
       <ListPageHeader
         title={t('Belegungsplan')}
         description={t(
