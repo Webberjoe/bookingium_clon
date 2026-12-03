@@ -30,7 +30,7 @@ import {
 } from 'lucide-react'
 import { DuplicateEventWizard } from '@/components/event-wizard/DuplicateEventWizard'
 import { ShowFolderDialog } from '@/components/show-folder/ShowFolderDialog'
-import { STATUS_LABELS, STATUS_STYLES, formatDate } from '@/components/event-hub/constants'
+import { STATUS_STYLES, formatDate, statusText } from '@/components/event-hub/constants'
 import { OverviewTab } from '@/components/event-hub/OverviewTab'
 import { FinancialsTab } from '@/components/event-hub/FinancialsTab'
 import { SettlementTab } from '@/components/event-hub/SettlementTab'
@@ -178,7 +178,7 @@ export function EventHubPage() {
 
           <div className="flex items-center gap-2 shrink-0 mt-1">
             <Badge variant="outline" className={STATUS_STYLES[event.status] ?? ''}>
-              {STATUS_LABELS[event.status] ?? event.status}
+              {statusText(event)}
             </Badge>
 
             {isEditing ? (

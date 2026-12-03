@@ -22,7 +22,10 @@ export const DealMemoListItemDto = z.object({
   // The venue's city (Ort); null when unknown or not loaded (detail view)
   venueCity: z.string().nullable().default(null),
   // The tour it belongs to, '' for none
-  tour: z.string()
+  tour: z.string(),
+  // A held date: until when (YYYY-MM-DD) and which option (1 = first); null = none
+  optionUntil: z.string().nullable().default(null),
+  optionRank: z.number().nullable().default(null)
 })
 
 export type DealMemoListItemDto = z.infer<typeof DealMemoListItemDto>
@@ -136,7 +139,9 @@ export const CreateDealMemoInput = z.object({
   guaranteeVatRate: z.number().nullable().optional(),
   contractNotes: z.string().optional(),
   notes: z.string().optional().default(''),
-  tour: z.string().trim().max(200).optional()
+  tour: z.string().trim().max(200).optional(),
+  optionUntil: z.iso.date().nullable().optional(),
+  optionRank: z.number().int().min(1).max(9).nullable().optional()
 })
 
 export type CreateDealMemoInput = z.infer<typeof CreateDealMemoInput>

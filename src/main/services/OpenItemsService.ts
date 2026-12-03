@@ -27,8 +27,12 @@ const ORDER: Record<OpenItemDto['kind'], number> = {
   invoice: 2,
   hotel: 3,
   advancing: 4,
-  tickets: 5
+  tickets: 5,
+  option: 6
 }
+
+/** An option shows as an open point this many days before it runs out */
+export const OPTION_WARN_DAYS = 3
 
 /** #235: advancing is due this many days before a show */
 export const ADVANCING_DAYS = 21
@@ -87,7 +91,7 @@ export class OpenItemsService {
       string | null
     >`(select max(${schema.ticket_report.report_date}) from ${schema.ticket_report} where ${schema.ticket_report.deal_memo_id} = ${memo.id})`
 
-    const [contracts, deposits, shows, hotels, advancing, tickets] = await Promise.all([
+    const [contracts, deposits, shows, hotels, advancing, tickets, options] = await Promise.all([
       db
         .select({ ...base, date: memo.contract_sent_at })
         .from(memo)
@@ -166,6 +170,18 @@ export class OpenItemsService {
             isNotNull(schema.event_ticket_quota.quota),
             sql`coalesce(${lastReport}, '') < ${reportCutoff}`
           )
+        ),
+      db
+        .select({ ...base, until: memo.option_until, rank: memo.option_rank })
+        .from(memo)
+        .leftJoin(schema.band, eq(memo.band_id, schema.band.id))
+        .where(
+          and(
+            working,
+            eq(memo.status, 'pending'),
+            isNotNull(memo.option_until),
+            lte(memo.option_until, addDays(today, OPTION_WARN_DAYS))
+          )
         )
     ])
 
@@ -187,6 +203,7 @@ export class OpenItemsService {
       advancingStatus: null,
       advancingSince: null,
       lastReportAt: null,
+      optionRank: null,
       ...extra
     })
 
@@ -212,6 +229,9 @@ export class OpenItemsService {
       ),
       ...tickets.map((row) =>
         item('tickets', row, row.lastReport ?? row.eventDate, { lastReportAt: row.lastReport })
+      ),
+      ...options.map((row) =>
+        item('option', row, row.until ?? row.eventDate, { optionRank: row.rank })
       )
     ]
 

@@ -399,8 +399,8 @@ export const settingsEn: Record<string, string> = {
   'PIN festlegen…': 'Set PIN…',
   'PIN entfernen': 'Remove PIN',
   'Mitarbeiterzugang ausschalten': 'Switch off staff access',
-  'Die Daten selbst liegen weiterhin vollständig auf diesem Computer. Einzelne Verträge und Abrechnungen vor Mitarbeitern zu verbergen folgt in einem späteren Schritt.':
-    'The data itself is still entirely on this computer. Hiding individual contracts and settlements from staff follows in a later step.',
+  'Die Daten selbst liegen weiterhin vollständig auf diesem Computer. Einzelne Einträge (Events, Verträge, Abrechnungen, Dokumente) lassen sich auf ihrer Seite über das Mitarbeiter-Symbol freigeben oder verbergen.':
+    'The data itself is still entirely on this computer. Individual records (events, contracts, settlements, documents) can be shared or hidden on their page with the staff icon.',
   'Mitarbeiterzugang ausgeschaltet': 'Staff access switched off',
   'Mitarbeiterzugang eingeschaltet': 'Staff access switched on',
   'PIN entfernt': 'PIN removed',

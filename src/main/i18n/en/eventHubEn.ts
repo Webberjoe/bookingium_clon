@@ -199,5 +199,14 @@ export const eventHubEn: Record<string, string> = {
   'Noch keine Verkaufsmeldung.': 'No sales report yet.',
   Meldungen: 'Reports',
   'seit davor': 'since before',
-  'Meldung vom {{formatShortDate}} löschen': 'Delete report of {{formatShortDate}}'
+  'Meldung vom {{formatShortDate}} löschen': 'Delete report of {{formatShortDate}}',
+  'Die Band hat an diesem Tag schon:': 'The band is already booked that day:',
+  'Sperrtermin der Band:': "Band's blocked date:",
+  '{{rank}}. Option': 'Option {{rank}}',
+  '{{what}} bis {{date}}': '{{what}} until {{date}}',
+  'Option bis': 'Option until',
+  Rang: 'Rank',
+  'Rang der Option': 'Rank of the option',
+  'Bis wann der Veranstalter den Termin hält. Drei Tage vorher steht die Option unter „Offene Punkte“.':
+    'Until when the promoter holds the date. Three days before, the option shows under “Open points”.'
 }

@@ -42,6 +42,8 @@ export interface AppointmentFields {
   notes: string
   reminderMinutes: number | null
   record: AppointmentRecord | null
+  /** Only kept on a band: a Sperrtermin blocks that band */
+  blocksBand: boolean
 }
 
 /** Only on create: the invitation an appointment is taken over from never changes */
@@ -72,6 +74,7 @@ function columns(fields: AppointmentFields) {
     place: fields.place,
     notes: fields.notes,
     reminder_minutes: fields.reminderMinutes,
+    blocks_band: fields.blocksBand && fields.record?.type === 'band',
     ...recordColumns(fields.record)
   }
 }
@@ -121,6 +124,22 @@ export class AppointmentRepository {
 
   getById(id: number) {
     return this.select(eq(schema.appointment.id, id))[0] ?? null
+  }
+
+  /** A band's Sperrtermine covering `date` */
+  bandBlocksOn(bandId: number, date: string) {
+    return db
+      .select({ id: schema.appointment.id, title: schema.appointment.title })
+      .from(schema.appointment)
+      .where(
+        and(
+          eq(schema.appointment.band_id, bandId),
+          eq(schema.appointment.blocks_band, true),
+          lte(schema.appointment.start_date, date),
+          gte(schema.appointment.end_date, date)
+        )
+      )
+      .all()
   }
 
   getByIcalUid(uid: string) {

@@ -2,6 +2,7 @@ import { injectable, inject } from 'tsyringe'
 import { scheduleCalendarUpdate } from './CalendarFeedService'
 import { removeOwnerFolder } from '../utils/documentStorage'
 import { DealMemoRepository } from '../repositories/DealMemoRepository'
+import { AppointmentRepository } from '../repositories/AppointmentRepository'
 import type {
   CreateDealMemoInput,
   SetDealMemoStatusesInput,
@@ -11,7 +12,18 @@ import type { PaginationInput } from '../api/schemas/base.schema'
 
 @injectable()
 export class DealMemoService {
-  constructor(@inject(DealMemoRepository) private dealMemoRepository: DealMemoRepository) {}
+  constructor(
+    @inject(DealMemoRepository) private dealMemoRepository: DealMemoRepository,
+    @inject(AppointmentRepository) private appointmentRepository: AppointmentRepository
+  ) {}
+
+  /** What else the band has on `date`: other events and Sperrtermine (a double booking) */
+  bandDayConflicts(bandId: number, date: string, excludeId?: number) {
+    return {
+      events: this.dealMemoRepository.sameDayForBand(bandId, date, excludeId),
+      blocks: this.appointmentRepository.bandBlocksOn(bandId, date)
+    }
+  }
 
   async getAllDealMemosPaginated(pagination: PaginationInput & { tour?: string }) {
     return await this.dealMemoRepository.getAllPaginated(pagination)
@@ -110,5 +122,10 @@ export class DealMemoService {
   /** D3: whether an invoice still points at this event, which blocks a hard delete */
   async hasLinkedInvoice(id: number) {
     return await this.dealMemoRepository.hasLinkedInvoice(id)
+  }
+
+  /** Whether a settlement is recorded for this event, which also blocks a hard delete */
+  hasSettlement(id: number) {
+    return this.dealMemoRepository.hasSettlement(id)
   }
 }

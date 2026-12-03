@@ -39,5 +39,8 @@ export const openItemsEn: Record<string, string> = {
   'Show am {{formatShortDate}}: letzte Ticketmeldung vom {{formatShortDate2}}':
     'Show on {{formatShortDate}}: last ticket report of {{formatShortDate2}}',
   'Show am {{formatShortDate}}: noch keine Ticketmeldung':
-    'Show on {{formatShortDate}}: no ticket report yet'
+    'Show on {{formatShortDate}}: no ticket report yet',
+  '{{what}} seit {{formatShortDate}} abgelaufen: bestätigen, verlängern oder absagen':
+    '{{what}} expired on {{formatShortDate}}: confirm, extend or cancel',
+  '{{what}} läuft am {{formatShortDate}} ab': '{{what}} expires on {{formatShortDate}}'
 }

@@ -217,7 +217,9 @@ export class DealMemoRepository {
         performance_information: '',
         guarantee_cents: toNullableCents(input.guaranteeAmount ?? null),
         guarantee_vat_rate: input.guaranteeVatRate ?? null,
-        contract_notes: input.contractNotes ?? ''
+        contract_notes: input.contractNotes ?? '',
+        option_until: input.optionUntil ?? null,
+        option_rank: input.optionRank ?? null
       })
       .returning()
 
@@ -262,6 +264,8 @@ export class DealMemoRepository {
     if ('contractReturnedAt' in input)
       values.contract_returned_at = input.contractReturnedAt ?? null
     if ('tour' in input) values.tour = input.tour ?? ''
+    if ('optionUntil' in input) values.option_until = input.optionUntil ?? null
+    if ('optionRank' in input) values.option_rank = input.optionRank ?? null
     if ('radiusKm' in input) values.radius_km = input.radiusKm ?? null
     if ('radiusWeeksBefore' in input) values.radius_weeks_before = input.radiusWeeksBefore ?? null
     if ('radiusWeeksAfter' in input) values.radius_weeks_after = input.radiusWeeksAfter ?? null
@@ -393,5 +397,39 @@ export class DealMemoRepository {
       .from(schema.invoice)
       .where(eq(schema.invoice.deal_memo_id, id))
     return (rows[0]?.count ?? 0) > 0
+  }
+
+  /** The band's other live events on `date` (not cancelled, not archived) */
+  sameDayForBand(bandId: number, date: string, excludeId?: number) {
+    return db
+      .select({
+        id: schema.deal_memo.id,
+        name: schema.deal_memo.name,
+        status: schema.deal_memo.status,
+        venueName: schema.venue.name
+      })
+      .from(schema.deal_memo)
+      .leftJoin(schema.venue, eq(schema.deal_memo.venue_id, schema.venue.id))
+      .where(
+        and(
+          notArchived(),
+          eq(schema.deal_memo.band_id, bandId),
+          eq(schema.deal_memo.date, date),
+          ne(schema.deal_memo.status, 'cancelled'),
+          excludeId === undefined ? undefined : ne(schema.deal_memo.id, excludeId)
+        )
+      )
+      .all()
+  }
+
+  /** Whether the promoter's settlement of this event is recorded (a delete would cascade it) */
+  hasSettlement(id: number): boolean {
+    return Boolean(
+      db
+        .select({ id: schema.event_settlement.id })
+        .from(schema.event_settlement)
+        .where(eq(schema.event_settlement.deal_memo_id, id))
+        .get()
+    )
   }
 }

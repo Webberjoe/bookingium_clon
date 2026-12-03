@@ -1,5 +1,4 @@
 import { z } from 'zod'
-import { OpenItemKind } from './open_items.schema'
 
 /**
  * The steps of a show that the app tracks and that can be done outside the program
@@ -8,7 +7,16 @@ import { OpenItemKind } from './open_items.schema'
  * the promoter's settlement done by the accounting. All but the settlement are the kinds of
  * open points, so a ticked step is no open point any more.
  */
-export const EventStep = z.enum([...OpenItemKind.options, 'settlement'])
+// An option is no step: it ends by confirming or cancelling the event, not by a tick
+export const EventStep = z.enum([
+  'contract',
+  'deposit',
+  'invoice',
+  'hotel',
+  'advancing',
+  'tickets',
+  'settlement'
+])
 export type EventStep = z.infer<typeof EventStep>
 
 /** One ticked step of a show */

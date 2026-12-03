@@ -38,7 +38,9 @@ export class DealMemoMapper {
       venueId: entity.venue_id,
       venueName: entity.venue?.name ?? null,
       venueCity: entity.venueCity || null,
-      tour: entity.tour
+      tour: entity.tour,
+      optionUntil: entity.option_until ?? null,
+      optionRank: entity.option_rank ?? null
     }
   }
 

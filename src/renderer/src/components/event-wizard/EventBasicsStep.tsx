@@ -8,9 +8,10 @@ import {
   type SetWizardField,
   type WizardFormData
 } from '@/components/event-wizard/wizardState'
+import { BandDayConflicts } from '@/components/event-hub/BandDayConflicts'
 import { t } from '../../../../main/i18n/translate'
 
-/** Step 1: name, date, band and venue; warns when an agency booked the band that day */
+/** Step 1: name, date, band and venue; warns when the band is booked or blocked that day */
 export function EventBasicsStep({
   form,
   set,
@@ -91,6 +92,7 @@ export function EventBasicsStep({
               .join('; ')}
           </p>
         )}
+        <BandDayConflicts bandId={form.bandId} date={form.date} />
       </div>
 
       <div className="space-y-2">

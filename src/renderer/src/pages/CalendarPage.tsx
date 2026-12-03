@@ -39,6 +39,7 @@ import {
 import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
+import { STATUS_STYLES, statusText } from '@/components/event-hub/constants'
 import { getLanguage, t } from '../../../main/i18n/translate'
 
 // #254: day and month names and the date pattern in the UI language
@@ -54,18 +55,6 @@ function storedFilter(): CalendarFilter {
   } catch {
     return parseCalendarFilter(null)
   }
-}
-
-const STATUS_STYLES: Record<string, string> = {
-  confirmed: 'bg-green-100 text-green-800 border-green-200',
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200'
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  confirmed: t('Bestätigt'),
-  pending: t('Ausstehend'),
-  cancelled: t('Storniert')
 }
 
 export default function CalendarPage() {
@@ -490,7 +479,7 @@ export default function CalendarPage() {
                                 variant="outline"
                                 className={STATUS_STYLES[event.status] ?? ''}
                               >
-                                {STATUS_LABELS[event.status || 'pending'] ?? event.status}
+                                {statusText(event)}
                               </Badge>
                             </div>
                           </button>

@@ -100,6 +100,7 @@ function AppointmentForm({
   const [linkChoice, setLinkChoice] = useState<RecordChoice | null>(
     appointment?.record ? { id: appointment.record.id, label: appointment.record.name } : null
   )
+  const [blocksBand, setBlocksBand] = useState(appointment?.blocksBand ?? false)
   const [search, setSearch] = useState('')
   const choices = useRecordChoices(linkType, search, link)
   const settings = trpcReact.settings.get.useQuery()
@@ -163,7 +164,8 @@ function AppointmentForm({
       place,
       notes,
       reminderMinutes: reminder,
-      record: link && linkChoice ? { type: linkType, id: linkChoice.id } : null
+      record: link && linkChoice ? { type: linkType, id: linkChoice.id } : null,
+      blocksBand: link && linkType === 'band' && blocksBand
     }
     if (appointment) update.mutate({ id: appointment.id, ...fields })
     else create.mutate({ ...fields, icalUid: invitation?.uid ?? undefined })
@@ -347,6 +349,25 @@ function AppointmentForm({
                 selected={linkChoice}
                 onChoose={setLinkChoice}
               />
+              {linkType === 'band' && (
+                <div className="flex items-start gap-2">
+                  <Switch
+                    id="appointment-blocks-band"
+                    checked={blocksBand}
+                    onCheckedChange={setBlocksBand}
+                  />
+                  <div className="space-y-0.5">
+                    <Label htmlFor="appointment-blocks-band">
+                      {t('Band ist an diesen Tagen nicht verfügbar')}
+                    </Label>
+                    <p className="text-xs text-muted-foreground">
+                      {t(
+                        'Sperrtermin: Wer an einem dieser Tage ein Event für die Band anlegt, bekommt eine Warnung.'
+                      )}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>

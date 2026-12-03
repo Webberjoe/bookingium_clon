@@ -37,20 +37,8 @@ import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { EventSelectionActions } from '@/components/event-list/EventSelectionActions'
 import { keepShownRows } from '@/lib/rowSelection'
 import { isPastEvent, PAST_EVENT_ROW_CLASS } from '@/components/event-list/pastEvent'
+import { STATUS_STYLES, statusText } from '@/components/event-hub/constants'
 import { t, uiLocale } from '../../../main/i18n/translate'
-
-// TODO: create an enum or something for this to avoid hard-coded status strings everywhere
-const STATUS_STYLES: Record<string, string> = {
-  confirmed: 'bg-green-100 text-green-800 border-green-200',
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200'
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  confirmed: t('Bestätigt'),
-  pending: t('Ausstehend'),
-  cancelled: t('Storniert')
-}
 
 const ALL_TOURS = '__all__'
 
@@ -196,8 +184,8 @@ export function EventPage() {
       cell: (info) => {
         const status = (info.getValue() as string) || 'pending'
         return (
-          <Badge variant="outline" className={cn('capitalize', STATUS_STYLES[status] ?? '')}>
-            {STATUS_LABELS[status] ?? status}
+          <Badge variant="outline" className={cn('whitespace-nowrap', STATUS_STYLES[status] ?? '')}>
+            {statusText(info.row.original)}
           </Badge>
         )
       }
