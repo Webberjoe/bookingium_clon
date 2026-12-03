@@ -95,6 +95,10 @@ export const rentalEn: Record<string, string> = {
   offen: 'open',
   Meldeschein: 'Registration form',
   'noch keine Angaben': 'no details yet',
+  'Vermietung: Geburtsdatum, Staatsangehörigkeit, Ausweisnummer und Mitreisende stehen beim Gast. Eine neue Buchung übernimmt sie in den Meldeschein – ein Stammgast muss nichts neu angeben.':
+    'Rental: date of birth, nationality, ID document and companions are kept with the guest. A new booking takes them into the registration form, so a returning guest is not asked again.',
+  'Vermietung: Liegt die eigene Adresse in Österreich, rechnen neue Buchungen mit 10 % USt auf die Übernachtung statt 7 %.':
+    'Rental: with your own address in Austria, new bookings charge 10 % VAT on lodging instead of 7 %.',
   Geburtsdatum: 'Date of birth',
   Staatsangehörigkeit: 'Nationality',
   'z. B. deutsch': 'e.g. German',

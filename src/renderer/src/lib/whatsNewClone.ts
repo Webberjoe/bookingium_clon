@@ -4,6 +4,14 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.6': [
+    t(
+      'Vermietung: Geburtsdatum, Staatsangehörigkeit, Ausweisnummer und Mitreisende stehen beim Gast. Eine neue Buchung übernimmt sie in den Meldeschein – ein Stammgast muss nichts neu angeben.'
+    ),
+    t(
+      'Vermietung: Liegt die eigene Adresse in Österreich, rechnen neue Buchungen mit 10 % USt auf die Übernachtung statt 7 %.'
+    )
+  ],
   '2026.12.5': [
     t(
       'Vermietung: Die Buchung zeigt, was für den Meldeschein noch fehlt – Anschrift, Reisende, Geburtsdatum, Staatsangehörigkeit, die E-Mail für die digitale Gästekarte und in Österreich die Ausweisnummer ausländischer Gäste.'
