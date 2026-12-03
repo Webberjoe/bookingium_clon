@@ -1,6 +1,7 @@
 import {
   Building2,
   CalendarDays,
+  CalendarRange,
   Disc3,
   FileText,
   Guitar,
@@ -78,6 +79,13 @@ export const ROUTES = {
     group: t('Planung'),
     icon: ClipboardList,
     shortcut: '4'
+  },
+  // Bands by day: shows, options, other agencies' bookings and Sperrtermine
+  availability: {
+    path: '/availability',
+    title: t('Belegungsplan'),
+    group: t('Planung'),
+    icon: CalendarRange
   },
   // #289: the label copies of the releases
   releases: { path: '/releases', title: t('Releases'), group: t('Planung'), icon: Disc3 },

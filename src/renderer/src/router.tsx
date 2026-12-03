@@ -18,6 +18,7 @@ import BankPage from '@/pages/BankPage'
 import ReceiptPage from '@/pages/ReceiptPage'
 import TripPage from '@/pages/TripPage'
 import TourPage from '@/pages/TourPage'
+import AvailabilityPage from '@/pages/AvailabilityPage'
 import EventPage from '@/pages/EventPage'
 import EventHubPage from '@/pages/EventHubPage'
 import BandDetailPage from '@/pages/BandDetailPage'
@@ -148,6 +149,12 @@ const tourRoute = createRoute({
     tour: typeof search.tour === 'string' && search.tour ? search.tour : undefined
   }),
   component: TourPage
+})
+
+const availabilityRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.availability.path,
+  component: AvailabilityPage
 })
 
 const clubRoute = createRoute({
@@ -359,6 +366,7 @@ const routeTree = rootRoute.addChildren([
     receiptRoute,
     tripRoute,
     tourRoute,
+    availabilityRoute,
     clubRoute,
     festivalRoute,
     venueListRoute,

@@ -103,6 +103,10 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     description: t('Advancing und Ticketverkäufe aller Shows einer Tour'),
     aliases: ['tour', 'advancing', 'tickets', 'kontingent', 'vorverkauf', 'ticketkontingent']
   },
+  '/availability': {
+    description: t('Welche Band wann gebucht, angefragt oder verhindert ist'),
+    aliases: ['belegung', 'verfügbarkeit', 'sperrtermin', 'option', 'doppelbuchung', 'auslastung']
+  },
   '/trips': {
     description: t('Dienstreisen, Verpflegungspauschalen und Kilometergeld'),
     aliases: ['reise', 'reisekosten', 'dienstreise', 'spesen', 'verpflegung', 'kilometer']

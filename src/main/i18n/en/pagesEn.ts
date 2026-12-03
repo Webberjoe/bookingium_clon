@@ -450,5 +450,20 @@ export const pagesEn: Record<string, string> = {
     'Manage all clubs, halls and their capacities.',
   '{{plural}} filtern…': 'Filter {{plural}}…',
   '{{Neuen}} im Verzeichnis anlegen.': 'Add {{Neuen}} to the directory.',
-  'Der Entwurf liegt im Ordner Entwürfe.': 'The draft is in the Drafts folder.'
+  'Der Entwurf liegt im Ordner Entwürfe.': 'The draft is in the Drafts folder.',
+  'Welche Band wann gebucht, angefragt oder verhindert ist':
+    'Which band is booked, requested or unavailable when',
+  Belegungsplan: 'Availability',
+  'Doppelbuchungen sehen': 'Spot double bookings',
+  'Ein rot umrandeter Tag ist doppelt belegt: neben einer bestätigten Show oder einem Sperrtermin steht noch etwas. Sperrtermine legt man als Termin an der Band an („Band ist an diesen Tagen nicht verfügbar“).':
+    'A day outlined in red is double-booked: something else sits next to a confirmed show or a blocked date. Blocked dates are appointments on the band (“Band is not available on these days”).',
+  'Andere Agentur': 'Other agency',
+  Sperrtermin: 'Blocked date',
+  'Welche Band wann gebucht, angefragt oder verhindert ist. Ein Klick auf einen freien Tag legt dort ein Event an.':
+    'Which band is booked, requested or unavailable when. Clicking a free day creates an event there.',
+  'Voriger Monat': 'Previous month',
+  'Nächster Monat': 'Next month',
+  '{{count}} doppelt belegte Tage': '{{count}} double-booked days',
+  '{{band}} am {{date}} frei – Event anlegen': '{{band}} free on {{date}} – create event',
+  'Noch keine Bands angelegt.': 'No bands yet.'
 }
