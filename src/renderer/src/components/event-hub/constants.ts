@@ -1,4 +1,6 @@
 import { t, uiLocale } from '../../../../main/i18n/translate'
+import { formatShortDate } from '@/lib/utils'
+
 export const STATUS_STYLES: Record<string, string> = {
   confirmed:
     'bg-green-100 text-green-800 border-green-200 dark:bg-green-950 dark:text-green-300 dark:border-green-900',
@@ -12,6 +14,26 @@ export const STATUS_LABELS: Record<string, string> = {
   confirmed: t('Bestätigt'),
   pending: t('Ausstehend'),
   cancelled: t('Storniert')
+}
+
+/** A held date in words: "1. Option bis 12.12.2026", "Option bis …" without a rank */
+export function optionLabel(event: { optionUntil: string | null; optionRank: number | null }) {
+  if (!event.optionUntil) return ''
+  const what = event.optionRank ? t('{{rank}}. Option', { rank: event.optionRank }) : t('Option')
+  return t('{{what}} bis {{date}}', { what, date: formatShortDate(event.optionUntil) })
+}
+
+/** The status badge's text: a pending event with an option says which option it is */
+export function statusText(event: {
+  status: string
+  optionUntil?: string | null
+  optionRank?: number | null
+}): string {
+  const status = event.status || 'pending'
+  if (status === 'pending' && event.optionUntil) {
+    return optionLabel({ optionUntil: event.optionUntil, optionRank: event.optionRank ?? null })
+  }
+  return STATUS_LABELS[status] ?? status
 }
 
 export function formatDate(iso: string): string {

@@ -24,6 +24,12 @@ export const PaginationInput = z.object({
 })
 export type PaginationInput = z.infer<typeof PaginationInput>
 
+/** A list's month filter, "YYYY-MM" as <input type="month"> gives it */
+export const MonthInput = z
+  .string()
+  .regex(/^\d{4}-\d{2}$/)
+  .optional()
+
 // Generic paginated response schema
 export const createPaginatedResponse = <T extends z.ZodTypeAny>(itemSchema: T) =>
   z.object({

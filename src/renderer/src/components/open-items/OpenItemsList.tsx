@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Clock,
   FileSignature,
+  Hourglass,
   IdCard,
   Receipt,
   Ticket,
@@ -28,7 +29,8 @@ function Row({
   onToggle?: (item: OpenItemDto) => void
   children: React.ReactNode
 }) {
-  if (selected) {
+  // An option is not ticked as done: it ends by confirming or cancelling the event
+  if (selected && item.kind !== 'option') {
     return (
       <label className="group flex cursor-pointer items-start gap-3 rounded-sm text-sm">
         <input
@@ -60,6 +62,7 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   hotel: BedDouble,
   advancing: ClipboardList,
   tickets: Ticket,
+  option: Hourglass,
   // Branchenprofil (clone), rental edition
   registration: IdCard,
   block: CalendarX,

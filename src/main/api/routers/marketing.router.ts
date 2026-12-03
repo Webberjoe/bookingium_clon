@@ -31,6 +31,7 @@ import {
   type MarketingPriority,
   type MarketingStatus
 } from '../schemas/marketing.schema'
+import { localIsoDate } from '../../utils/localDate'
 
 const t = initTRPC.create()
 const service = container.resolve(MarketingService)
@@ -109,10 +110,7 @@ export const marketingRouter = t.router({
         title: 'Als CSV-Datei exportieren',
         defaultPath: join(
           app.getPath('documents'),
-          `Marketing-Atlas ${band} ${new Date().toISOString().slice(0, 10)}.csv`.replace(
-            /[\\/:*?"<>|]/g,
-            '-'
-          )
+          `Marketing-Atlas ${band} ${localIsoDate()}.csv`.replace(/[\\/:*?"<>|]/g, '-')
         ),
         filters: [{ name: 'CSV-Datei', extensions: ['csv'] }]
       }

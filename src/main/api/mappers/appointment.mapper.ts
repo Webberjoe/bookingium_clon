@@ -16,7 +16,8 @@ export class AppointmentMapper {
       notes: appointment.notes,
       reminderMinutes: appointment.reminder_minutes,
       record: this.record(row),
-      icalUid: appointment.ical_uid
+      icalUid: appointment.ical_uid,
+      blocksBand: appointment.blocks_band
     }
   }
 

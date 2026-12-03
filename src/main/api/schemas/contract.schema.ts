@@ -39,7 +39,9 @@ export const ContractDataSchema = z.object({
     contractNotes: z.string(),
     notes: z.string(),
     deal: z.string(),
-    posters: z.string()
+    posters: z.string(),
+    // The held date's end: how long an offer stands (Angebot)
+    optionUntil: z.string().nullable().default(null)
   }),
   band: z
     .object({

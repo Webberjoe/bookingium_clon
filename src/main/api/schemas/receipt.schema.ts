@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { PaginationInput, createPaginatedResponse } from './base.schema'
+import { MonthInput, PaginationInput, createPaginatedResponse } from './base.schema'
 import { DATEV_CATEGORY_LABELS, DatevCategory } from './datev.schema'
 
 // #225: received documents (Belege) - incoming invoices, credit card and cash receipts,
@@ -79,7 +79,9 @@ export const PaginatedReceiptResponse = createPaginatedResponse(ReceiptDto)
 export const ReceiptListInput = PaginationInput.extend({
   category: ReceiptCategory.optional(),
   /** Only receipts not handed to DATEV yet */
-  notSent: z.boolean().optional()
+  notSent: z.boolean().optional(),
+  /** Only receipts dated in this month */
+  month: MonthInput
 })
 export type ReceiptListInput = z.infer<typeof ReceiptListInput>
 

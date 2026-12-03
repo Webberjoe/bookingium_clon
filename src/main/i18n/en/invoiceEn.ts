@@ -160,5 +160,13 @@ export const invoiceEn: Record<string, string> = {
   Betrag: 'Amount',
   'Diese Rechnung wurde in DATEV erstellt. Bitte stornieren Sie sie auch in DATEV und tragen Sie hier die Nummer der Stornorechnung aus DATEV ein. Die Stornorechnung wird dann nicht von hier an DATEV übergeben. Das lässt sich nicht rückgängig machen.':
     'This invoice was created in DATEV. Please cancel it in DATEV as well and enter the number of the cancellation invoice from DATEV here. The cancellation invoice will then not be handed over to DATEV from here. This cannot be undone.',
-  'Nummer der Stornorechnung aus DATEV': 'Number of the cancellation invoice from DATEV'
+  'Nummer der Stornorechnung aus DATEV': 'Number of the cancellation invoice from DATEV',
+  Mahnungen: 'Overdue notices',
+  'Was eine Mahnung zusätzlich verlangt. Jede Mahnung zählt mit (1. Mahnung, 2. Mahnung …); die Zahlungserinnerung davor bleibt ohne Kosten.':
+    'What an overdue notice adds. Each notice is numbered (notice 1, notice 2 …); the payment reminder before it stays free of charge.',
+  Mahngebühr: 'Dunning fee',
+  Verzugszinsen: 'Default interest',
+  '% pro Jahr': '% a year',
+  'Leer oder 0 lässt es weg. Unter Firmen sind es meist 9 Prozentpunkte über dem Basiszinssatz der Bundesbank (§ 288 BGB), gerechnet ab Fälligkeit. Die Mahnung nennt dann Gebühr, Zinsen und den neuen Gesamtbetrag über den Platzhalter {Mahnkosten}.':
+    'Empty or 0 leaves it out. Between businesses it is usually 9 points above the Bundesbank base rate (§ 288 BGB), counted from the due date. The notice then states fee, interest and the new total through the placeholder {Mahnkosten}.'
 }

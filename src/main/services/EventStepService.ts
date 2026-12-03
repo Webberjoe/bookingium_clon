@@ -1,5 +1,6 @@
 import { inject, injectable } from 'tsyringe'
 import { EventStepRepository } from '../repositories/EventStepRepository'
+import { AdvancingService } from './AdvancingService'
 import type {
   EventStepDoneDto,
   SetEventStepInput,
@@ -11,7 +12,17 @@ import { EventStep } from '../api/schemas/event_step.schema'
 /** Steps of a show ticked as done outside the program ("extern erledigt") */
 @injectable()
 export class EventStepService {
-  constructor(@inject(EventStepRepository) private repository: EventStepRepository) {}
+  constructor(
+    @inject(EventStepRepository) private repository: EventStepRepository,
+    @inject(AdvancingService) private advancing: AdvancingService
+  ) {}
+
+  /** Advancing ticked as done is "Abgeschlossen" too, so it needs no second click */
+  private completeAdvancing(eventId: number): void {
+    if (this.advancing.get(eventId).status !== 'done') {
+      this.advancing.setStage({ eventId, status: 'done' })
+    }
+  }
 
   list(eventId: number): EventStepDoneDto[] {
     return this.repository.listByEvent(eventId).map((row) => ({
@@ -23,8 +34,10 @@ export class EventStepService {
   /** Ticks or unticks a step and returns the event's ticked steps */
   set(input: SetEventStepInput): EventStepDoneDto[] {
     if (!this.repository.eventExists(input.eventId)) throw new Error('Event nicht gefunden')
-    if (input.done) this.repository.tick(input.eventId, input.step)
-    else this.repository.untick(input.eventId, input.step)
+    if (input.done) {
+      this.repository.tick(input.eventId, input.step)
+      if (input.step === 'advancing') this.completeAdvancing(input.eventId)
+    } else this.repository.untick(input.eventId, input.step)
     return this.list(input.eventId)
   }
 
@@ -37,6 +50,12 @@ export class EventStepService {
       seen.add(key)
       return true
     })
-    return { changed: this.repository.setMany(steps, input.done) }
+    const changed = this.repository.setMany(steps, input.done)
+    if (input.done) {
+      for (const { eventId, step } of changed) {
+        if (step === 'advancing') this.completeAdvancing(eventId)
+      }
+    }
+    return { changed }
   }
 }

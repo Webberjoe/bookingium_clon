@@ -16,7 +16,7 @@ import {
   type UpsertCompanyInvoiceSettingsInput,
   type UpdateInvoiceInput
 } from '../api/schemas/invoice.schema'
-import type { PaginationInput } from '../api/schemas/base.schema'
+import type { InvoiceListInput } from '../api/schemas/invoice.schema'
 
 const STATUS_LABELS: Record<InvoiceStatus, string> = {
   draft: 'Entwurf',
@@ -34,7 +34,7 @@ export class InvoiceService {
     @inject(InvoiceSettingsRepository) private invoiceSettingsRepository: InvoiceSettingsRepository
   ) {}
 
-  async getAllInvoicesPaginated(pagination: PaginationInput) {
+  async getAllInvoicesPaginated(pagination: InvoiceListInput) {
     return await this.invoiceRepository.getAllPaginated(pagination)
   }
 
@@ -102,17 +102,6 @@ export class InvoiceService {
   async setInvoiceStatus(id: number, status: InvoiceStatus, datevCancellationNumber?: number) {
     const existing = await this.requireInvoice(id)
     this.assertStatusChange(existing.status as InvoiceStatus, status, existing.kind as InvoiceKind)
-    // An invoice written in DATEV is cancelled there too: its Stornorechnung takes DATEV's number
-    if (
-      status === 'cancelled' &&
-      existing.status !== 'cancelled' &&
-      existing.created_in_datev &&
-      !datevCancellationNumber
-    ) {
-      throw new Error(
-        'Die Rechnung wurde in DATEV erstellt – bitte die Nummer der Stornorechnung aus DATEV eintragen.'
-      )
-    }
     const updated = await this.invoiceRepository.setStatus(id, status, datevCancellationNumber)
     scheduleFollowUpCalendarUpdate()
     return updated

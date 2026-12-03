@@ -27,6 +27,8 @@ export function useEventSteps(eventId: number) {
       utils.eventStep.list.setData({ eventId }, saved)
       // A ticked step is no open point any more (dashboard and event page)
       void utils.dashboard.openItems.invalidate()
+      // ticking Advancing also sets its status to Abgeschlossen
+      void utils.advancing.invalidate()
     },
     onError: (error, _input, context) => {
       utils.eventStep.list.setData({ eventId }, context?.previous)

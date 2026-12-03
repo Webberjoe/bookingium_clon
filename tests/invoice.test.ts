@@ -51,6 +51,76 @@ describe('InvoiceService', () => {
     expect(b.invoice_number).toBe((a.invoice_number ?? 0) + 1)
   })
 
+  it('lists only the invoices issued in the chosen month', async () => {
+    const companies = container.resolve(CompanyService)
+    const invoices = container.resolve(InvoiceService)
+    const company = await companies.createCompany(issuer)
+    const line = {
+      description: 'A',
+      quantity: 1,
+      unitPriceNet: 100,
+      taxRate: 19,
+      taxCode: 'standard' as const
+    }
+    const october = await invoices.createInvoice({
+      companyId: company.id,
+      issueDate: '2026-10-15',
+      lineItems: [line]
+    })
+    await invoices.createInvoice({
+      companyId: company.id,
+      issueDate: '2026-11-02',
+      lineItems: [line]
+    })
+
+    const listed = await invoices.getAllInvoicesPaginated({
+      page: 1,
+      pageSize: 50,
+      month: '2026-10'
+    })
+    expect(listed.items.map((invoice) => invoice.id)).toEqual([october.id])
+    expect(listed.total).toBe(1)
+  })
+
+  it('lists the open and the overdue invoices for the dashboard tiles', async () => {
+    const companies = container.resolve(CompanyService)
+    const invoices = container.resolve(InvoiceService)
+    const company = await companies.createCompany({ ...issuer, name: 'Due Filter GmbH' })
+    const line = {
+      description: 'A',
+      quantity: 1,
+      unitPriceNet: 100,
+      taxRate: 19,
+      taxCode: 'standard' as const
+    }
+    const draft = await invoices.createInvoice({ companyId: company.id, lineItems: [line] })
+    const late = await invoices.createInvoice({
+      companyId: company.id,
+      status: 'issued',
+      issueDate: '2020-01-01',
+      dueDate: '2020-01-15',
+      lineItems: [line]
+    })
+    const notYet = await invoices.createInvoice({
+      companyId: company.id,
+      status: 'issued',
+      issueDate: '2020-01-02',
+      dueDate: '2999-01-01',
+      lineItems: [line]
+    })
+    const ids = async (due: 'open' | 'overdue') =>
+      (await invoices.getAllInvoicesPaginated({ page: 1, pageSize: 100, due })).items.map(
+        (invoice) => invoice.id
+      )
+
+    const open = await ids('open')
+    expect(open).toEqual(expect.arrayContaining([late.id, notYet.id]))
+    expect(open).not.toContain(draft.id)
+    const overdue = await ids('overdue')
+    expect(overdue).toContain(late.id)
+    expect(overdue).not.toContain(notYet.id)
+  })
+
   it('two issuers number independently', async () => {
     const companies = container.resolve(CompanyService)
     const invoices = container.resolve(InvoiceService)

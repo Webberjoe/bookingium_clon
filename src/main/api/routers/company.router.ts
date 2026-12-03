@@ -50,6 +50,11 @@ export const companyRouter = t.router({
     return CompanyMapper.toDtoList(await companyService.listCompaniesByInvoiceContact(input))
   }),
 
+  /** Branches and subsidiaries of a company (company page) */
+  listByParent: t.procedure.input(z.number()).query(async ({ input }) => {
+    return CompanyMapper.toDtoList(await companyService.listCompaniesByParent(input))
+  }),
+
   getById: t.procedure.input(z.object({ id: z.number() })).query(async ({ input }) => {
     const company = await companyService.getCompanyById(input.id)
     return company ? CompanyMapper.toDto(company) : null

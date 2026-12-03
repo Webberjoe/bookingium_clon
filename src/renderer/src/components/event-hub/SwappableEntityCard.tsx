@@ -80,7 +80,7 @@ export function SwappableEntityCard({
   if (compact) {
     return (
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
-        <span className="flex w-40 shrink-0 items-center gap-2 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <span className="flex w-40 shrink-0 items-center gap-2 text-xs font-medium text-muted-foreground">
           {icon}
           {title}
         </span>
@@ -123,7 +123,7 @@ export function SwappableEntityCard({
     <Card className="flex flex-col">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium uppercase tracking-wider">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
             {icon}
             {title}
           </div>

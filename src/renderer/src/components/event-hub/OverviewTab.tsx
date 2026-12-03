@@ -31,6 +31,8 @@ import { SwappableEntityCard } from './SwappableEntityCard'
 import { EventStatusLine } from './EventStatusLine'
 import { Tip } from '@/components/Tip'
 import { ReadOnlyField } from './ReadOnlyField'
+import { optionLabel } from './constants'
+import { BandDayConflicts } from './BandDayConflicts'
 import { formatCapacity } from '../../../../main/api/schemas/capacity'
 import { MarketingActions } from '@/components/band/marketing/MarketingActions'
 import { t } from '../../../../main/i18n/translate'
@@ -59,6 +61,10 @@ export function OverviewTab({
   const [status, setStatus] = useSyncedState(event.status)
   const [notes, setNotes] = useSyncedState(event.notes)
   const [tour, setTour] = useSyncedState(event.tour)
+  const [optionUntil, setOptionUntil] = useSyncedState(event.optionUntil ?? '')
+  const [optionRank, setOptionRank] = useSyncedState(event.optionRank?.toString() ?? '')
+  const optionDirty =
+    optionUntil !== (event.optionUntil ?? '') || optionRank !== (event.optionRank?.toString() ?? '')
   // Radius clause override: text drafts, '' = inherit from the venue or the default
   const [radiusKm, setRadiusKm] = useSyncedState(event.radiusKm?.toString() ?? '')
   const [weeksBefore, setWeeksBefore] = useSyncedState(event.radiusWeeksBefore?.toString() ?? '')
@@ -76,6 +82,7 @@ export function OverviewTab({
     status !== event.status ||
     notes !== event.notes ||
     tour !== event.tour ||
+    optionDirty ||
     radiusDirty
 
   // What the event inherits: its venue's clause, else the default for the venue kind
@@ -92,6 +99,8 @@ export function OverviewTab({
       setStatus(event.status)
       setNotes(event.notes)
       setTour(event.tour)
+      setOptionUntil(event.optionUntil ?? '')
+      setOptionRank(event.optionRank?.toString() ?? '')
       setRadiusKm(event.radiusKm?.toString() ?? '')
       setWeeksBefore(event.radiusWeeksBefore?.toString() ?? '')
       setWeeksAfter(event.radiusWeeksAfter?.toString() ?? '')
@@ -158,6 +167,9 @@ export function OverviewTab({
       status,
       notes,
       tour: tour.trim(),
+      // An option only holds while the event is pending; confirming or cancelling ends it
+      optionUntil: status === 'pending' ? optionUntil || null : null,
+      optionRank: status === 'pending' && optionRank ? Number(optionRank) : null,
       ...(radiusDirty && radiusParsed.ok ? radiusParsed.value : {})
     })
   }
@@ -193,9 +205,7 @@ export function OverviewTab({
 
       {/* ── Who takes part: one row each, changed in place ── */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-3">
-          {t('Beteiligte')}
-        </h3>
+        <h3 className="text-sm font-semibold mb-3">{t('Beteiligte')}</h3>
         <div className="divide-y rounded-lg border">
           <SwappableEntityCard
             compact
@@ -279,9 +289,7 @@ export function OverviewTab({
 
       {/* ── Event Details ── */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-          {t('Eventdetails')}
-        </h3>
+        <h3 className="text-sm font-semibold mb-4">{t('Eventdetails')}</h3>
 
         {isEditing ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -304,6 +312,10 @@ export function OverviewTab({
                   value={date}
                   onChange={(e) => setDate(e.target.value)}
                 />
+                {/* Branchenprofil (clone): a stay warns per unit instead (components/rental) */}
+                {currentEdition() !== 'rental' && (
+                  <BandDayConflicts bandId={event.bandId} date={date} excludeId={event.id} />
+                )}
               </div>
 
               <div className="space-y-2">
@@ -319,6 +331,44 @@ export function OverviewTab({
                   </SelectContent>
                 </Select>
               </div>
+
+              {status === 'pending' && (
+                <div className="grid grid-cols-[1fr_8rem] gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="optionUntil">{t('Option bis')}</Label>
+                    <Input
+                      id="optionUntil"
+                      type="date"
+                      value={optionUntil}
+                      onChange={(e) => setOptionUntil(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{t('Rang')}</Label>
+                    <Select
+                      value={optionRank || 'none'}
+                      onValueChange={(value) => setOptionRank(value === 'none' ? '' : value)}
+                    >
+                      <SelectTrigger aria-label={t('Rang der Option')}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">–</SelectItem>
+                        {['1', '2', '3', '4'].map((rank) => (
+                          <SelectItem key={rank} value={rank}>
+                            {t('{{rank}}. Option', { rank })}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <p className="col-span-2 text-xs text-muted-foreground">
+                    {t(
+                      'Bis wann der Veranstalter den Termin hält. Drei Tage vorher steht die Option unter „Offene Punkte“.'
+                    )}
+                  </p>
+                </div>
+              )}
 
               {isFieldShown('project') && (
                 <div className="space-y-2">
@@ -389,6 +439,9 @@ export function OverviewTab({
                 placeholder={t('Keiner Tour zugeordnet')}
               />
             )}
+            {event.status === 'pending' && event.optionUntil && (
+              <ReadOnlyField label={t('Option')} value={optionLabel(event)} />
+            )}
             {mapPreview.enabled && inheritedRadius && (
               <ReadOnlyField
                 label={t('Gebietsschutz')}
@@ -409,9 +462,7 @@ export function OverviewTab({
 
       {/* Maßnahmen (radio spots, posters …) booked for this show */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4">
-          {t('Marketing')}
-        </h3>
+        <h3 className="text-sm font-semibold mb-4">{t('Marketing')}</h3>
         <MarketingActions
           scope={{ dealMemoId: event.id }}
           bandId={event.bandId}

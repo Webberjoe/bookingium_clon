@@ -268,7 +268,7 @@ export class ExportService {
         }
       }
       case 'invoices': {
-        const result = await this.invoices.getAllInvoicesPaginated(query)
+        const result = await this.invoices.getAllInvoicesPaginated({ ...query, month: input.month })
         return {
           name,
           columns: [

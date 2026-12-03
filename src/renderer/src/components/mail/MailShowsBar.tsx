@@ -15,8 +15,9 @@ import {
 import type { MessageDetail } from '../../../../main/mailclient/core/types'
 import { t } from '../../../../main/i18n/translate'
 import { isFieldShown } from '../../../../main/edition/edition'
+import { localIsoDate } from '../../../../main/utils/localDate'
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => localIsoDate()
 
 function ShowRow({ show, message }: { show: MailShowDto; message: MessageDetail }) {
   const utils = trpcReact.useUtils()

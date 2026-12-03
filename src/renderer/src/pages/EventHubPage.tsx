@@ -24,13 +24,14 @@ import {
   X,
   Check,
   FileSignature,
+  FileText,
   Copy,
   FolderInput,
   Trash2
 } from 'lucide-react'
 import { DuplicateEventWizard } from '@/components/event-wizard/DuplicateEventWizard'
 import { ShowFolderDialog } from '@/components/show-folder/ShowFolderDialog'
-import { STATUS_LABELS, STATUS_STYLES, formatDate } from '@/components/event-hub/constants'
+import { STATUS_STYLES, formatDate, statusText } from '@/components/event-hub/constants'
 import { OverviewTab } from '@/components/event-hub/OverviewTab'
 import { FinancialsTab } from '@/components/event-hub/FinancialsTab'
 import { SettlementTab } from '@/components/event-hub/SettlementTab'
@@ -87,6 +88,10 @@ export function EventHubPage() {
   const [cancelSignal, setCancelSignal] = useState(0)
 
   const handleEdit = () => setIsEditing(true)
+  const openContract = () =>
+    navigate({ to: '/events/$eventId/contract/print', params: { eventId: String(eventId) } })
+  const openOffer = () =>
+    navigate({ to: '/events/$eventId/offer/print', params: { eventId: String(eventId) } })
 
   const handleSaveAll = () => {
     setSaveSignal((n) => n + 1)
@@ -179,7 +184,7 @@ export function EventHubPage() {
 
           <div className="flex items-center gap-2 shrink-0 mt-1">
             <Badge variant="outline" className={STATUS_STYLES[event.status] ?? ''}>
-              {STATUS_LABELS[event.status] ?? event.status}
+              {statusText(event)}
             </Badge>
 
             {isEditing ? (
@@ -195,7 +200,7 @@ export function EventHubPage() {
               </>
             ) : (
               <>
-                {/* Branchenprofil (clone): show folders and the concert contract are music only */}
+                {/* Branchenprofil (clone): show folders, offer and concert contract are music only */}
                 {isModuleShown('tours') && (
                   <Button
                     size="sm"
@@ -208,17 +213,25 @@ export function EventHubPage() {
                     {t('Show-Ordner')}
                   </Button>
                 )}
-                {isModuleShown('contract') && (
+                {/* Until the show is confirmed the offer is the paper that goes out; the
+                    contract after that. The other one stays under "…" */}
+                {!isModuleShown('contract') ? null : event.status === 'pending' ? (
                   <Button
                     size="sm"
                     variant="outline"
                     className="gap-1.5"
-                    onClick={() =>
-                      navigate({
-                        to: '/events/$eventId/contract/print',
-                        params: { eventId: String(event.id) }
-                      })
-                    }
+                    onClick={openOffer}
+                    title={t('Angebot drucken / als PDF speichern')}
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    {t('Angebot')}
+                  </Button>
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="gap-1.5"
+                    onClick={openContract}
                     title={t('Auftrittsvertrag drucken / als PDF speichern')}
                   >
                     <FileSignature className="h-3.5 w-3.5" />
@@ -233,6 +246,23 @@ export function EventHubPage() {
                 </Button>
                 <MoreActions
                   actions={[
+                    ...(!isModuleShown('contract')
+                      ? []
+                      : [
+                          event.status === 'pending'
+                            ? {
+                                label: t('Vertrag'),
+                                icon: <FileSignature className="h-3.5 w-3.5" />,
+                                title: t('Auftrittsvertrag drucken / als PDF speichern'),
+                                onSelect: openContract
+                              }
+                            : {
+                                label: t('Angebot'),
+                                icon: <FileText className="h-3.5 w-3.5" />,
+                                title: t('Angebot drucken / als PDF speichern'),
+                                onSelect: openOffer
+                              }
+                        ]),
                     {
                       label: t('Duplizieren…'),
                       icon: <Copy className="h-3.5 w-3.5" />,

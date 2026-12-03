@@ -20,6 +20,10 @@ export class CompanyService {
     return await this.companyRepository.getAllPaginated(pagination)
   }
 
+  async listCompaniesByParent(parentId: number) {
+    return await this.companyRepository.listByParent(parentId)
+  }
+
   async listCompaniesByInvoiceContact(personId: number) {
     return await this.companyRepository.listByInvoiceContact(personId)
   }

@@ -18,7 +18,7 @@ import {
 import { datevMail, datevRefusal, sendDatevMail } from '../mail/datevSend'
 import { DATEV_CATEGORY_LABELS, DatevCategory } from '../api/schemas/datev.schema'
 import { saveEmailPdf } from '../mail/emailPdf'
-import { invoiceEmail, type Lang } from '../mail/invoiceEmail'
+import { invoiceEmail, nextDunningLevel, type Lang } from '../mail/invoiceEmail'
 import { invoiceComposes, type DocumentCompose } from '../mail/invoiceSend'
 import { mailClient } from '../mailclient/MailClientService'
 import { DatevService } from '../services/DatevService'
@@ -114,7 +114,15 @@ export function registerDocumentMailIpc(): void {
         const settings = container.resolve(SettingsService).get()
         const sender = documentSender(settings)
         if ('error' in sender) return { success: false, ...sender }
-        const draft = invoiceEmail(data, lang, mailTemplateText(kind, lang))
+        const dunning =
+          kind === 'dunning'
+            ? {
+                level: nextDunningLevel(data.invoice.emails),
+                fee: settings.dunningFee,
+                interestRate: settings.dunningInterestRate
+              }
+            : null
+        const draft = invoiceEmail(data, lang, mailTemplateText(kind, lang), new Date(), dunning)
         const name = fileName.replace(/\.pdf$/i, '')
         const { pdf, eInvoice } = await documentPdf(event.sender, name, invoiceId)
         const pdfPath = await saveEmailPdf({ pdf, fileName: name })

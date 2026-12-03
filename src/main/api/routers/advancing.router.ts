@@ -7,6 +7,7 @@ import {
   MailShowsInput,
   SaveAdvancingInput,
   SetStageInput,
+  CompleteManyInput,
   SaveTicketQuotaInput,
   SaveTicketReportInput,
   TourOverviewInput
@@ -67,6 +68,14 @@ export const advancingRouter = t.router({
   setStage: t.procedure.input(SetStageInput).mutation(({ input }) => {
     try {
       return service.setStage(input)
+    } catch (error) {
+      throw badRequest(error, 'Advancing konnte nicht gespeichert werden')
+    }
+  }),
+
+  completeMany: t.procedure.input(CompleteManyInput).mutation(({ input }) => {
+    try {
+      return service.completeMany(input)
     } catch (error) {
       throw badRequest(error, 'Advancing konnte nicht gespeichert werden')
     }

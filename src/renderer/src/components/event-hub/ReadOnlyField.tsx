@@ -8,7 +8,7 @@ interface ReadOnlyFieldProps {
 export function ReadOnlyField({ label, value, placeholder = '—', className }: ReadOnlyFieldProps) {
   return (
     <div className={`space-y-1 ${className ?? ''}`}>
-      <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{label}</p>
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
       {value ? (
         <p className="text-sm leading-relaxed whitespace-pre-wrap">{value}</p>
       ) : (

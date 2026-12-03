@@ -160,7 +160,7 @@ export function StaffAccessCard() {
         )}
         <p className="text-xs text-muted-foreground">
           {t(
-            'Die Daten selbst liegen weiterhin vollständig auf diesem Computer. Einzelne Verträge und Abrechnungen vor Mitarbeitern zu verbergen folgt in einem späteren Schritt.'
+            'Die Daten selbst liegen weiterhin vollständig auf diesem Computer. Einzelne Einträge (Events, Verträge, Abrechnungen, Dokumente) lassen sich auf ihrer Seite über das Mitarbeiter-Symbol freigeben oder verbergen.'
           )}
         </p>
       </CardContent>

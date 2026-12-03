@@ -242,6 +242,11 @@ describe('receipts', () => {
       receipts.list({ page: 1, pageSize: 50, search: 'taxi' }).items.map((r) => r.receipt.file_name)
     ).toEqual(['Alt.pdf'])
     expect(receipts.list({ page: 1, pageSize: 50, category: 'credit_card' }).total).toBe(1)
+    expect(
+      receipts
+        .list({ page: 1, pageSize: 50, month: '2026-10' })
+        .items.map((r) => r.receipt.file_name)
+    ).toEqual(['Alt.pdf'])
   })
 
   it('lists receipts of companies with a DATEV address for their category until handed over', async () => {

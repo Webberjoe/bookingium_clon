@@ -43,7 +43,9 @@ const DEFAULTS = {
   invoiceMailAccountId: '',
   // New customers start at DATEV's first debtor account
   nextCustomerNumber: 10000,
-  openItemsHotelDays: 30
+  openItemsHotelDays: 30,
+  dunningFee: 0,
+  dunningInterestRate: 0
 }
 
 beforeAll(() => {

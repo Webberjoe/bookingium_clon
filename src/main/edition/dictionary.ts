@@ -860,7 +860,52 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   'Deal-Details': ['Details', 'Details'],
 
   // Import menu
-  'Importieren: Tourdaten, Agenturbuchungen, Listen': ['Importieren: Listen', 'Import: lists']
+  'Importieren: Tourdaten, Agenturbuchungen, Listen': ['Importieren: Listen', 'Import: lists'],
+
+  // Sperrtermine and the double-booking warning (main app 1.13)
+  'Band ist an diesen Tagen nicht verfügbar': [
+    '[K.Der] ist an diesen Tagen nicht verfügbar',
+    '[k.Sg] is not available on these days'
+  ],
+  'Sperrtermin: Wer an einem dieser Tage ein Event für die Band anlegt, bekommt eine Warnung.': [
+    'Sperrtermin: Wer an einem dieser Tage [A.einen] für [K.den] anlegt, bekommt eine Warnung.',
+    'Blocked dates: creating [a.a] for [k.the] on one of these days shows a warning.'
+  ],
+  'Die Band hat an diesem Tag schon:': [
+    '[K.Der] hat an diesem Tag schon:',
+    '[k.The] is already booked that day:'
+  ],
+  'Sperrtermin der Band:': ['Sperrtermin [K.des]:', "[k.Sg]'s blocked date:"],
+  'Kein Management (Firma der Band)': [
+    'Keine Vertretung (Firma [K.des])',
+    "No representative ([k.sg]'s company)"
+  ],
+  'Die Daten selbst liegen weiterhin vollständig auf diesem Computer. Einzelne Einträge (Events, Verträge, Abrechnungen, Dokumente) lassen sich auf ihrer Seite über das Mitarbeiter-Symbol freigeben oder verbergen.':
+    [
+      'Die Daten selbst liegen weiterhin vollständig auf diesem Computer. Einzelne Einträge ([A.pl], Rechnungen, Dokumente) lassen sich auf ihrer Seite über das Mitarbeiter-Symbol freigeben oder verbergen.',
+      'The data itself is still entirely on this computer. Individual records ([a.pl], invoices, documents) can be shared or hidden on their page with the staff icon.'
+    ],
+
+  // Auswertung (main app 1.13)
+  'Shows, Gagen und Rechnungen eines Jahres je Band': [
+    '[A.pl], Umsatz und Rechnungen eines Jahres je [K.sg]',
+    '[a.Pl], revenue and invoices of a year per [k.sg]'
+  ],
+  'Shows, Gagen und Rechnungen eines Jahres, je Band und Monat. Abgesagte Shows zählen nicht, Beträge netto in Euro.':
+    [
+      '[A.pl], Umsatz und Rechnungen eines Jahres, je [K.sg] und Monat. Stornierte [A.pl] zählen nicht, Beträge netto in Euro.',
+      '[a.Pl], revenue and invoices of a year, per [k.sg] and month. Cancelled [a.pl] do not count; amounts are net in euros.'
+    ],
+  '{{month}}: {{fees}} aus {{count}} Shows': [
+    '{{month}}: {{fees}} aus {{count}} [A.pl]',
+    '{{month}}: {{fees}} from {{count}} [a.pl]'
+  ],
+  Shows: ['[A.pl]', '[a.Pl]'],
+  'Ohne Band': ['Ohne [K.sg]', 'Without [k.sg]'],
+  'In diesem Jahr gibt es noch keine Shows und Rechnungen.': [
+    'In diesem Jahr gibt es noch keine [A.pl] und Rechnungen.',
+    'No [a.pl] or invoices in this year yet.'
+  ]
 }
 
 /**
@@ -889,7 +934,14 @@ export const KEPT_AS_IS: ReadonlySet<string> = new Set([
   'Wo passt noch eine Show?',
   '„Alle Kreise hervorheben“ füllt jeden Gebietsschutz halb durchsichtig. Wo sich Kreise überlappen, wird es dunkler; wo die Karte frei bleibt, blockiert keine Show. „Anfrage prüfen“ zeigt für einen Club und ein Datum, was eine Buchung blockieren würde.',
   'Maßnahmen sind, was gebucht ist (Radiospots, Plakate …), mit Kosten, Beleg und Rechnung. Der Atlas ist die Recherche (Radios, Presse, Festivals …), er wird aus einer Datei eingespielt und über „Atlas aktualisieren…“ erneuert, ohne Status und Notizen zu verlieren.',
-  'Festival / Club'
+  'Festival / Club',
+  // Foreign artist withholding tax (§50a): shown only with the contract module
+  'Der Veranstalter behält {{tax}} Steuer und {{solidarity}} Soli ein ({{rate}} % der Gage) und führt sie ans Bundeszentralamt für Steuern ab. An die Band gehen {{payout}}, außer es liegt eine Freistellungsbescheinigung vor.',
+  'Bis 250 € Gage pro Show wird nichts einbehalten.',
+  'Der Veranstalter behält dann Steuer von der Gage ein. Die Show zeigt den Betrag unter „Geld“.',
+  // The bands-by-day Belegungsplan (module availability): its search entry and tip
+  'Welche Band wann gebucht, angefragt oder verhindert ist',
+  'Ein rot umrandeter Tag ist doppelt belegt: neben einer bestätigten Show oder einem Sperrtermin steht noch etwas. Sperrtermine legt man als Termin an der Band an („Band ist an diesen Tagen nicht verfügbar“).'
 ])
 
 // Filled once per edition, language and string: t() runs on every render

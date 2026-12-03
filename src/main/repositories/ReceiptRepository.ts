@@ -96,6 +96,7 @@ export class ReceiptRepository {
     const conditions: SQL[] = []
     if (input.category) conditions.push(eq(receipt.category, input.category))
     if (input.notSent) conditions.push(sql`${sentAt} IS NULL AND ${receipt.in_datev} = 0`)
+    if (input.month) conditions.push(sql`substr(${receipt.receipt_date}, 1, 7) = ${input.month}`)
     const search = input.search?.trim()
     if (search) {
       const pattern = `%${search}%`

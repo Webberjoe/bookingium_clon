@@ -18,6 +18,7 @@ import { useLabelCopyImport } from '@/components/release/useLabelCopyImport'
 import type { ReceiptSource } from '../../../../main/api/schemas/receipt.schema'
 import type { MessageDetail } from '../../../../main/mailclient/core/types'
 import { parseInvitation } from '../../../../main/calendar/invitation'
+import { seriesOccurrences } from '../../../../main/calendar/series'
 import { withWholeMessage } from './completion'
 import { calendarText, invitationPart, withTitle } from './invitationPrefill'
 import { formatSize, messageKey, safeFileName, saveBytes } from './format'
@@ -248,7 +249,8 @@ export function MessageView({
   const takeInvitation = async (partId: string) => {
     try {
       const bytes = await whole(() => mailApi.getAttachment(message.id, partId, accountId))
-      const parsed = parseInvitation(calendarText(bytes))
+      const text = calendarText(bytes)
+      const parsed = parseInvitation(text)
       if (!parsed.ok) {
         toast.error(t('Einladung kann nicht übernommen werden'), { description: parsed.error })
         return
@@ -256,7 +258,11 @@ export function MessageView({
       const existing = parsed.invitation.uid
         ? await trpcVanilla.appointment.byIcalUid.query({ uid: parsed.invitation.uid })
         : null
-      setTakingInvitation({ invitation: withTitle(parsed.invitation, message.subject), existing })
+      const occurrences = seriesOccurrences(text, parsed.invitation)
+      setTakingInvitation({
+        invitation: { ...withTitle(parsed.invitation, message.subject), occurrences },
+        existing
+      })
     } catch (error) {
       toast.error(t('Einladung konnte nicht gelesen werden'), {
         description: error instanceof Error ? error.message : undefined

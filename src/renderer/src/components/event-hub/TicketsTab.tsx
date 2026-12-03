@@ -11,8 +11,9 @@ import { quotaOf, soldOf } from '../../../../main/advancing/advancing'
 import type { ShowAdvancingDto } from '../../../../main/api/schemas/advancing.schema'
 import { ExternalDoneToggle } from './ExternalDoneToggle'
 import { t, uiLocale } from '../../../../main/i18n/translate'
+import { localIsoDate } from '../../../../main/utils/localDate'
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => localIsoDate()
 const count = (value: number): string => value.toLocaleString(uiLocale())
 
 /** The quota as typed: a number, or what stands instead ("warten auf Bestätigung") */
