@@ -4,6 +4,11 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.5': [
+    t(
+      'Vermietung: Die Buchung zeigt, was für den Meldeschein noch fehlt – Anschrift, Reisende, Geburtsdatum, Staatsangehörigkeit, die E-Mail für die digitale Gästekarte und in Österreich die Ausweisnummer ausländischer Gäste.'
+    )
+  ],
   '2026.12.4': [
     t(
       'Vermietung: Die Farbe jeder Unterkunft lässt sich im Fenster der Unterkunft selbst wählen – sie gilt im Belegungsplan, auf „Heute“ und bei den Buchungen.'
