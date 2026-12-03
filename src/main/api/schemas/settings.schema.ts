@@ -54,19 +54,21 @@ export const DEFAULT_REMINDER_EMAIL: Record<'de' | 'en', EmailTemplate> = {
 
 export const DEFAULT_DUNNING_EMAIL: Record<'de' | 'en', EmailTemplate> = {
   de: {
-    subject: 'Mahnung: {Dokument} {Rechnungsnummer} – {Band}',
+    subject: '{Mahnstufe}. Mahnung: {Dokument} {Rechnungsnummer} – {Band}',
     body:
       'Guten Tag,\n\n' +
       'zu unserer {Dokument} {Rechnungsnummer} vom {Rechnungsdatum} über {Betrag}, fällig am {Fällig}, konnten wir trotz Zahlungserinnerung noch keinen Zahlungseingang feststellen.\n\n' +
+      '{Mahnkosten}\n\n' +
       'Bitte überweisen Sie den offenen Betrag bis spätestens {Frist}. Die Rechnung finden Sie noch einmal im Anhang.\n\n' +
       'Sollten Sie die Zahlung inzwischen veranlasst haben, betrachten Sie diese E-Mail bitte als gegenstandslos.\n\n' +
       'Mit freundlichen Grüßen\n{Absender}'
   },
   en: {
-    subject: 'Overdue notice: {Dokument} {Rechnungsnummer} – {Band}',
+    subject: 'Overdue notice {Mahnstufe}: {Dokument} {Rechnungsnummer} – {Band}',
     body:
       'Hello,\n\n' +
       'despite our payment reminder, we have not yet received payment for our {Dokument} {Rechnungsnummer} of {Rechnungsdatum} for {Betrag}, due on {Fällig}.\n\n' +
+      '{Mahnkosten}\n\n' +
       'Please transfer the outstanding amount by {Frist} at the latest; the invoice is attached again.\n\n' +
       'If you have paid in the meantime, please disregard this email.\n\n' +
       'Kind regards\n{Absender}'
@@ -148,7 +150,11 @@ export const AppSettings = z.object({
   // record already has are skipped. 10000 is DATEV's first debtor account.
   nextCustomerNumber: z.number().int().min(1).default(10000),
   // #201: a show this many days ahead without a hotel is an open point on the dashboard
-  openItemsHotelDays: z.number().int().min(1).max(365).default(30)
+  openItemsHotelDays: z.number().int().min(1).max(365).default(30),
+  // Mahnung: a flat fee in euros and the default interest in percent a year (B2B: base rate
+  // plus 9 points, BGB §288); 0 leaves it out of the letter
+  dunningFee: z.number().min(0).max(1000).default(0),
+  dunningInterestRate: z.number().min(0).max(30).default(0)
 })
 export type AppSettings = z.infer<typeof AppSettings>
 
@@ -173,7 +179,9 @@ export const UpdateAppSettingsInput = z
     radiusFestival: shape.radiusFestival.unwrap(),
     invoiceMailAccountId: shape.invoiceMailAccountId.unwrap(),
     nextCustomerNumber: shape.nextCustomerNumber.unwrap(),
-    openItemsHotelDays: shape.openItemsHotelDays.unwrap()
+    openItemsHotelDays: shape.openItemsHotelDays.unwrap(),
+    dunningFee: shape.dunningFee.unwrap(),
+    dunningInterestRate: shape.dunningInterestRate.unwrap()
   })
   .partial()
 export type UpdateAppSettingsInput = z.infer<typeof UpdateAppSettingsInput>

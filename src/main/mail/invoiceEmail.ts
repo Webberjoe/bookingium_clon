@@ -21,8 +21,32 @@ export const INVOICE_EMAIL_PLACEHOLDERS = [
   'Band',
   'Empfänger',
   'Absender',
-  'Frist'
+  'Frist',
+  // Mahnung: which one it is (1, 2, …) and the sentence with fee, interest and total ('' for none)
+  'Mahnstufe',
+  'Mahnkosten'
 ] as const
+
+/** What a Mahnung adds: its number among the Mahnungen, the fee and the interest rate */
+export interface DunningTerms {
+  level: number
+  fee: number
+  interestRate: number
+}
+
+/** Whole days from `dueDate` (YYYY-MM-DD) to the local day of `now`, never negative */
+export function daysOverdue(dueDate: string | null, now: Date): number {
+  if (!dueDate) return 0
+  const [y, m, d] = dueDate.split('-').map(Number)
+  const due = Date.UTC(y, m - 1, d)
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  return Math.max(0, Math.round((today - due) / 86_400_000))
+}
+
+/** Default interest on `amount` for `days` at `rate` % a year (act/365), rounded to cents */
+export function defaultInterest(amount: number, rate: number, days: number): number {
+  return Math.round(((amount * rate) / 100) * (days / 365) * 100) / 100
+}
 
 // {Frist}: the payment deadline a reminder sets, this many days from its creation
 export const REMINDER_DEADLINE_DAYS = 7
@@ -52,10 +76,40 @@ export function recipientEmailOf(data: InvoicePrintDto): string {
   return (recipient?.contactEmail || recipient?.email || '').trim()
 }
 
+/** The Mahnung's sentence on fee, interest and the total now owed; '' when it adds nothing */
+function dunningCosts(data: InvoicePrintDto, lang: Lang, now: Date, terms: DunningTerms): string {
+  const { invoice } = data
+  const days = daysOverdue(invoice.dueDate, now)
+  const interest = defaultInterest(invoice.totalGrossAmount, terms.interestRate, days)
+  if (terms.fee <= 0 && interest <= 0) return ''
+  const money = (value: number) => formatMoney(value, invoice.currency, lang)
+  const rate = terms.interestRate.toLocaleString(lang === 'en' ? 'en-GB' : 'de-DE')
+  const parts =
+    lang === 'en'
+      ? [
+          terms.fee > 0 ? `a dunning fee of ${money(terms.fee)}` : '',
+          interest > 0
+            ? `default interest of ${money(interest)} (${rate} % p.a. for ${days} days)`
+            : ''
+        ]
+      : [
+          terms.fee > 0 ? `eine Mahngebühr von ${money(terms.fee)}` : '',
+          interest > 0
+            ? `Verzugszinsen von ${money(interest)} (${rate} % p. a. für ${days} Tage)`
+            : ''
+        ]
+  const what = parts.filter(Boolean).join(lang === 'en' ? ' and ' : ' und ')
+  const total = money(invoice.totalGrossAmount + terms.fee + interest)
+  return lang === 'en'
+    ? `In addition, we charge ${what}, bringing the total now due to ${total}.`
+    : `Hinzu kommen ${what}. Damit sind jetzt insgesamt ${total} fällig.`
+}
+
 export function invoiceEmailValues(
   data: InvoicePrintDto,
   lang: Lang,
-  now: Date = new Date()
+  now: Date = new Date(),
+  dunning: DunningTerms | null = null
 ): Record<InvoiceEmailPlaceholder, string> {
   const { invoice, issuer, recipient } = data
   const cancellation = invoice.kind === 'cancellation'
@@ -75,8 +129,15 @@ export function invoiceEmailValues(
     Band: data.managementShare?.bandName || data.bandName || '',
     Empfänger: recipient?.legalName || invoice.recipientName,
     Absender: issuer?.contactName || issuer?.legalName || invoice.companyName,
-    Frist: localDatePlus(now, REMINDER_DEADLINE_DAYS)
+    Frist: localDatePlus(now, REMINDER_DEADLINE_DAYS),
+    Mahnstufe: String(dunning?.level ?? 1),
+    Mahnkosten: dunning ? dunningCosts(data, lang, now, dunning) : ''
   }
+}
+
+/** The Mahnung's number: one more than the Mahnungen sent about the invoice so far */
+export function nextDunningLevel(emails: Array<{ kind: string }>): number {
+  return emails.filter((email) => email.kind === 'dunning').length + 1
 }
 
 /** Fills {Platzhalter}; unknown ones stay as typed */
@@ -96,12 +157,14 @@ export function invoiceEmail(
   data: InvoicePrintDto,
   lang: Lang,
   template: EmailTemplate,
-  now: Date = new Date()
+  now: Date = new Date(),
+  dunning: DunningTerms | null = null
 ): ComposeDraft {
-  const values = invoiceEmailValues(data, lang, now)
+  const values = invoiceEmailValues(data, lang, now, dunning)
   return {
     to: recipientEmailOf(data),
     subject: tidySubject(fillPlaceholders(template.subject, values)),
-    body: fillPlaceholders(template.body, values)
+    // An empty placeholder on its own line leaves no gap
+    body: fillPlaceholders(template.body, values).replace(/\n{3,}/g, '\n\n')
   }
 }

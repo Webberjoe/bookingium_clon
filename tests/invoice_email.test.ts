@@ -2,8 +2,11 @@
 // compose window only, so the .eml draft, the mailto: link and the mail programs are gone.
 import { describe, it, expect } from 'vitest'
 import {
+  daysOverdue,
+  defaultInterest,
   fillPlaceholders,
   invoiceEmail,
+  nextDunningLevel,
   invoiceEmailValues,
   recipientEmailOf
 } from '../src/main/mail/invoiceEmail'
@@ -94,9 +97,41 @@ describe('invoice email text', () => {
         'Bitte überweisen Sie den Betrag bis zum 04.11.2026.'
     )
     const dunning = invoiceEmail(printData(), 'en', DEFAULT_DUNNING_EMAIL.en, now)
-    expect(dunning.subject).toBe('Overdue notice: Invoice 1040 – Pretty Wild')
+    expect(dunning.subject).toBe('Overdue notice 1: Invoice 1040 – Pretty Wild')
     expect(dunning.body).toContain('by 04.11.2026 at the latest')
+    // No fee and no interest set: no sentence and no empty gap where it would be
+    expect(dunning.body).not.toContain('\n\n\n')
     expect(dunning.to).toBe('buchhaltung@veranstalter.example.test')
+  })
+
+  it('numbers the Mahnungen and adds fee and default interest to the total', () => {
+    // 2.675,00 € due 02.11.2026, written 02.12.2026: 30 days at 10 % = 21,99 €
+    const now = new Date(2026, 11, 2, 9, 0)
+    const terms = {
+      level: nextDunningLevel([{ kind: 'reminder' }, { kind: 'dunning' }]),
+      fee: 5,
+      interestRate: 10
+    }
+    expect(terms.level).toBe(2)
+    expect(daysOverdue('2026-11-02', now)).toBe(30)
+    expect(defaultInterest(2675, 10, 30)).toBe(21.99)
+
+    const de = invoiceEmail(printData(), 'de', DEFAULT_DUNNING_EMAIL.de, now, terms)
+    expect(de.subject).toBe('2. Mahnung: Rechnung 1040 – Pretty Wild')
+    // Intl puts a no-break space before the currency sign
+    expect(de.body.replace(/ /g, ' ')).toContain(
+      'Hinzu kommen eine Mahngebühr von 5,00 € und Verzugszinsen von 21,99 € (10 % p. a. für 30 Tage). ' +
+        'Damit sind jetzt insgesamt 2.701,99 € fällig.'
+    )
+    const feeOnly = invoiceEmail(printData(), 'en', DEFAULT_DUNNING_EMAIL.en, now, {
+      ...terms,
+      interestRate: 0
+    })
+    expect(feeOnly.body.replace(/ /g, ' ')).toContain(
+      'In addition, we charge a dunning fee of €5.00, bringing the total now due to €2,680.00.'
+    )
+    // Not yet due: no interest
+    expect(daysOverdue('2026-12-10', now)).toBe(0)
   })
 
   it('keeps unknown placeholders', () => {
