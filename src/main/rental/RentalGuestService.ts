@@ -9,7 +9,12 @@ import { CompanyService } from '../services/CompanyService'
 import { BandService } from '../services/BandService'
 import { CreateCompanyInput, UpdateCompanyInput } from '../api/schemas/company.schema'
 import { CreateBandInput } from '../api/schemas/band.schema'
-import type { RentalGuestDto, RentalGuestInput, RentalGuestRow } from './stay'
+import {
+  guestTravellers,
+  type RentalGuestDto,
+  type RentalGuestInput,
+  type RentalGuestRow
+} from './stay'
 
 const companies = (): CompanyService => container.resolve(CompanyService)
 const bands = (): BandService => container.resolve(BandService)
@@ -44,14 +49,20 @@ type GuestRow = {
   email: string | null
   phone: string | null
   mobile_phone: string | null
+  birth_date: string | null
+  nationality: string | null
+  id_document: string | null
+  companions: string | null
 }
 
 function readGuest(bandId: number): GuestRow | undefined {
   return getSqlite()
     .prepare(
       `SELECT b.id, b.name, b.notes, b.company_id, a.street, a.street_number, a.zip_code, a.city,
-         a.country, k.email, k.phone, k.mobile_phone
+         a.country, k.email, k.phone, k.mobile_phone, g.birth_date, g.nationality, g.id_document,
+         g.companions
        FROM band b JOIN company c ON c.id = b.company_id
+       LEFT JOIN rental_guest g ON g.band_id = b.id
        LEFT JOIN address a ON a.id = c.address_id
        LEFT JOIN contact k ON k.id = c.contact_id
        WHERE b.id = ?`
@@ -72,8 +83,43 @@ export function getGuest(bandId: number): RentalGuestDto | null {
     city: row.city ?? '',
     country: row.country ?? '',
     email: row.email ?? '',
-    phone: row.phone || row.mobile_phone || ''
+    phone: row.phone || row.mobile_phone || '',
+    birthDate: row.birth_date ?? '',
+    nationality: row.nationality ?? '',
+    idDocument: row.id_document ?? '',
+    companions: row.companions ?? ''
   }
+}
+
+/**
+ * Keeps the guest's Meldeschein data (clone table rental_guest) and hands it to the guest's
+ * stays that are not registered yet and have no travellers so far, so it is typed in once.
+ */
+function saveRegistrationData(bandId: number, guest: RentalGuestInput): void {
+  const sqlite = getSqlite()
+  sqlite
+    .prepare(
+      `INSERT INTO rental_guest (band_id, birth_date, nationality, id_document, companions)
+       VALUES (@band_id, @birth_date, @nationality, @id_document, @companions)
+       ON CONFLICT (band_id) DO UPDATE SET birth_date = excluded.birth_date,
+         nationality = excluded.nationality, id_document = excluded.id_document,
+         companions = excluded.companions`
+    )
+    .run({
+      band_id: bandId,
+      birth_date: guest.birthDate,
+      nationality: guest.nationality,
+      id_document: guest.idDocument,
+      companions: guest.companions
+    })
+  const travellers = guestTravellers(guest)
+  if (!guest.birthDate && !guest.nationality && !guest.companions) return
+  sqlite
+    .prepare(
+      `UPDATE rental_stay SET travellers = ? WHERE travellers = '' AND registered_at IS NULL
+       AND deal_memo_id IN (SELECT id FROM deal_memo WHERE band_id = ?)`
+    )
+    .run(travellers, bandId)
 }
 
 /** A new guest: its company (contact data) and the band the bookings point to */
@@ -82,6 +128,7 @@ export async function createGuest(input: RentalGuestInput): Promise<{ id: number
   const band = await bands().createBand(
     CreateBandInput.parse({ name: input.name, companyId: company.id })
   )
+  saveRegistrationData(band.id, input)
   return { id: band.id, name: band.name }
 }
 
@@ -113,6 +160,7 @@ export async function saveGuest(
     companyId,
     ...(notes === undefined ? {} : { notes })
   })
+  saveRegistrationData(bandId, input)
   return getGuest(bandId)!
 }
 

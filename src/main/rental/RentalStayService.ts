@@ -15,6 +15,7 @@ import {
   COMMISSION_CHANNELS,
   channelsToBlock,
   guestAddressLine,
+  guestTravellers,
   DEFAULT_RENTAL_UNIT,
   EMPTY_UNIT_DETAILS,
   nextDay,
@@ -162,15 +163,17 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
            @children_ages, @pets, @channel, @channel_ref)`
         )
         .run({ ...values, id: nextRowId(), deal_memo_id: dealMemoId })
-      // The Meldeschein starts with the guest's own address
+      // The Meldeschein starts with the guest's own address and travellers
       const band = sqlite.prepare('SELECT band_id FROM deal_memo WHERE id = ?').get(dealMemoId) as {
         band_id: number
       }
       const guest = getGuest(band.band_id)
       if (guest) {
         sqlite
-          .prepare('UPDATE rental_stay SET guest_address = ? WHERE deal_memo_id = ?')
-          .run(guestAddressLine(guest), dealMemoId)
+          .prepare(
+            'UPDATE rental_stay SET guest_address = ?, travellers = ? WHERE deal_memo_id = ?'
+          )
+          .run(guestAddressLine(guest), guestTravellers(guest), dealMemoId)
       }
     }
     fillPriceAndPayment(dealMemoId, input)

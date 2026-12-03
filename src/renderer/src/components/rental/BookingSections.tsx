@@ -1,6 +1,16 @@
 import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { CheckCircle2, Circle, FileText, Mail, MapPin, Pencil, Phone } from 'lucide-react'
+import {
+  CheckCircle2,
+  Circle,
+  FileText,
+  IdCard,
+  Mail,
+  MapPin,
+  Pencil,
+  Phone,
+  Users
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -446,7 +456,7 @@ export function GuestSection({ guest }: { guest: RentalGuestDto }) {
     return (
       <Section title={t('Gast')}>
         <div className="space-y-4">
-          <GuestFields values={form} onChange={setForm} idPrefix="booking-guest" />
+          <GuestFields values={form} onChange={setForm} idPrefix="booking-guest" registration />
           {problem && <p className="text-sm text-destructive">{problem}</p>}
           <SaveCancel
             saving={save.isPending}
@@ -462,6 +472,14 @@ export function GuestSection({ guest }: { guest: RentalGuestDto }) {
     )
   }
   const address = guestAddressLine(guest)
+  const identity = [
+    guest.birthDate && t('geb. {{date}}', { date: formatShortDate(guest.birthDate) }),
+    guest.nationality,
+    guest.idDocument && t('Ausweis {{number}}', { number: guest.idDocument })
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  const companions = guest.companions.split('\n').filter((line) => line.trim()).length
   return (
     <Section title={t('Gast')} action={<EditButton onClick={() => setForm(guestInputOf(guest))} />}>
       <div className="space-y-2 text-sm">
@@ -487,6 +505,18 @@ export function GuestSection({ guest }: { guest: RentalGuestDto }) {
           value={address}
           missing={t('keine Adresse')}
         />
+        <ContactLine
+          icon={<IdCard className="h-4 w-4" />}
+          value={identity}
+          missing={t('kein Geburtsdatum, keine Staatsangehörigkeit')}
+        />
+        {companions > 0 && (
+          <ContactLine
+            icon={<Users className="h-4 w-4" />}
+            value={t('{{count}} Mitreisende hinterlegt', { count: companions })}
+            missing=""
+          />
+        )}
       </div>
     </Section>
   )

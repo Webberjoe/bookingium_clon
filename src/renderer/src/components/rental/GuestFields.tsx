@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -24,12 +25,15 @@ export function GuestFields({
   values,
   onChange,
   idPrefix = 'guest',
-  autoFocus = false
+  autoFocus = false,
+  registration = false
 }: {
   values: RentalGuestInput
   onChange: (values: RentalGuestInput) => void
   idPrefix?: string
   autoFocus?: boolean
+  /** Also date of birth, nationality, ID document and companions, for the Meldeschein */
+  registration?: boolean
 }) {
   const field = (key: keyof RentalGuestInput, label: string, placeholder = '', type = 'text') => (
     <div className="space-y-1.5">
@@ -56,6 +60,27 @@ export function GuestFields({
         {field('zipCode', t('PLZ'))}
         {field('city', t('Ort'))}
       </div>
+      {registration && (
+        <>
+          {field('birthDate', t('Geburtsdatum'), '', 'date')}
+          {field('nationality', t('Staatsangehörigkeit'), t('z. B. deutsch'))}
+          <div className="sm:col-span-2">
+            {field('idDocument', t('Ausweisnummer (in Österreich für ausländische Gäste)'))}
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor={`${idPrefix}-companions`}>
+              {t('Mitreisende (für den Meldeschein)')}
+            </Label>
+            <Textarea
+              id={`${idPrefix}-companions`}
+              rows={3}
+              placeholder={t('Eine Person pro Zeile: Name, Geburtsdatum, Staatsangehörigkeit')}
+              value={values.companions}
+              onChange={(event) => onChange({ ...values, companions: event.target.value })}
+            />
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -306,7 +306,14 @@ export const RentalGuestInput = z.object({
   city: z.string().trim().max(100),
   country: z.string().trim().max(100),
   email: z.string().trim().email('Ungültige E-Mail-Adresse').or(z.literal('')),
-  phone: z.string().trim().max(50)
+  phone: z.string().trim().max(50),
+  // For the Meldeschein, kept with the guest so a returning guest is not asked again
+  birthDate: IsoDate.or(z.literal('')),
+  nationality: z.string().trim().max(100),
+  /** Reisedokument number; Austria wants it for foreign guests */
+  idDocument: z.string().trim().max(100),
+  /** Who usually travels along, one per line: name, date of birth, nationality, document */
+  companions: z.string().trim().max(4000)
 })
 export type RentalGuestInput = z.infer<typeof RentalGuestInput>
 
@@ -317,7 +324,11 @@ export const EMPTY_GUEST: RentalGuestInput = {
   city: '',
   country: '',
   email: '',
-  phone: ''
+  phone: '',
+  birthDate: '',
+  nationality: '',
+  idDocument: '',
+  companions: ''
 }
 
 export type RentalGuestDto = RentalGuestInput & { id: number; notes: string }
@@ -356,6 +367,19 @@ export const RentalBookingInput = z.object({
   notes: z.string().trim().max(4000)
 })
 export type RentalBookingInput = z.infer<typeof RentalBookingInput>
+
+/**
+ * The travellers of a new stay from the guest: the guest's own line, then the companions. Empty
+ * columns at the end are left out ("Anna Muster, 03.07.1985").
+ */
+export function guestTravellers(
+  guest: Pick<RentalGuestInput, 'name' | 'birthDate' | 'nationality' | 'idDocument' | 'companions'>
+): string {
+  const birth = guest.birthDate ? guest.birthDate.split('-').reverse().join('.') : ''
+  const own = [guest.name, birth, guest.nationality, guest.idDocument]
+  while (own.length > 1 && !own[own.length - 1]) own.pop()
+  return [own.join(', '), guest.companions].filter(Boolean).join('\n')
+}
 
 /** The name a booking gets: guest and unit ("Familie Muster · Rotspitze") */
 export function bookingName(guest: string, unit: string): string {
@@ -465,6 +489,13 @@ CREATE TABLE IF NOT EXISTS rental_unit (
   commission_percent REAL
 );
 CREATE UNIQUE INDEX IF NOT EXISTS rental_unit_venue_idx ON rental_unit (venue_id);
+CREATE TABLE IF NOT EXISTS rental_guest (
+  band_id INTEGER PRIMARY KEY NOT NULL REFERENCES band(id) ON DELETE CASCADE,
+  birth_date TEXT NOT NULL DEFAULT '',
+  nationality TEXT NOT NULL DEFAULT '',
+  id_document TEXT NOT NULL DEFAULT '',
+  companions TEXT NOT NULL DEFAULT ''
+);
 `)
   // Columns added after the tables first shipped (rental_stay in 1.13.0, rental_unit in 2026.11.0)
   addMissingColumns(sqlite, 'rental_stay', {

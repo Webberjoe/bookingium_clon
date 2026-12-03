@@ -105,7 +105,20 @@ export function grossCentsOf(booking: {
 /** The editable part of a stored guest */
 export function guestInputOf(guest: RentalGuestDto): RentalGuestInput {
   const { name, street, zipCode, city, country, email, phone } = guest
-  return { name, street, zipCode, city, country, email, phone }
+  const { birthDate, nationality, idDocument, companions } = guest
+  return {
+    name,
+    street,
+    zipCode,
+    city,
+    country,
+    email,
+    phone,
+    birthDate,
+    nationality,
+    idDocument,
+    companions
+  }
 }
 
 /** The first problem of a guest form in plain words, or null when it can be saved */
