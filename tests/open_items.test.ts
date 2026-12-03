@@ -136,6 +136,52 @@ describe('open items', () => {
     const dates = all.map((item) => item.date)
     expect(dates).toEqual([...dates].sort())
   })
+
+  it('lists an option of a pending event three days before it runs out, until confirmed', async () => {
+    const later = event({ option_until: '2026-11-25', option_rank: 1 })
+    expect(await kinds(later)).toEqual([])
+
+    const soon = event({ option_until: '2026-11-20', option_rank: 2 })
+    expect((await openItems(soon)).find((item) => item.kind === 'option')).toMatchObject({
+      date: '2026-11-20',
+      optionRank: 2
+    })
+
+    await container.resolve(DealMemoService).updateDealMemo({ id: soon, status: 'confirmed' })
+    expect(await kinds(soon)).not.toContain('option')
+  })
+
+  it('finds the band booked or blocked on a day, but not cancelled shows or other bands', async () => {
+    const first = event({ date: '2027-05-01' })
+    const bandId = db
+      .select()
+      .from(schema.deal_memo)
+      .all()
+      .find((row) => row.id === first)!.band_id
+    db.insert(schema.deal_memo)
+      .values({ name: 'Abgesagt', band_id: bandId, date: '2027-05-01', status: 'cancelled' })
+      .run()
+    db.insert(schema.appointment)
+      .values({
+        title: 'Urlaub',
+        start_date: '2027-04-28',
+        end_date: '2027-05-03',
+        band_id: bandId,
+        blocks_band: true
+      })
+      .run()
+    db.insert(schema.appointment)
+      .values({ title: 'Probe', start_date: '2027-05-01', end_date: '2027-05-01', band_id: bandId })
+      .run()
+
+    const service = container.resolve(DealMemoService)
+    const day = service.bandDayConflicts(bandId, '2027-05-01')
+    expect(day.events.map((row) => row.id)).toEqual([first])
+    expect(day.blocks.map((row) => row.title)).toEqual(['Urlaub'])
+    // The event itself is no conflict while it is edited
+    expect(service.bandDayConflicts(bandId, '2027-05-01', first).events).toEqual([])
+    expect(service.bandDayConflicts(bandId, '2027-05-04')).toEqual({ events: [], blocks: [] })
+  })
 })
 
 describe('open item wording', () => {
@@ -175,5 +221,12 @@ describe('open item wording', () => {
     const hotel = { ...base, kind: 'hotel' as const, date: '2026-12-10' }
     expect(openItemText(hotel, TODAY)).toBe('Show am 10.12.2026, noch kein Hotel eingetragen')
     expect(openItemTab(hotel)).toBe('itinerary')
+
+    const option = { ...base, kind: 'option' as const, optionRank: 1, date: '2026-11-20' }
+    expect(openItemText(option, TODAY)).toBe('1. Option läuft am 20.11.2026 ab')
+    expect(openItemText({ ...option, optionRank: null, date: '2026-11-17' }, TODAY)).toBe(
+      'Option seit 17.11.2026 abgelaufen: bestätigen, verlängern oder absagen'
+    )
+    expect(openItemTab(option)).toBe('overview')
   })
 })

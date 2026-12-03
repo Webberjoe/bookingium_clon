@@ -37,7 +37,19 @@ import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { MonthFilter } from '@/components/MonthFilter'
 import { Tip } from '@/components/Tip'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
 import { t } from '../../../main/i18n/translate'
+
+const ALL_DUE = 'all'
+type DueFilter = 'open' | 'overdue' | typeof ALL_DUE
+const isDueFilter = (value: string): value is DueFilter =>
+  value === 'open' || value === 'overdue' || value === ALL_DUE
 
 export default function InvoicePage() {
   const { sorting, setSorting, sortInput } = useListSorting('invoices', {
@@ -46,6 +58,8 @@ export default function InvoicePage() {
   })
   const [search, setSearch] = useListSearch('invoices')
   const [month, setMonth] = useState('')
+  // ?filter=open|overdue from the dashboard's tiles
+  const [due, setDue] = useState<DueFilter>(ALL_DUE)
 
   // Create uses the form sheet; existing invoices open in the edit sheet
   // (drafts editable, issued invoices locked)
@@ -56,7 +70,8 @@ export default function InvoicePage() {
   // ?create=true / ?open=<id> from the search palette and the "+ Neu" menu
   useListSearchActions({
     onCreate: () => sheet.openCreate(),
-    onOpen: (id) => setOpenInvoiceId(id)
+    onOpen: (id) => setOpenInvoiceId(id),
+    onFilter: (filter) => isDueFilter(filter) && setDue(filter)
   })
 
   const invoices = trpcReact.invoice.getAllPaginated.useInfiniteQuery(
@@ -64,6 +79,7 @@ export default function InvoicePage() {
       pageSize: LIST_CHUNK_SIZE,
       search: search || undefined,
       month: month || undefined,
+      due: due === ALL_DUE ? undefined : due,
       ...sortInput
     },
     infiniteListOptions
@@ -173,6 +189,16 @@ export default function InvoicePage() {
           'Eventbezogene oder eigenständige Rechnungen mit bearbeitbarem Status und Positionen erstellen.'
         )}
       >
+        <Select value={due} onValueChange={(value) => setDue(value as DueFilter)}>
+          <SelectTrigger className="w-40" aria-label={t('Zahlungsstand')}>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_DUE}>{t('Alle Rechnungen')}</SelectItem>
+            <SelectItem value="open">{t('Offen')}</SelectItem>
+            <SelectItem value="overdue">{t('Überfällig')}</SelectItem>
+          </SelectContent>
+        </Select>
         <MonthFilter value={month} onChange={setMonth} />
       </ListPageHeader>
       <Tip id="invoices" className="mb-4" />
@@ -186,7 +212,7 @@ export default function InvoicePage() {
         onLoadMore={() => void invoices.fetchNextPage()}
         sorting={sorting}
         onSortingChange={setSorting}
-        filtered={Boolean(search) || Boolean(month)}
+        filtered={Boolean(search) || Boolean(month) || due !== ALL_DUE}
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder={t('Rechnungen filtern…')}

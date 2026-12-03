@@ -1,5 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { BedDouble, ClipboardList, FileSignature, Receipt, Ticket, Wallet } from 'lucide-react'
+import {
+  BedDouble,
+  ClipboardList,
+  FileSignature,
+  Hourglass,
+  Receipt,
+  Ticket,
+  Wallet
+} from 'lucide-react'
 import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema'
 import { localIsoDate } from '@/lib/followUps'
 import { openItemKey, openItemTab, openItemText } from './openItemText'
@@ -17,7 +25,8 @@ function Row({
   onToggle?: (item: OpenItemDto) => void
   children: React.ReactNode
 }) {
-  if (selected) {
+  // An option is not ticked as done: it ends by confirming or cancelling the event
+  if (selected && item.kind !== 'option') {
     return (
       <label className="group flex cursor-pointer items-start gap-3 rounded-sm text-sm">
         <input
@@ -48,7 +57,8 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   invoice: Receipt,
   hotel: BedDouble,
   advancing: ClipboardList,
-  tickets: Ticket
+  tickets: Ticket,
+  option: Hourglass
 }
 
 /**

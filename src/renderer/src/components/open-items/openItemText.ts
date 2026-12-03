@@ -7,7 +7,8 @@ import { t } from '../../../../main/i18n/translate'
 /** The event tab where the point is resolved */
 export function openItemTab(
   item: OpenItemDto
-): 'financials' | 'itinerary' | 'advancing' | 'tickets' {
+): 'overview' | 'financials' | 'itinerary' | 'advancing' | 'tickets' {
+  if (item.kind === 'option') return 'overview'
   if (item.kind === 'hotel') return 'itinerary'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
   return 'financials'
@@ -68,6 +69,18 @@ export function openItemText(item: OpenItemDto, today: string): string {
         : t('Show am {{formatShortDate}}: noch keine Ticketmeldung', {
             formatShortDate: formatShortDate(item.eventDate)
           })
+    case 'option': {
+      const what = item.optionRank ? t('{{rank}}. Option', { rank: item.optionRank }) : t('Option')
+      return item.date < today
+        ? t('{{what}} seit {{formatShortDate}} abgelaufen: bestätigen, verlängern oder absagen', {
+            what,
+            formatShortDate: formatShortDate(item.date)
+          })
+        : t('{{what}} läuft am {{formatShortDate}} ab', {
+            what,
+            formatShortDate: formatShortDate(item.date)
+          })
+    }
   }
 }
 

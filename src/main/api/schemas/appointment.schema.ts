@@ -35,7 +35,9 @@ export const AppointmentDto = z.object({
   // null: not on a record; an event's name with its date, e.g. "München (11.06.2026)"
   record: AppointmentRecord.extend({ name: z.string() }).nullable(),
   // null: made in the app, not taken over from an invitation
-  icalUid: z.string().nullable()
+  icalUid: z.string().nullable(),
+  // On a band: the band is not available then (Sperrtermin)
+  blocksBand: z.boolean().default(false)
 })
 export type AppointmentDto = z.infer<typeof AppointmentDto>
 
@@ -50,6 +52,7 @@ export const CreateAppointmentInput = z
     notes: Notes.optional(),
     reminderMinutes: ReminderMinutes.nullable().optional(),
     record: AppointmentRecord.nullable().optional(),
+    blocksBand: z.boolean().optional(),
     // Taken over from an invitation; an appointment with this UID already there is refused
     icalUid: IcalUid.optional()
   })
@@ -73,7 +76,8 @@ export const UpdateAppointmentInput = z.object({
   place: Place.optional(),
   notes: Notes.optional(),
   reminderMinutes: ReminderMinutes.nullable().optional(),
-  record: AppointmentRecord.nullable().optional()
+  record: AppointmentRecord.nullable().optional(),
+  blocksBand: z.boolean().optional()
 })
 export type UpdateAppointmentInput = z.infer<typeof UpdateAppointmentInput>
 

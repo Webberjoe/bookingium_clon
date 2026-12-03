@@ -169,6 +169,9 @@ export const pagesEn: Record<string, string> = {
   'Events filtern…': 'Filter events…',
   '+ Neues Event': '+ New event',
   'Alle Touren': 'All tours',
+  'Alle Status': 'All statuses',
+  Zahlungsstand: 'Payment state',
+  Überfällig: 'Overdue',
   Hotelname: 'Hotel name',
   'Unterkünfte für Tours und Events verwalten.': 'Manage accommodation for tours and events.',
   'Hotels filtern…': 'Filter hotels…',
@@ -450,5 +453,40 @@ export const pagesEn: Record<string, string> = {
     'Manage all clubs, halls and their capacities.',
   '{{plural}} filtern…': 'Filter {{plural}}…',
   '{{Neuen}} im Verzeichnis anlegen.': 'Add {{Neuen}} to the directory.',
-  'Der Entwurf liegt im Ordner Entwürfe.': 'The draft is in the Drafts folder.'
+  'Der Entwurf liegt im Ordner Entwürfe.': 'The draft is in the Drafts folder.',
+  'Welche Band wann gebucht, angefragt oder verhindert ist':
+    'Which band is booked, requested or unavailable when',
+  Belegungsplan: 'Availability',
+  'Doppelbuchungen sehen': 'Spot double bookings',
+  'Ein rot umrandeter Tag ist doppelt belegt: neben einer bestätigten Show oder einem Sperrtermin steht noch etwas. Sperrtermine legt man als Termin an der Band an („Band ist an diesen Tagen nicht verfügbar“).':
+    'A day outlined in red is double-booked: something else sits next to a confirmed show or a blocked date. Blocked dates are appointments on the band (“Band is not available on these days”).',
+  'Andere Agentur': 'Other agency',
+  Sperrtermin: 'Blocked date',
+  'Welche Band wann gebucht, angefragt oder verhindert ist. Ein Klick auf einen freien Tag legt dort ein Event an.':
+    'Which band is booked, requested or unavailable when. Clicking a free day creates an event there.',
+  'Voriger Monat': 'Previous month',
+  'Nächster Monat': 'Next month',
+  '{{count}} doppelt belegte Tage': '{{count}} double-booked days',
+  '{{band}} am {{date}} frei – Event anlegen': '{{band}} free on {{date}} – create event',
+  'Noch keine Bands angelegt.': 'No bands yet.',
+  'Angebot drucken / als PDF speichern': 'Print offer / save as PDF',
+  Angebot: 'Offer',
+  'Angebot wird geladen…': 'Loading offer…',
+  'Angebot nicht gefunden.': 'Offer not found.',
+  'Shows, Gagen und Rechnungen eines Jahres je Band': 'Shows, fees and invoices of a year per band',
+  Auswertung: 'Report',
+  'Gagen pro Monat (netto)': 'Fees per month (net)',
+  '{{month}}: {{fees}} aus {{count}} Shows': '{{month}}: {{fees}} from {{count}} shows',
+  'Shows, Gagen und Rechnungen eines Jahres, je Band und Monat. Abgesagte Shows zählen nicht, Beträge netto in Euro.':
+    'Shows, fees and invoices of a year, per band and month. Cancelled shows do not count; amounts are net in euros.',
+  'davon {{count}} bestätigt': '{{count}} of them confirmed',
+  'Gagen (netto)': 'Fees (net)',
+  'Abgerechnet (netto)': 'Invoiced (net)',
+  Bezahlt: 'Paid',
+  '{{count}} Rechnungen in anderer Währung nicht mitgerechnet':
+    '{{count}} invoices in another currency not included',
+  'Ohne Band': 'Without band',
+  'In diesem Jahr gibt es noch keine Shows und Rechnungen.':
+    'No shows or invoices in this year yet.',
+  'In Klammern: davon bestätigt.': 'In brackets: of them confirmed.'
 }

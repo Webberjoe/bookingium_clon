@@ -253,7 +253,7 @@ export async function seedDatabase() {
         first_name: 'John',
         last_name: 'Rockstar',
         birthday: '1985-03-15',
-        notes: 'Charismatic frontman with powerful vocals',
+        notes: 'Charismatischer Frontmann mit kraftvoller Stimme',
         contact_id: personContact1.id,
         address_id: personAddress1.id
       })
@@ -265,7 +265,7 @@ export async function seedDatabase() {
         first_name: 'Sarah',
         last_name: 'Drummer',
         birthday: '1988-07-22',
-        notes: 'Energetic drummer with perfect timing',
+        notes: 'Energiegeladener Drummer mit perfektem Timing',
         contact_id: personContact2.id,
         address_id: personAddress1.id
       })
@@ -277,7 +277,7 @@ export async function seedDatabase() {
         first_name: 'Mike',
         last_name: 'Bassline',
         birthday: '1987-11-08',
-        notes: 'Groove master on bass',
+        notes: 'Groove-Meister am Bass',
         contact_id: personContact3.id,
         address_id: personAddress2.id
       })
@@ -289,7 +289,7 @@ export async function seedDatabase() {
         first_name: 'Lisa',
         last_name: 'Keys',
         birthday: '1990-02-14',
-        notes: 'Classical training meets modern sound',
+        notes: 'Klassische Ausbildung trifft modernen Sound',
         contact_id: personContact4.id,
         address_id: personAddress2.id
       })
@@ -301,7 +301,7 @@ export async function seedDatabase() {
         first_name: 'Tom',
         last_name: 'Manager',
         birthday: '1975-05-10',
-        notes: 'Experienced tour manager with 20+ years in the industry',
+        notes: 'Erfahrene Tourleitung, über 20 Jahre in der Branche',
         contact_id: personContact5.id,
         address_id: companyAddress1.id
       })
@@ -315,7 +315,7 @@ export async function seedDatabase() {
       .insert(company)
       .values({
         name: 'Soundwave Records',
-        notes: 'Independent record label specializing in rock and alternative music',
+        notes: 'Unabhängiges Label für Rock und Alternative',
         bank_id: bank2.id,
         vat_id: 'US123456789',
         tax_number: '98765',
@@ -329,7 +329,7 @@ export async function seedDatabase() {
       .insert(company)
       .values({
         name: 'Live Music Berlin GmbH',
-        notes: 'Concert promoter and venue operator in Berlin',
+        notes: 'Konzertveranstalter und Clubbetreiber in Berlin',
         bank_id: bank1.id,
         vat_id: 'DE987654321',
         is_default_for_invoicing: true,
@@ -539,13 +539,13 @@ export async function seedDatabase() {
         company_id: company1.id,
         person_id: person5.id,
         role: 'Tour Manager',
-        notes: 'Manages all touring operations and logistics'
+        notes: 'Kümmert sich um Touren und Logistik'
       },
       {
         company_id: company2.id,
         person_id: person5.id,
         role: 'Booking Agent',
-        notes: 'Handles venue bookings and contracts'
+        notes: 'Betreut Club-Buchungen und Verträge'
       }
     ])
 
@@ -568,7 +568,7 @@ export async function seedDatabase() {
       .values({
         name: 'Midnight Symphony',
         founded: '2018-09-15',
-        notes: 'Electronic fusion with indie sensibilities',
+        notes: 'Elektronik mit Indie-Gespür',
         company_id: company1.id
       })
       .returning()
@@ -582,31 +582,31 @@ export async function seedDatabase() {
         band_id: band1.id,
         person_id: person1.id,
         role: 'Lead Vocalist',
-        notes: 'Founding member and primary songwriter'
+        notes: 'Gründungsmitglied und Haupt-Songwriter'
       },
       {
         band_id: band1.id,
         person_id: person2.id,
         role: 'Drummer',
-        notes: 'Joined in 2016, brings technical precision'
+        notes: 'Seit 2016 dabei, bringt technische Präzision'
       },
       {
         band_id: band1.id,
         person_id: person3.id,
         role: 'Bass Guitarist',
-        notes: 'Original member, handles backing vocals'
+        notes: 'Gründungsmitglied, Backing Vocals'
       },
       {
         band_id: band2.id,
         person_id: person4.id,
         role: 'Keyboardist / Producer',
-        notes: 'Band founder, handles electronic production'
+        notes: 'Bandgründer, elektronische Produktion'
       },
       {
         band_id: band2.id,
         person_id: person1.id,
         role: 'Vocalist / Synthesizer',
-        notes: 'Collaborates on electronic arrangements'
+        notes: 'Arbeitet an den elektronischen Arrangements mit'
       }
     ])
 
@@ -774,7 +774,7 @@ export async function seedDatabase() {
       .values({
         name: 'The Whisky a Go Go',
         capacity: 500,
-        notes: 'Legendary rock venue on the Sunset Strip',
+        notes: 'Legendärer Rockclub am Sunset Strip',
         company_id: company2.id,
         contact_id: venueContact1.id,
         address_id: venueAddress1.id
@@ -799,13 +799,13 @@ export async function seedDatabase() {
         venue_id: venue1.id,
         person_id: person5.id,
         role: 'Production Manager',
-        notes: 'Oversees all technical aspects and stage management'
+        notes: 'Verantwortet Technik und Bühne'
       },
       {
         venue_id: venue2.id,
         person_id: person5.id,
         role: 'Stage Manager',
-        notes: 'Coordinates load-in and performance schedules'
+        notes: 'Koordiniert Get-in und Spielzeiten'
       }
     ])
 
@@ -837,12 +837,12 @@ export async function seedDatabase() {
         ticket_price_ak_cents: 4000,
         posters: '500 A1 posters, 1000 flyers',
         status: 'confirmed',
-        notes: 'Summer tour kick-off show',
+        notes: 'Auftakt der Sommertour',
         amount_of_people: 4,
         room_information: '2 double rooms, non-smoking',
         performance_duration: '90 minutes',
         performance_time: '21:00',
-        performance_information: 'Full backline provided, band brings own instruments',
+        performance_information: 'Backline vor Ort, Band bringt eigene Instrumente',
         lopro_person_id: person5.id,
         lopro_company_id: company2.id,
         invoice_company_id: company2.id,
@@ -862,12 +862,12 @@ export async function seedDatabase() {
         ticket_price_ak_cents: 3000,
         posters: '300 A2 posters',
         status: 'pending',
-        notes: 'Album release party',
+        notes: 'Album-Release-Party',
         amount_of_people: 3,
         room_information: '1 suite, 1 double room',
         performance_duration: '75 minutes',
         performance_time: '20:30',
-        performance_information: 'Special lighting setup required',
+        performance_information: 'Besonderes Licht-Setup nötig',
         lopro_person_id: person5.id,
         lopro_company_id: company1.id,
         invoice_company_id: company1.id,
@@ -955,7 +955,7 @@ export async function seedDatabase() {
           .values({
             name: 'Pretty Wild',
             founded: '2019-04-01',
-            notes: 'Internal contract demo band',
+            notes: 'Interne Demo-Band für Verträge',
             company_id: pww.id,
             responsible_person_id: person5.id,
             management_company_id: bmm.id
@@ -982,7 +982,7 @@ export async function seedDatabase() {
             ticket_price_ak_cents: 3000,
             posters: '200 A1 posters',
             status: 'confirmed',
-            notes: 'Internal contract demo event',
+            notes: 'Internes Demo-Event für Verträge',
             amount_of_people: 7,
             room_information: '7 EZ (single rooms)',
             performance_duration: '90 Minuten',
@@ -1087,7 +1087,7 @@ export async function seedDatabase() {
         deal_memo_id: dealMemo1.id,
         period_start_date: isoInDays(-14),
         period_end_date: isoInDays(7),
-        period_label: 'Current period',
+        period_label: 'Aktueller Zeitraum',
         issue_date: isoInDays(-3),
         due_date: isoInDays(11),
         status: 'issued',
@@ -1095,7 +1095,7 @@ export async function seedDatabase() {
         subtotal_net_cents: 352941,
         subtotal_tax_cents: 67059,
         total_gross_cents: 420000,
-        notes: 'Berlin show settlement invoice'
+        notes: 'Abrechnung der Berlin-Show'
       })
       .returning()
 
@@ -1109,7 +1109,7 @@ export async function seedDatabase() {
         deal_memo_id: null,
         period_start_date: isoInDays(-45),
         period_end_date: isoInDays(-15),
-        period_label: 'Previous period',
+        period_label: 'Vorheriger Zeitraum',
         issue_date: isoInDays(-40),
         due_date: isoInDays(-26),
         status: 'paid',
@@ -1117,8 +1117,8 @@ export async function seedDatabase() {
         subtotal_net_cents: 125000,
         subtotal_tax_cents: 0,
         total_gross_cents: 125000,
-        reverse_charge_note: 'Reverse charge applies',
-        notes: 'General promoter service invoice'
+        reverse_charge_note: 'Steuerschuldnerschaft des Leistungsempfängers',
+        notes: 'Rechnung über Veranstalterleistungen'
       })
       .returning()
 
@@ -1133,7 +1133,7 @@ export async function seedDatabase() {
         deal_memo_id: dealMemo2.id,
         period_start_date: isoInDays(-7),
         period_end_date: isoInDays(23),
-        period_label: 'Next 30 days',
+        period_label: 'Nächste 30 Tage',
         issue_date: isoInDays(-1),
         due_date: isoInDays(13),
         status: 'draft',
@@ -1149,7 +1149,7 @@ export async function seedDatabase() {
       {
         invoice_id: invoice1.id,
         position: 1,
-        description: 'Performance fee',
+        description: 'Gage',
         quantity: 1,
         unit: 'service',
         unit_price_net: 3000,
@@ -1162,7 +1162,7 @@ export async function seedDatabase() {
       {
         invoice_id: invoice1.id,
         position: 2,
-        description: 'Travel cost reimbursement',
+        description: 'Reisekostenerstattung',
         quantity: 1,
         unit: 'service',
         unit_price_net: 529.41,
@@ -1175,7 +1175,7 @@ export async function seedDatabase() {
       {
         invoice_id: invoice2.id,
         position: 1,
-        description: 'Quarterly commission settlement',
+        description: 'Provisionsabrechnung Quartal',
         quantity: 1,
         unit: 'service',
         unit_price_net: 1250,
@@ -1188,7 +1188,7 @@ export async function seedDatabase() {
       {
         invoice_id: invoice3.id,
         position: 1,
-        description: 'Show guarantee',
+        description: 'Garantiegage',
         quantity: 1,
         unit: 'service',
         unit_price_net: 5000,
@@ -1206,7 +1206,7 @@ export async function seedDatabase() {
     console.log('Creating itineraries...')
     await db.insert(itinerary).values([
       {
-        notes: 'Standard setup for rock show',
+        notes: 'Standard-Setup für eine Rockshow',
         deal_memo_id: dealMemo1.id,
         get_in: '14:00',
         load_in: '15:00',
@@ -1221,7 +1221,7 @@ export async function seedDatabase() {
         show_length: '90'
       },
       {
-        notes: 'Electronic setup with DJ booth',
+        notes: 'Elektronik-Setup mit DJ-Pult',
         deal_memo_id: dealMemo2.id,
         get_in: '13:00',
         load_in: '14:00',

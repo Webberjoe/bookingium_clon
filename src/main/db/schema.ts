@@ -255,6 +255,10 @@ export const band = sqliteTable(
     management_company_id: integer('management_company_id').references(() => company.id, {
       onDelete: 'set null'
     }),
+    // §50a EStG: the band lives abroad, so the promoter withholds tax from its fee
+    foreign_tax_resident: integer('foreign_tax_resident', { mode: 'boolean' })
+      .default(false)
+      .notNull(),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -494,6 +498,10 @@ export const deal_memo = sqliteTable(
     // it came back signed; a contract sent but not back is an open point
     contract_sent_at: text('contract_sent_at'), // YYYY-MM-DD
     contract_returned_at: text('contract_returned_at'), // YYYY-MM-DD
+    // A held date (Option): until when the promoter holds it and its rank (1 = first option);
+    // null = no option. Only meaningful while the event is pending
+    option_until: text('option_until'), // YYYY-MM-DD
+    option_rank: integer('option_rank'),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull(),
@@ -1333,6 +1341,8 @@ export const appointment = sqliteTable(
     reminded_at: text('reminded_at'),
     // The UID of the invitation it was taken over from: taking it over again updates this row
     ical_uid: text('ical_uid'),
+    // On a band: the band is not available on these days (Sperrtermin); the event wizard warns
+    blocks_band: integer('blocks_band', { mode: 'boolean' }).default(false).notNull(),
     event_id: integer('event_id').references(() => deal_memo.id, { onDelete: 'set null' }),
     band_id: integer('band_id').references(() => band.id, { onDelete: 'set null' }),
     venue_id: integer('venue_id').references(() => venue.id, { onDelete: 'set null' }),

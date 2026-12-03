@@ -79,6 +79,12 @@ describe('D3: an archived event leaves every working view', () => {
     // Before: it is everywhere
     const list = () => memos().getAllDealMemosPaginated({ page: 0, pageSize: 200 })
     expect((await list()).items.some((e) => e.id === event.id)).toBe(true)
+    const byStatus = await memos().getAllDealMemosPaginated({
+      page: 0,
+      pageSize: 200,
+      status: event.status === 'confirmed' ? 'pending' : 'confirmed'
+    })
+    expect(byStatus.items.some((e) => e.id === event.id)).toBe(false)
     expect((await dashboard.getStats()).upcomingNext7Days.some((e) => e.id === event.id)).toBe(true)
     expect(
       (await search.search(`Archiv Event ${stamp}`)).results.some(
@@ -227,6 +233,13 @@ describe('D3: an archived event leaves every working view', () => {
 
     // The router refuses on this; the service reports the same fact
     expect(await memos().hasLinkedInvoice(event.id)).toBe(true)
+  })
+
+  it('refuses a hard delete while a settlement is recorded for the event', async () => {
+    const { event } = await futureEvent(`abrechnung-${Date.now()}`)
+    expect(memos().hasSettlement(event.id)).toBe(false)
+    db.insert(schema.event_settlement).values({ deal_memo_id: event.id, data: '{}' }).run()
+    expect(memos().hasSettlement(event.id)).toBe(true)
   })
 
   it('is not a cancelled event: the status stays what it was', async () => {

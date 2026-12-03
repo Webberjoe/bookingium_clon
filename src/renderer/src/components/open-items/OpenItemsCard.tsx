@@ -40,7 +40,9 @@ export function OpenItemsCard() {
   })
   // null: not selecting; a set of row keys while selecting
   const [selected, setSelected] = useState<Set<string> | null>(null)
-  const chosen = selected ? open.filter((item) => selected.has(openItemKey(item))) : []
+  const chosen = selected
+    ? open.filter((item) => item.kind !== 'option' && selected.has(openItemKey(item)))
+    : []
   const allChosen = open.length > 0 && chosen.length === open.length
 
   const toggle = (item: OpenItemDto) =>
@@ -66,7 +68,10 @@ export function OpenItemsCard() {
     ) {
       return
     }
-    const steps: EventStepRef[] = chosen.map((item) => ({ eventId: item.eventId, step: item.kind }))
+    const steps: EventStepRef[] = chosen.map((item) => ({
+      eventId: item.eventId,
+      step: item.kind as EventStepRef['step']
+    }))
     try {
       const { changed } = await setMany.mutateAsync({ steps, done: true })
       setSelected(null)

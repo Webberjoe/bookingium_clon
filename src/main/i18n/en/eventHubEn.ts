@@ -199,5 +199,19 @@ export const eventHubEn: Record<string, string> = {
   'Noch keine Verkaufsmeldung.': 'No sales report yet.',
   Meldungen: 'Reports',
   'seit davor': 'since before',
-  'Meldung vom {{formatShortDate}} löschen': 'Delete report of {{formatShortDate}}'
+  'Meldung vom {{formatShortDate}} löschen': 'Delete report of {{formatShortDate}}',
+  'Die Band hat an diesem Tag schon:': 'The band is already booked that day:',
+  'Sperrtermin der Band:': "Band's blocked date:",
+  '{{rank}}. Option': 'Option {{rank}}',
+  '{{what}} bis {{date}}': '{{what}} until {{date}}',
+  'Option bis': 'Option until',
+  Rang: 'Rank',
+  'Rang der Option': 'Rank of the option',
+  'Bis wann der Veranstalter den Termin hält. Drei Tage vorher steht die Option unter „Offene Punkte“.':
+    'Until when the promoter holds the date. Three days before, the option shows under “Open points”.',
+  'Ausländersteuer (§ 50a EStG)': 'Withholding tax for bands abroad (§ 50a EStG)',
+  'Der Veranstalter behält {{tax}} Steuer und {{solidarity}} Soli ein ({{rate}} % der Gage) und führt sie ans Bundeszentralamt für Steuern ab. An die Band gehen {{payout}}, außer es liegt eine Freistellungsbescheinigung vor.':
+    'The promoter withholds {{tax}} tax and {{solidarity}} solidarity surcharge ({{rate}} % of the fee) and pays it to the Federal Central Tax Office. The band receives {{payout}}, unless an exemption certificate exists.',
+  'Bis 250 € Gage pro Show wird nichts einbehalten.':
+    'Nothing is withheld up to a fee of €250 per show.'
 }

@@ -12,7 +12,9 @@ export const BandDto = z
     companyId: z.number(),
     responsiblePersonId: z.number().nullable(),
     // Represents the band in contracts ("vertreten durch")
-    managementCompanyId: z.number().nullable()
+    managementCompanyId: z.number().nullable(),
+    // §50a EStG: lives abroad, the promoter withholds tax from the fee
+    foreignTaxResident: z.boolean().default(false)
   })
   .extend(TimestampFields.shape)
 
@@ -42,7 +44,8 @@ export const CreateBandInput = z.object({
   notes: z.string().optional().default(''),
   companyId: z.number(),
   responsiblePersonId: z.number().nullable().optional(),
-  managementCompanyId: z.number().nullable().optional()
+  managementCompanyId: z.number().nullable().optional(),
+  foreignTaxResident: z.boolean().optional()
 })
 
 export const UpdateBandInput = CreateBandInput.partial().extend({

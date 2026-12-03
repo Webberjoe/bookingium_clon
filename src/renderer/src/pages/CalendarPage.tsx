@@ -39,6 +39,7 @@ import {
 import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
+import { STATUS_STYLES, statusText } from '@/components/event-hub/constants'
 import { getLanguage, t } from '../../../main/i18n/translate'
 
 // #254: day and month names and the date pattern in the UI language
@@ -54,18 +55,6 @@ function storedFilter(): CalendarFilter {
   } catch {
     return parseCalendarFilter(null)
   }
-}
-
-const STATUS_STYLES: Record<string, string> = {
-  confirmed: 'bg-green-100 text-green-800 border-green-200',
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200'
-}
-
-const STATUS_LABELS: Record<string, string> = {
-  confirmed: t('Bestätigt'),
-  pending: t('Ausstehend'),
-  cancelled: t('Storniert')
 }
 
 export default function CalendarPage() {
@@ -380,7 +369,7 @@ export default function CalendarPage() {
                   aria-label={t('Agenturbuchungen an diesem Tag')}
                   className="space-y-2 pt-1"
                 >
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {t('Agenturbuchungen')}
                   </h3>
                   <AgencyBookingList bookings={selectedDayAgency} />
@@ -391,7 +380,7 @@ export default function CalendarPage() {
                   aria-label={t('Abonnierte Kalender an diesem Tag')}
                   className="space-y-2 pt-1"
                 >
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {t('Abonnierte Kalender')}
                   </h3>
                   <SubscribedEntryList entries={selectedDaySubscribed} day={selectedKey} />
@@ -399,15 +388,13 @@ export default function CalendarPage() {
               )}
               {selectedDayAppointments.length > 0 && (
                 <section aria-label={t('Termine an diesem Tag')} className="space-y-2 pt-1">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    {t('Termine')}
-                  </h3>
+                  <h3 className="text-xs font-medium text-muted-foreground">{t('Termine')}</h3>
                   <AppointmentList appointments={selectedDayAppointments} day={selectedKey} />
                 </section>
               )}
               {selectedDayFollowUps.length > 0 && (
                 <section aria-label={t('Wiedervorlagen an diesem Tag')} className="space-y-2 pt-1">
-                  <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <h3 className="text-xs font-medium text-muted-foreground">
                     {t('Wiedervorlagen')}
                   </h3>
                   <FollowUpList followUps={selectedDayFollowUps} showRecord />
@@ -490,7 +477,7 @@ export default function CalendarPage() {
                                 variant="outline"
                                 className={STATUS_STYLES[event.status] ?? ''}
                               >
-                                {STATUS_LABELS[event.status || 'pending'] ?? event.status}
+                                {statusText(event)}
                               </Badge>
                             </div>
                           </button>

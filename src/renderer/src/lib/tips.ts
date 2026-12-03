@@ -3,6 +3,12 @@ import { t } from '../../../main/i18n/translate'
 // tips are about this app's use, not data, and the sync must not bring a read tip back.
 
 export const TIPS = {
+  availability: {
+    title: t('Doppelbuchungen sehen'),
+    text: t(
+      'Ein rot umrandeter Tag ist doppelt belegt: neben einer bestätigten Show oder einem Sperrtermin steht noch etwas. Sperrtermine legt man als Termin an der Band an („Band ist an diesen Tagen nicht verfügbar“).'
+    )
+  },
   dashboard: {
     title: t('Schneller ans Ziel'),
     text: t(

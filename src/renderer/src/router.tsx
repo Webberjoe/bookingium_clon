@@ -18,6 +18,8 @@ import BankPage from '@/pages/BankPage'
 import ReceiptPage from '@/pages/ReceiptPage'
 import TripPage from '@/pages/TripPage'
 import TourPage from '@/pages/TourPage'
+import AvailabilityPage from '@/pages/AvailabilityPage'
+import ReportPage from '@/pages/ReportPage'
 import EventPage from '@/pages/EventPage'
 import EventHubPage from '@/pages/EventHubPage'
 import BandDetailPage from '@/pages/BandDetailPage'
@@ -37,6 +39,7 @@ import InvoicePage from '@/pages/InvoicePage'
 import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
 import InvoicePrintPage from '@/pages/InvoicePrintPage'
 import ContractPrintPage from '@/pages/ContractPrintPage'
+import OfferPrintPage from '@/pages/OfferPrintPage'
 import ManagementContractPrintPage from '@/pages/ManagementContractPrintPage'
 import BandAgreementPrintPage from '@/pages/BandAgreementPrintPage'
 import { ROUTES } from '@/lib/routing'
@@ -148,6 +151,18 @@ const tourRoute = createRoute({
     tour: typeof search.tour === 'string' && search.tour ? search.tour : undefined
   }),
   component: TourPage
+})
+
+const availabilityRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.availability.path,
+  component: AvailabilityPage
+})
+
+const reportRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.reports.path,
+  component: ReportPage
 })
 
 const clubRoute = createRoute({
@@ -328,6 +343,12 @@ const contractPrintRoute = createRoute({
   component: ContractPrintPage
 })
 
+const offerPrintRoute = createRoute({
+  getParentRoute: () => printLayoutRoute,
+  path: '/events/$eventId/offer/print',
+  component: OfferPrintPage
+})
+
 const managementContractPrintRoute = createRoute({
   getParentRoute: () => printLayoutRoute,
   path: '/management-contracts/$contractId/print',
@@ -359,6 +380,8 @@ const routeTree = rootRoute.addChildren([
     receiptRoute,
     tripRoute,
     tourRoute,
+    availabilityRoute,
+    reportRoute,
     clubRoute,
     festivalRoute,
     venueListRoute,
@@ -382,6 +405,7 @@ const routeTree = rootRoute.addChildren([
   printLayoutRoute.addChildren([
     invoicePrintRoute,
     contractPrintRoute,
+    offerPrintRoute,
     managementContractPrintRoute,
     bandAgreementPrintRoute
   ]),

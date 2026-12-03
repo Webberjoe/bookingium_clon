@@ -53,7 +53,8 @@ export class DashboardService {
         db
           .select({ n: count() })
           .from(schema.deal_memo)
-          .where(eq(schema.deal_memo.status, 'pending')),
+          // The same events as the list's "Ausstehend" filter
+          .where(and(notArchived(), eq(schema.deal_memo.status, 'pending'))),
         db
           .select({ n: count() })
           .from(schema.deal_memo)

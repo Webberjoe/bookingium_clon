@@ -51,7 +51,8 @@ export function BandForm({
       notes: initialData?.notes || '',
       companyId: initialData?.companyId || 0,
       responsiblePersonId: initialData?.responsiblePersonId || null,
-      managementCompanyId: initialData?.managementCompanyId ?? null
+      managementCompanyId: initialData?.managementCompanyId ?? null,
+      foreignTaxResident: initialData?.foreignTaxResident ?? false
     },
     onSubmit: async ({ value }) => {
       if (mode === 'edit' && initialData) {
@@ -63,7 +64,8 @@ export function BandForm({
           notes: value.notes,
           companyId: value.companyId,
           responsiblePersonId: value.responsiblePersonId,
-          managementCompanyId: value.managementCompanyId
+          managementCompanyId: value.managementCompanyId,
+          foreignTaxResident: value.foreignTaxResident
         })
       } else {
         onSubmit({
@@ -73,7 +75,8 @@ export function BandForm({
           notes: value.notes,
           companyId: value.companyId,
           responsiblePersonId: value.responsiblePersonId,
-          managementCompanyId: value.managementCompanyId
+          managementCompanyId: value.managementCompanyId,
+          foreignTaxResident: value.foreignTaxResident
         })
       }
     }
@@ -212,6 +215,17 @@ export function BandForm({
 
         <form.AppField name="founded">
           {(field) => <field.TextField label={t('Gründung')} placeholder="z. B. 1965" />}
+        </form.AppField>
+
+        <form.AppField name="foreignTaxResident">
+          {(field) => (
+            <field.SwitchField
+              label={t('Im Ausland ansässig (§ 50a EStG)')}
+              hint={t(
+                'Der Veranstalter behält dann Steuer von der Gage ein. Die Show zeigt den Betrag unter „Geld“.'
+              )}
+            />
+          )}
         </form.AppField>
 
         <form.AppField name="notes">

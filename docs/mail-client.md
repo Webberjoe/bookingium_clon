@@ -534,7 +534,6 @@ was decided against for now: the link list has open and copy.
 
 Known limits of what is built:
 
-- A saved draft reopens as plain text: `fromSavedDraft` (`composeDraft.ts`) drops its formatting.
 - The invoice PDF that main attaches on send is not counted against the editor's 20 MB attachment limit.
 - A UIDVALIDITY swap needs room for both copies of the folder; it checks first and stops with the
   disk-full message (`core/disk_full.ts`).

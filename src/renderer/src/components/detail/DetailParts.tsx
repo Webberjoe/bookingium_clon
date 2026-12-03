@@ -17,9 +17,7 @@ import { t } from '../../../../main/i18n/translate'
 export function InfoCard({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border p-4">
-      <div className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-        {label}
-      </div>
+      <div className="mb-1 text-xs font-medium text-muted-foreground">{label}</div>
       <div className="text-sm">{children}</div>
     </div>
   )

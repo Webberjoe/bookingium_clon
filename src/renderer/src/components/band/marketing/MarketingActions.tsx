@@ -210,7 +210,7 @@ function ActionRow({
       <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="font-medium">
-            <span className="mr-2 text-xs font-normal uppercase tracking-wide text-muted-foreground">
+            <span className="mr-2 text-xs font-normal text-muted-foreground">
               {MARKETING_ACTION_KIND_LABELS[action.kind]}
             </span>
             {action.title}

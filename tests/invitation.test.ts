@@ -7,12 +7,14 @@ import { describe, it, expect } from 'vitest'
 import { container } from 'tsyringe'
 import { AppointmentService } from '../src/main/services/AppointmentService'
 import { CreateAppointmentInput } from '../src/main/api/schemas/appointment.schema'
+import { seriesOccurrences } from '../src/main/calendar/series'
 import {
   durationSeconds,
   isCalendarPart,
   parseInvitation,
   resolveZone,
   SERIES_HINT,
+  SERIES_NOTE,
   type Invitation
 } from '../src/main/calendar/invitation'
 import {
@@ -254,7 +256,7 @@ describe('parseInvitation: content', () => {
       ])
     )
     expect(series.hints).toEqual([SERIES_HINT])
-    expect(series.notes).toBe(`Bitte vorbereiten\n\n${SERIES_HINT}`)
+    expect(series.notes).toBe(`Bitte vorbereiten\n\n${SERIES_NOTE}`)
   })
 
   it('takes the main event before a changed occurrence', () => {
@@ -398,5 +400,49 @@ describe('taking an invitation over twice', () => {
       title: 'Abstimmung (verschoben)',
       startTime: '12:00'
     })
+  })
+})
+
+describe('series of an invitation', () => {
+  it('lists the occurrences for a year, without the cancelled one and past the count', () => {
+    const text = calendar([
+      'SUMMARY:Runde',
+      'DTSTART:20270115T090000Z',
+      'DTEND:20270115T100000Z',
+      'RRULE:FREQ=WEEKLY;COUNT=4',
+      'EXDATE:20270129T090000Z'
+    ])
+    const occurrences = seriesOccurrences(
+      text,
+      { uid: 'meeting-1@example.test', startDate: '2027-01-15' },
+      'Europe/Berlin'
+    )
+    expect(occurrences).toEqual([
+      { startDate: '2027-01-15', startTime: '10:00', endDate: '2027-01-15', endTime: '11:00' },
+      { startDate: '2027-01-22', startTime: '10:00', endDate: '2027-01-22', endTime: '11:00' },
+      { startDate: '2027-02-05', startTime: '10:00', endDate: '2027-02-05', endTime: '11:00' }
+    ])
+  })
+
+  it('stops after a year and at the limit for an endless series', () => {
+    const daily = seriesOccurrences(calendar(['DTSTART;VALUE=DATE:20270101', 'RRULE:FREQ=DAILY']), {
+      uid: 'meeting-1@example.test',
+      startDate: '2027-01-01'
+    })
+    expect(daily).toHaveLength(60)
+    const monthly = seriesOccurrences(
+      calendar(['DTSTART;VALUE=DATE:20270101', 'RRULE:FREQ=MONTHLY']),
+      { uid: 'meeting-1@example.test', startDate: '2027-01-01' }
+    )
+    expect(monthly.map((o) => o.startDate).at(-1)).toBe('2028-01-01')
+  })
+
+  it('is empty for a single event', () => {
+    expect(
+      seriesOccurrences(calendar(['DTSTART:20270115T090000Z']), {
+        uid: 'meeting-1@example.test',
+        startDate: '2027-01-15'
+      })
+    ).toEqual([])
   })
 })

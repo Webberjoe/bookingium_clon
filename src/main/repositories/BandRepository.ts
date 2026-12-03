@@ -106,7 +106,8 @@ export class BandRepository {
           notes: data.notes,
           company_id: data.companyId,
           responsible_person_id: data.responsiblePersonId ?? null,
-          management_company_id: data.managementCompanyId ?? null
+          management_company_id: data.managementCompanyId ?? null,
+          foreign_tax_resident: data.foreignTaxResident ?? false
         })
         .returning()
         .get()
@@ -135,7 +136,8 @@ export class BandRepository {
           management_company_id:
             data.managementCompanyId !== undefined
               ? data.managementCompanyId
-              : prev.management_company_id
+              : prev.management_company_id,
+          foreign_tax_resident: data.foreignTaxResident ?? prev.foreign_tax_resident
         })
         .where(eq(schema.band.id, data.id))
         .returning()

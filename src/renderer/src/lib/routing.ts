@@ -1,6 +1,8 @@
 import {
   Building2,
   CalendarDays,
+  ChartGantt,
+  ChartColumn,
   Disc3,
   FileText,
   Guitar,
@@ -79,6 +81,13 @@ export const ROUTES = {
     icon: ClipboardList,
     shortcut: '4'
   },
+  // Bands by day: shows, options, other agencies' bookings and Sperrtermine
+  availability: {
+    path: '/availability',
+    title: t('Belegungsplan'),
+    group: t('Planung'),
+    icon: ChartGantt
+  },
   // #289: the label copies of the releases
   releases: { path: '/releases', title: t('Releases'), group: t('Planung'), icon: Disc3 },
   // Shown only while its switch in the settings is on (#102)
@@ -93,6 +102,8 @@ export const ROUTES = {
   // #225
   receipts: { path: '/receipts', title: t('Belege'), group: t('Finanzen'), icon: Receipt },
   trips: { path: '/trips', title: t('Reisekosten'), group: t('Finanzen'), icon: Plane },
+  // Shows, fees and invoices of a year; closed in staff access
+  reports: { path: '/reports', title: t('Auswertung'), group: t('Finanzen'), icon: ChartColumn },
   bands: {
     path: '/band',
     title: TERMS.band.plural,
