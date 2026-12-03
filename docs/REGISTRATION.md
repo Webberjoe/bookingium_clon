@@ -25,7 +25,7 @@ not by guesswork.
 
 | System | Where | Interface | What the host provides | What comes back |
 |---|---|---|---|---|
-| **Allgäu-Walser-Pass / Tramino** (OATS) | Oberallgäu, Kleinwalsertal, incl. **Bad Hindelang** (Kurbeitragssatzung) | HTTP endpoint + API key per host, spec not public. Vendor contact: pms@aw-pass.de | In Tramino under *Pass → Einstellungen → PMS Schnittstelle*: endpoint URL and API key. Self-check-in in Tramino must be off | Meldeschein PDF, Gästekarte PDF/QR (Bad Hindelang PLUS), e-mail with app link. The ski chip card is linked in the Meldeschein |
+| **Allgäu-Walser-Pass / Tramino** (OATS) | Oberallgäu, Kleinwalsertal, incl. **Bad Hindelang** (Kurbeitragssatzung) | HTTP endpoint + API key per host, spec not public. Vendor contact: see allgaeu-walser-service.de/gastgeber/pms.html | In Tramino under *Pass → Einstellungen → PMS Schnittstelle*: endpoint URL and API key. Self-check-in in Tramino must be off | Meldeschein PDF, Gästekarte PDF/QR (Bad Hindelang PLUS), e-mail with app link. The ski chip card is linked in the Meldeschein |
 | **feratel Deskline 3.0** | Most of Austria, incl. **Land Salzburg**, parts of Germany and Switzerland | `visitortax.deskline.net`, SOAP and REST (`ProcessData.asmx/ImportPMSString`, `Services.asmx/PrintVTForm`, `GetVTInfo` …). Spec from feratel, enabled per municipality | Firmen-ID, Organisations-ID, country of the house (per Smoobu the most common setup error) | Meldeschein number, form print, guest card per municipality (feratel can mail a mobile guest card) |
 | **CapCorn** (CapTicket) | **Zell am See-Kaprun** Sommerkarte (`capcorn.medatec.at`), Saalbach JokerCard (`saalbach.capcorn.net`) | A proxy in front of feratel Deskline: the same calls, only the base URL changes. Registrations then appear in CapTicket | as for feratel | as for feratel. Guest cards are printed only in CapTicket |
 | **AVS** | 320+ places in Germany | Web service or XML, chosen by the tourist office. Spec from AVS through the tourist office | Firmen-ID, Spa-Management-ID (place), Objekt-ID per unit (from the tourist office) | Meldeschein PDF, guest card / digital guest card per place |
@@ -65,7 +65,7 @@ corrections after sending go back into the system's own portal. That is the patt
 
 ## Next steps
 
-1. Get the specs: pms@aw-pass.de (Tramino), feratel / the tourist office (Deskline), AVS
+1. Get the specs: the PMS contact on allgaeu-walser-service.de/gastgeber/pms.html (Tramino), feratel / the tourist office (Deskline), AVS
    through the tourist office.
 2. Store the house's system and access IDs (per house; Objekt-ID per unit). Keep the API key in
    `safeStorage` like the mail passwords.
