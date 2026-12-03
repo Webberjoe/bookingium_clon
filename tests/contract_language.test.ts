@@ -9,10 +9,8 @@ import type { ContractData, ContractParty } from '../src/main/api/schemas/contra
 import type { ManagementContractPrintData } from '../src/main/api/schemas/management_contract.schema'
 import { contractEmailLang } from '../src/main/mail/contractEmail'
 import { ContractDocument } from '../src/renderer/src/components/contract/ContractDocument'
-import {
-  OfferDocument,
-  offerValidUntil
-} from '../src/renderer/src/components/contract/OfferDocument'
+import { OfferDocument } from '../src/renderer/src/components/contract/OfferDocument'
+import { offerValidUntil } from '../src/renderer/src/components/contract/offerValidity'
 import { ManagementContractDocument } from '../src/renderer/src/components/contract/ManagementContractDocument'
 import { CONTRACT_FILE_NAMES } from '../src/renderer/src/components/contract/contractLanguage'
 import { englishNumberWord, englishQuantity } from '../src/renderer/src/lib/englishNumbers'

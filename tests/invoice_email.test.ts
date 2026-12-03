@@ -119,7 +119,7 @@ describe('invoice email text', () => {
     const de = invoiceEmail(printData(), 'de', DEFAULT_DUNNING_EMAIL.de, now, terms)
     expect(de.subject).toBe('2. Mahnung: Rechnung 1040 – Pretty Wild')
     // Intl puts a no-break space before the currency sign
-    expect(de.body.replace(/ /g, ' ')).toContain(
+    expect(de.body.replace(/\u00a0/g, ' ')).toContain(
       'Hinzu kommen eine Mahngebühr von 5,00 € und Verzugszinsen von 21,99 € (10 % p. a. für 30 Tage). ' +
         'Damit sind jetzt insgesamt 2.701,99 € fällig.'
     )
@@ -127,7 +127,7 @@ describe('invoice email text', () => {
       ...terms,
       interestRate: 0
     })
-    expect(feeOnly.body.replace(/ /g, ' ')).toContain(
+    expect(feeOnly.body.replace(/\u00a0/g, ' ')).toContain(
       'In addition, we charge a dunning fee of €5.00, bringing the total now due to €2,680.00.'
     )
     // Not yet due: no interest

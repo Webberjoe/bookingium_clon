@@ -4,13 +4,11 @@ import type { DocumentLang } from '../print/DocumentLanguageSelect'
 import { AddressLines } from './concertContractParts'
 import { contractDeposits } from './contractSections'
 import { formatMoney } from '../../../../main/invoice/money'
+import { isoOf, offerValidUntil } from './offerValidity'
 
 // The offer (Angebot) sent before a contract: the show's terms, how long they stand, and that
 // the contract follows on confirmation. A letter to a third party, so it keeps its own
 // language and is not translated with the UI.
-
-/** Without an option date an offer stands this long */
-export const OFFER_VALID_DAYS = 14
 
 const TEXT = {
   de: {
@@ -69,12 +67,6 @@ function formatDate(iso: string | null | undefined): string {
   if (!iso) return '-'
   const [year, month, day] = iso.split('-')
   return year && month && day ? `${day}.${month}.${year}` : iso
-}
-
-/** The day `days` after `from` as YYYY-MM-DD (local calendar) */
-export function offerValidUntil(optionUntil: string | null, from: Date = new Date()): string {
-  if (optionUntil) return optionUntil
-  return isoOf(new Date(from.getFullYear(), from.getMonth(), from.getDate() + OFFER_VALID_DAYS))
 }
 
 export function OfferDocument({
@@ -189,9 +181,4 @@ export function OfferDocument({
       </div>
     </PagedDocument>
   )
-}
-
-function isoOf(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }

@@ -15,7 +15,8 @@ describe('menu', () => {
     expect(money?.items.map((route) => route.title)).toEqual([
       'Rechnungen',
       'Belege',
-      'Reisekosten'
+      'Reisekosten',
+      'Auswertung'
     ])
   })
 
