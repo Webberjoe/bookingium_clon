@@ -53,6 +53,7 @@ export default function DashboardPage() {
       <Tip id="dashboard" />
 
       <StatusLine
+        large
         items={[
           {
             label: t('Events nächste 7 Tage'),
@@ -68,18 +69,19 @@ export default function DashboardPage() {
             label: t('Unbestätigt'),
             value: String(stats?.pendingEventsCount ?? '–'),
             tone: stats?.pendingEventsCount ? 'warn' : undefined,
-            onClick: () => navigate({ to: '/events' })
+            onClick: () => navigate({ to: '/events', search: { filter: 'pending' } })
           },
           {
             label: t('Offene Rechnungen'),
-            value: `${stats?.openInvoicesCount ?? '–'} · ${formatMoney(stats?.openInvoiceAmount ?? 0, 'EUR')}`,
-            onClick: () => navigate({ to: '/invoices' })
+            value: String(stats?.openInvoicesCount ?? '–'),
+            note: formatMoney(stats?.openInvoiceAmount ?? 0, 'EUR'),
+            onClick: () => navigate({ to: '/invoices', search: { filter: 'open' } })
           },
           {
             label: t('Davon überfällig'),
             value: String(stats?.overdueInvoicesCount ?? '–'),
             tone: stats?.overdueInvoicesCount ? 'warn' : 'ok',
-            onClick: () => navigate({ to: '/invoices' })
+            onClick: () => navigate({ to: '/invoices', search: { filter: 'overdue' } })
           }
         ]}
       />

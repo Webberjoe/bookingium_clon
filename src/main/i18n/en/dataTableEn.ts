@@ -7,5 +7,6 @@ export const dataTableEn: Record<string, string> = {
   Auswahl: 'Selection',
   'Auswahl aufheben': 'Clear selection',
   Sortieren: 'Sort',
-  'Keine Ergebnisse gefunden.': 'No results found.'
+  'Keine Ergebnisse gefunden.': 'No results found.',
+  'Noch keine {{noun}}.': 'No {{noun}} yet.'
 }

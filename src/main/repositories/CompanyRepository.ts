@@ -1,5 +1,5 @@
 import { injectable } from 'tsyringe'
-import { eq, like, or, sql } from 'drizzle-orm'
+import { eq, like, or, sql, type SQL } from 'drizzle-orm'
 import { listOrder, listPage } from './listQuery'
 import { saveContactEmails, withContactEmails } from './contactEmails'
 import { deleteUnusedCompanions } from './companions'
@@ -11,6 +11,16 @@ import { PaginationInput } from '../api/schemas/base.schema'
 import { assertCustomerNumberFree } from './customerNumbers'
 import type { Tx } from './tx'
 import type { CompanyBankInput } from '../api/schemas/company.schema'
+
+/** "Gehört zu" must not point at the company itself or at one of its own branches */
+function assertNoParentCycle(tx: Tx, companyId: number, parentId: number) {
+  for (let id: number | null = parentId, steps = 0; id !== null && steps < 100; steps++) {
+    if (id === companyId) throw new Error('Eine Firma kann nicht zu sich selbst gehören')
+    id =
+      tx.select({ parent: company.parent_company_id }).from(company).where(eq(company.id, id)).get()
+        ?.parent ?? null
+  }
+}
 
 /**
  * #247: writes the account typed in the company form. The company's own bank row is changed
@@ -34,19 +44,20 @@ export function saveCompanyBank(
     bank_name: input.bankName.trim()
   }
   if (!values.account_holder && !values.iban && !values.bic && !values.bank_name) return null
+  const current =
+    currentBankId === null ? null : tx.select().from(bank).where(eq(bank.id, currentBankId)).get()
+  // unchanged (also for a shared row): keep the link, write nothing
+  if (
+    current &&
+    current.account_holder === values.account_holder &&
+    current.iban.replace(/\s+/g, '').toUpperCase() === values.iban &&
+    current.bic.replace(/\s+/g, '').toUpperCase() === values.bic &&
+    current.bank_name === values.bank_name
+  )
+    return current.id
+  const existing = findUnlinkedBank(tx, values, companyId)
+  if (existing !== null) return existing
   if (currentBankId !== null) {
-    const current = tx.select().from(bank).where(eq(bank.id, currentBankId)).get()
-    // unchanged (also for a shared row): keep the link, write nothing
-    if (
-      current &&
-      current.account_holder === values.account_holder &&
-      current.iban.replace(/\s+/g, '').toUpperCase() === values.iban &&
-      current.bic.replace(/\s+/g, '').toUpperCase() === values.bic &&
-      current.bank_name === values.bank_name
-    )
-      return currentBankId
-    const existing = findUnlinkedBank(tx, values, companyId)
-    if (existing !== null) return existing
     const shared = tx
       .select({ id: company.id })
       .from(company)
@@ -58,10 +69,7 @@ export function saveCompanyBank(
       return currentBankId
     }
   }
-  return (
-    findUnlinkedBank(tx, values, companyId) ??
-    tx.insert(bank).values(values).returning({ id: bank.id }).get().id
-  )
+  return tx.insert(bank).values(values).returning({ id: bank.id }).get().id
 }
 
 /** A bank row with exactly these (normalized) details that no other company points at */
@@ -117,13 +125,22 @@ export class CompanyRepository {
 
   /** Companies naming the person as invoice contact (e-invoice seller contact), by name */
   async listByInvoiceContact(personId: number) {
+    return this.listWhere(eq(company.invoice_contact_person_id, personId))
+  }
+
+  /** Branches and subsidiaries of a company ("Gehört zu" = it), by name */
+  async listByParent(parentId: number) {
+    return this.listWhere(eq(company.parent_company_id, parentId))
+  }
+
+  private async listWhere(where: SQL) {
     const rows = await db
       .select()
       .from(company)
       .leftJoin(address, eq(company.address_id, address.id))
       .leftJoin(contact, eq(company.contact_id, contact.id))
       .leftJoin(bank, eq(company.bank_id, bank.id))
-      .where(eq(company.invoice_contact_person_id, personId))
+      .where(where)
       .orderBy(company.name)
 
     return withGenres(
@@ -287,6 +304,7 @@ export class CompanyRepository {
           customer_number: input.customerNumber ?? null,
           is_default_for_invoicing: input.isDefaultForInvoicing,
           invoice_contact_person_id: input.invoiceContactPersonId ?? null,
+          parent_company_id: input.parentCompanyId ?? null,
           address_id: addressId,
           contact_id: contactId,
           bank_id: input.bank ? saveCompanyBank(tx, null, null, input.bank) : input.bankId || null
@@ -332,6 +350,7 @@ export class CompanyRepository {
 
       const existingCompany = existing[0]
       assertCustomerNumberFree(tx, input.customerNumber, { kind: 'company', id: input.id })
+      if (input.parentCompanyId) assertNoParentCycle(tx, input.id, input.parentCompanyId)
 
       if (input.isDefaultForInvoicing) {
         tx.update(company).set({ is_default_for_invoicing: false }).run()
@@ -433,6 +452,10 @@ export class CompanyRepository {
             'invoiceContactPersonId' in input
               ? (input.invoiceContactPersonId ?? null)
               : existingCompany.invoice_contact_person_id,
+          parent_company_id:
+            'parentCompanyId' in input
+              ? (input.parentCompanyId ?? null)
+              : existingCompany.parent_company_id,
           address_id: addressId,
           contact_id: contactId,
           bank_id: input.bank

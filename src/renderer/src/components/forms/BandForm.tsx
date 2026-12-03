@@ -12,6 +12,7 @@ import type {
   UpdateBandInput
 } from '../../../../main/api/schemas/band.schema'
 import type { FormMode } from '@/hooks/useFormSheet'
+import { isModuleShown } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 interface BandFormProps {
@@ -51,7 +52,8 @@ export function BandForm({
       notes: initialData?.notes || '',
       companyId: initialData?.companyId || 0,
       responsiblePersonId: initialData?.responsiblePersonId || null,
-      managementCompanyId: initialData?.managementCompanyId ?? null
+      managementCompanyId: initialData?.managementCompanyId ?? null,
+      foreignTaxResident: initialData?.foreignTaxResident ?? false
     },
     onSubmit: async ({ value }) => {
       if (mode === 'edit' && initialData) {
@@ -63,7 +65,8 @@ export function BandForm({
           notes: value.notes,
           companyId: value.companyId,
           responsiblePersonId: value.responsiblePersonId,
-          managementCompanyId: value.managementCompanyId
+          managementCompanyId: value.managementCompanyId,
+          foreignTaxResident: value.foreignTaxResident
         })
       } else {
         onSubmit({
@@ -73,7 +76,8 @@ export function BandForm({
           notes: value.notes,
           companyId: value.companyId,
           responsiblePersonId: value.responsiblePersonId,
-          managementCompanyId: value.managementCompanyId
+          managementCompanyId: value.managementCompanyId,
+          foreignTaxResident: value.foreignTaxResident
         })
       }
     }
@@ -156,31 +160,44 @@ export function BandForm({
         </form.AppField>
 
         {/* Management company: "vertreten durch" in contracts */}
-        <form.AppField name="managementCompanyId">
-          {(field) => (
-            <field.FieldRow
-              label={t('Management (vertreten durch)')}
-              hint={t(
-                'Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben.'
+        <form.Subscribe selector={(state) => state.values.companyId}>
+          {(bandCompanyId) => (
+            <form.AppField name="managementCompanyId">
+              {(field) => (
+                <field.FieldRow
+                  label={t('Management (vertreten durch)')}
+                  hint={t(
+                    'Vertritt die Band in Auftrittsverträgen (Briefkopf, „vertreten durch“, Unterschrift VP1). Einzelne Events können das überschreiben.'
+                  )}
+                >
+                  <SearchableSelect
+                    id={field.name}
+                    value={field.state.value}
+                    onChange={field.handleChange}
+                    // "Kein Management" stores the band's own company: contracts then show no
+                    // representative and the band's company is VP1 and letterhead
+                    options={
+                      bandCompanyId
+                        ? [
+                            { value: bandCompanyId, label: t('Kein Management (Firma der Band)') },
+                            ...companyOptions.filter((option) => option.value !== bandCompanyId)
+                          ]
+                        : companyOptions
+                    }
+                    noneLabel={t('Standard ({{value}})', {
+                      value: defaultCompany.data?.name ?? t('keine Standard-Firma')
+                    })}
+                    searchPlaceholder={t('Firma suchen…')}
+                    emptyText={t('Keine Firma gefunden.')}
+                    onCreateNew={(name) => setNewCompany({ field: 'managementCompanyId', name })}
+                    createNewLabel={t('Neue Firma anlegen')}
+                    disabled={isSubmitting || companies.isLoading}
+                  />
+                </field.FieldRow>
               )}
-            >
-              <SearchableSelect
-                id={field.name}
-                value={field.state.value}
-                onChange={field.handleChange}
-                options={companyOptions}
-                noneLabel={t('Standard ({{value}})', {
-                  value: defaultCompany.data?.name ?? t('keine Standard-Firma')
-                })}
-                searchPlaceholder={t('Firma suchen…')}
-                emptyText={t('Keine Firma gefunden.')}
-                onCreateNew={(name) => setNewCompany({ field: 'managementCompanyId', name })}
-                createNewLabel={t('Neue Firma anlegen')}
-                disabled={isSubmitting || companies.isLoading}
-              />
-            </field.FieldRow>
+            </form.AppField>
           )}
-        </form.AppField>
+        </form.Subscribe>
 
         <form.AppField name="genre">
           {(field) => (
@@ -200,6 +217,20 @@ export function BandForm({
         <form.AppField name="founded">
           {(field) => <field.TextField label={t('Gründung')} placeholder="z. B. 1965" />}
         </form.AppField>
+
+        {/* Branchenprofil (clone): §50a is about a promoter's fee, shown with the contract */}
+        {isModuleShown('contract') && (
+          <form.AppField name="foreignTaxResident">
+            {(field) => (
+              <field.SwitchField
+                label={t('Im Ausland ansässig (§ 50a EStG)')}
+                hint={t(
+                  'Der Veranstalter behält dann Steuer von der Gage ein. Die Show zeigt den Betrag unter „Geld“.'
+                )}
+              />
+            )}
+          </form.AppField>
+        )}
 
         <form.AppField name="notes">
           {(field) => (

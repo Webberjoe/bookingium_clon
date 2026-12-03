@@ -45,6 +45,7 @@ import { amountText } from '@/components/receipts/receiptForm'
 import { parseAmount } from '@/lib/invoiceLabels'
 import { toCents } from '../../../../main/einvoice/amounts'
 import { t } from '../../../../main/i18n/translate'
+import { localIsoDate } from '../../../../main/utils/localDate'
 
 /** What a receipt can be (as in the picker, receipt:pickFiles) */
 const RECEIPT_EXTENSIONS = ['pdf', 'xml', 'jpg', 'jpeg', 'png'] as const
@@ -56,7 +57,7 @@ const euro = (cents: number): string => `${amountText(cents)} €`
 const DEFAULT_COMPANY = 0
 
 const emptyTrip = (): TripFields => {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localIsoDate()
   return {
     companyId: null,
     personId: null,

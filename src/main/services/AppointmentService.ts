@@ -54,6 +54,7 @@ export class AppointmentService {
       notes: input.notes ?? '',
       reminderMinutes: input.reminderMinutes ?? null,
       record: input.record ?? null,
+      blocksBand: input.blocksBand ?? false,
       icalUid: input.icalUid ?? null
     })
     scheduleAppointmentCalendarUpdate()
@@ -80,7 +81,8 @@ export class AppointmentService {
       notes: input.notes ?? stored.notes,
       reminderMinutes:
         input.reminderMinutes !== undefined ? input.reminderMinutes : stored.reminderMinutes,
-      record: input.record !== undefined ? input.record : storedRecord
+      record: input.record !== undefined ? input.record : storedRecord,
+      blocksBand: input.blocksBand ?? stored.blocksBand
     }
     const error = appointmentTimesError(fields)
     if (error) throw new Error(error)

@@ -16,6 +16,7 @@ export class BandMapper {
       companyId: entity.company_id,
       responsiblePersonId: entity.responsible_person_id,
       managementCompanyId: entity.management_company_id,
+      foreignTaxResident: entity.foreign_tax_resident ?? false,
       createdAt: entity.created_at,
       updatedAt: entity.updated_at
     }

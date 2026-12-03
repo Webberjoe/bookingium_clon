@@ -9,6 +9,7 @@ import { currentEdition } from '../../../../main/edition/edition'
 export function openItemTab(
   item: OpenItemDto
 ): 'overview' | 'financials' | 'itinerary' | 'advancing' | 'tickets' {
+  if (item.kind === 'option') return 'overview'
   if (item.kind === 'hotel') return 'itinerary'
   // Branchenprofil (clone): ticked on the stay, on top of the overview
   if (item.kind === 'registration' || item.kind === 'block' || item.kind === 'arrival')
@@ -93,6 +94,18 @@ export function openItemText(item: OpenItemDto, today: string): string {
       return t('Anreise am {{date}}: in den anderen Kanälen noch nicht gesperrt', {
         date: formatShortDate(item.eventDate)
       })
+    case 'option': {
+      const what = item.optionRank ? t('{{rank}}. Option', { rank: item.optionRank }) : t('Option')
+      return item.date < today
+        ? t('{{what}} seit {{formatShortDate}} abgelaufen: bestätigen, verlängern oder absagen', {
+            what,
+            formatShortDate: formatShortDate(item.date)
+          })
+        : t('{{what}} läuft am {{formatShortDate}} ab', {
+            what,
+            formatShortDate: formatShortDate(item.date)
+          })
+    }
   }
 }
 

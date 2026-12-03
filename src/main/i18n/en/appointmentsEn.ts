@@ -34,5 +34,11 @@ export const appointmentsEn: Record<string, string> = {
   Datensatz: 'Record',
   Notizen: 'Notes',
   Speichern: 'Save',
-  Bearbeiten: 'Edit'
+  Bearbeiten: 'Edit',
+  'Band ist an diesen Tagen nicht verfügbar': 'Band is not available on these days',
+  'Serie übernommen: {{count}} Termine': 'Series added: {{count}} appointments',
+  'Alle {{count}} Termine der Serie im nächsten Jahr übernehmen':
+    'Add all {{count}} appointments of the series in the next year',
+  'Sperrtermin: Wer an einem dieser Tage ein Event für die Band anlegt, bekommt eine Warnung.':
+    'Blocked dates: creating an event for the band on one of these days shows a warning.'
 }

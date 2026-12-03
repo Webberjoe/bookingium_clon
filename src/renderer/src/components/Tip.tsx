@@ -16,18 +16,18 @@ export function Tip({ id, className }: { id: TipId; className?: string }) {
     <aside
       aria-label={t('Tipp: {{title}}', { title: tip.title })}
       className={cn(
-        'flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-100',
+        'flex items-start gap-3 rounded-lg border bg-muted/40 px-3 py-2.5 text-sm',
         className
       )}
     >
-      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+      <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 fill-amber-300/60 text-amber-500 dark:fill-amber-400/20 dark:text-amber-400" />
       <div className="min-w-0 flex-1">
         <p className="font-medium">{tip.title}</p>
-        <p className="text-amber-900/80 dark:text-amber-100/80">{tip.text}</p>
+        <p className="text-muted-foreground">{tip.text}</p>
       </div>
       <button
         type="button"
-        className="-mr-1 rounded p-1 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900/40"
+        className="-mr-1 rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label={t('Tipp ausblenden')}
         title={t('Tipp ausblenden')}
         onClick={() => setTipState((current) => dismissed(current, id))}

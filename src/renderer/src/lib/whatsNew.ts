@@ -4,6 +4,26 @@ import { WHATS_NEW_CLONE } from './whatsNewClone'
 
 /** Highlights per minor version ("1.6"); a patch release shows its minor's list */
 export const WHATS_NEW: Record<string, string[]> = {
+  '1.13': [
+    t(
+      'Optionen: Ein ausstehendes Event bekommt „Option bis“ und einen Rang (1. Option, 2. Option). Drei Tage vor Ablauf erinnert „Offene Punkte“ daran. Liegt an dem Tag schon eine Show oder ein Sperrtermin der Band, warnt Bookingium beim Anlegen.'
+    ),
+    t(
+      'Belegungsplan (Menü Planung): alle Bands eines Monats mit Shows, Optionen, Agenturbuchungen und Sperrterminen. Doppelt belegte Tage sind rot umrandet, ein Klick auf einen freien Tag legt dort ein Event an.'
+    ),
+    t(
+      'Angebot: Für ein ausstehendes Event druckt „Angebot“ die Konditionen mit Gültigkeit (bis zum Optionsdatum, sonst 14 Tage), auf Deutsch oder Englisch.'
+    ),
+    t(
+      'Mahnungen werden nummeriert (1. Mahnung, 2. Mahnung …) und nennen auf Wunsch Mahngebühr und Verzugszinsen – einzustellen unter Einstellungen › Rechnungen.'
+    ),
+    t(
+      'Auswertung (Menü Finanzen): Shows, Gagen, Abgerechnetes und Offenes eines Jahres, je Band und Monat. Bands im Ausland zeigen im Geld-Tab die Abzugsteuer nach § 50a EStG.'
+    ),
+    t(
+      'Serientermine aus einer Einladung lassen sich für ein Jahr übernehmen. Das Dashboard zeigt seine Zahlen groß, ein Klick führt zur gefilterten Liste; in schmalen Fenstern klappt das Menü auf Symbole ein.'
+    )
+  ],
   '1.12': [
     t(
       'Marketing-Atlas: Der Import erkennt Kontakte zuerst an der E-Mail, zeigt vorher, was neu, geändert, weggefallen oder umbenannt ist, und lässt sich einmal rückgängig machen. Gibt es einen Namen mehrfach, wählt man den passenden Eintrag selbst.'

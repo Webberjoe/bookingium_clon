@@ -58,6 +58,27 @@ describe('CompanyService', () => {
     expect(back?.bank).toBeNull()
   })
 
+  it('links a branch to its parent and refuses a circle', async () => {
+    const service = container.resolve(CompanyService)
+    const parent = await service.createCompany({ name: 'Mutter GmbH' })
+    const branch = await service.createCompany({ name: 'Ableger GmbH', parentCompanyId: parent.id })
+
+    expect(branch.parent_company_id).toBe(parent.id)
+    expect((await service.listCompaniesByParent(parent.id)).map((c) => c.name)).toEqual([
+      'Ableger GmbH'
+    ])
+    // A partial update keeps the link
+    await service.updateCompany({ id: branch.id, notes: 'x' })
+    expect((await service.getCompanyById(branch.id))?.parent_company_id).toBe(parent.id)
+
+    await expect(
+      service.updateCompany({ id: parent.id, parentCompanyId: branch.id })
+    ).rejects.toThrow()
+    await expect(
+      service.updateCompany({ id: parent.id, parentCompanyId: parent.id })
+    ).rejects.toThrow()
+  })
+
   it('a partial update (logo-only) must not wipe other fields', async () => {
     // Regression: UpdateCompanyInput used to be CreateCompanyInput.partial(),
     // which re-applied zod defaults ('' for string fields) so the synthetic

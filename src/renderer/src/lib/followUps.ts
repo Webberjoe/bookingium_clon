@@ -2,12 +2,8 @@ import { t, uiLocale } from '../../../main/i18n/translate'
 // Dates for follow-ups (Wiedervorlagen). Due dates are plain local dates
 // ("2026-10-21"), so "today" is the local calendar day, not UTC.
 
-/** The local calendar day as 2026-10-21 */
-export function localIsoDate(date: Date = new Date()): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  return `${date.getFullYear()}-${month}-${day}`
-}
+import { localIsoDate } from '../../../main/utils/localDate'
+export { localIsoDate }
 
 /** 2026-10-21 plus 3 days -> 2026-10-24 */
 export function addDays(iso: string, days: number): string {

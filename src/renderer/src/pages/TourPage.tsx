@@ -3,7 +3,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { cn, formatShortDate } from '@/lib/utils'
-import { Pencil, Plus } from 'lucide-react'
+import { CircleCheck, Pencil, Plus } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,7 +23,9 @@ import {
   type AdvancingStatus,
   type TourShowDto
 } from '../../../main/api/schemas/advancing.schema'
+import { EmptyState } from '@/components/load-states'
 import { t, uiLocale } from '../../../main/i18n/translate'
+import { localIsoDate } from '../../../main/utils/localDate'
 
 const STATUS_CLASS: Record<AdvancingStatus, string> = {
   open: 'border-amber-300 bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300',
@@ -33,7 +35,7 @@ const STATUS_CLASS: Record<AdvancingStatus, string> = {
   done: 'border-green-300 bg-green-50 text-green-800 dark:bg-green-950 dark:text-green-300'
 }
 
-const today = (): string => new Date().toISOString().slice(0, 10)
+const today = (): string => localIsoDate()
 const count = (value: number): string => value.toLocaleString(uiLocale())
 
 /** "Fr. 30.10." */
@@ -97,6 +99,31 @@ export default function TourPage() {
   const quota = upcoming.reduce((sum, show) => sum + (show.quota ?? 0), 0)
   const sold = upcoming.reduce((sum, show) => sum + (show.sold ?? 0), 0)
 
+  // Shows picked for "Advancing abgeschlossen"; only those of the tour shown count
+  const utils = trpcReact.useUtils()
+  const [picked, setPicked] = useState<Set<number>>(new Set())
+  const pickable = upcoming.filter((show) => show.status !== 'done')
+  const chosen = pickable.filter((show) => picked.has(show.eventId)).map((show) => show.eventId)
+  const allChosen = pickable.length > 0 && chosen.length === pickable.length
+  const togglePick = (eventId: number): void =>
+    setPicked((current) => {
+      const next = new Set(current)
+      if (!next.delete(eventId)) next.add(eventId)
+      return next
+    })
+  const complete = trpcReact.advancing.completeMany.useMutation({
+    onSuccess: (changed) => {
+      setPicked(new Set())
+      toast.success(t('Advancing abgeschlossen: {{changed}} Shows', { changed }))
+    },
+    onError: (error) =>
+      toast.error(t('Advancing konnte nicht gespeichert werden'), { description: error.message }),
+    onSettled: () => {
+      void utils.advancing.invalidate()
+      void utils.dashboard.openItems.invalidate()
+    }
+  })
+
   const open = (show: TourShowDto, tab: 'advancing' | 'tickets'): void =>
     void navigate({
       to: '/events/$eventId',
@@ -150,11 +177,11 @@ export default function TourPage() {
 
       {tours.isLoading && <p className="text-sm text-muted-foreground">{t('Wird geladen…')}</p>}
       {!tours.isLoading && tourNames.length === 0 && (
-        <p className="max-w-xl text-sm text-muted-foreground">
+        <EmptyState className="rounded-lg border px-4 py-8 text-center">
           {t(
             'Noch keine Tour. Mit „Neue Tour“ Shows zu einer Tour zusammenstellen – oder im Event unter „Tour“ bzw. beim Import der Tourdaten (oben rechts „Import“).'
           )}
-        </p>
+        </EmptyState>
       )}
 
       {tour && list.length > 0 && (
@@ -181,12 +208,37 @@ export default function TourPage() {
                   })}
               </span>
             </p>
+            {chosen.length > 0 && (
+              <Button
+                size="sm"
+                className="ml-auto"
+                disabled={complete.isPending}
+                onClick={() => complete.mutate({ eventIds: chosen })}
+              >
+                <CircleCheck className="h-4 w-4" />
+                {t('Advancing abgeschlossen ({{count}})', { count: chosen.length })}
+              </Button>
+            )}
           </div>
 
           <div className="min-h-0 overflow-auto rounded-md border">
             <table className="w-full text-sm" aria-label={t('Shows der Tour')}>
               <thead className="sticky top-0 z-10 bg-muted text-left">
                 <tr>
+                  <th className="w-8 py-2 pl-3">
+                    <input
+                      type="checkbox"
+                      className="h-4 w-4 accent-primary"
+                      checked={allChosen}
+                      disabled={pickable.length === 0}
+                      onChange={() =>
+                        setPicked(
+                          allChosen ? new Set() : new Set(pickable.map((show) => show.eventId))
+                        )
+                      }
+                      aria-label={t('Alle Shows mit offenem Advancing auswählen')}
+                    />
+                  </th>
                   <th className="px-3 py-2 font-medium">{t('Datum')}</th>
                   <th className="px-3 py-2 font-medium">{t('Stadt')}</th>
                   <th className="px-3 py-2 font-medium">{t('Club')}</th>
@@ -212,6 +264,19 @@ export default function TourPage() {
                         show.eventStatus === 'cancelled' && 'text-muted-foreground line-through'
                       )}
                     >
+                      <td className="py-2 pl-3">
+                        {show.eventStatus !== 'cancelled' && show.status !== 'done' && (
+                          <input
+                            type="checkbox"
+                            className="h-4 w-4 accent-primary"
+                            checked={picked.has(show.eventId)}
+                            onChange={() => togglePick(show.eventId)}
+                            aria-label={t('{{value}} auswählen', {
+                              value: show.city || show.venueName || show.bandName
+                            })}
+                          />
+                        )}
+                      </td>
                       <td className="whitespace-nowrap px-3 py-2 tabular-nums">
                         {dayLabel(show.date)}
                       </td>

@@ -36,6 +36,7 @@ import { DatevCard } from '@/components/invoice/DatevCard'
 import { CustomerNumberCard } from '@/components/invoice/CustomerNumberCard'
 import { EInvoiceCard } from '@/components/invoice/EInvoiceCard'
 import { PaymentQrCard } from '@/components/invoice/PaymentQrCard'
+import { DunningCard } from '@/components/invoice/DunningCard'
 import { InvoiceEmailCard } from '@/components/invoice/InvoiceEmailCard'
 import { ImportDialog } from '@/components/import/ImportDialog'
 import { AppearanceCard } from '@/components/settings/AppearanceCard'
@@ -525,6 +526,7 @@ export default function SettingsPage() {
             <CustomerNumberCard />
             <EInvoiceCard />
             <PaymentQrCard />
+            <DunningCard />
             <DatevCard />
           </TabsContent>
         )}

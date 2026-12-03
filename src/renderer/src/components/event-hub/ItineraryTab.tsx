@@ -217,7 +217,7 @@ export function ItineraryTab({ event, isEditing, saveSignal, cancelSignal }: Iti
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* ── Hotel / Accommodation ── */}
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+          <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <Hotel className="h-4 w-4" />
             {t('Unterkunft')}
           </h3>
@@ -287,7 +287,7 @@ export function ItineraryTab({ event, isEditing, saveSignal, cancelSignal }: Iti
 
         {/* ── Performance Terms ── */}
         <div>
-          <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+          <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
             <Music2 className="h-4 w-4" />
             {t('Auftrittsdaten')}
           </h3>
@@ -355,7 +355,7 @@ export function ItineraryTab({ event, isEditing, saveSignal, cancelSignal }: Iti
 
       {/* ── Day Schedule ── */}
       <div>
-        <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wider mb-4 flex items-center gap-2">
+        <h3 className="text-sm font-semibold mb-4 flex items-center gap-2">
           <ListOrdered className="h-4 w-4" />
           {t('Tagesablauf')}
         </h3>
@@ -507,7 +507,7 @@ export function ItineraryTab({ event, isEditing, saveSignal, cancelSignal }: Iti
                 <>
                   <Separator className="my-1" />
                   <div className="pt-1">
-                    <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-1">
+                    <p className="text-xs font-medium text-muted-foreground mb-1">
                       {t('Anmerkungen')}
                     </p>
                     <p className="text-sm">{schedule.notes}</p>

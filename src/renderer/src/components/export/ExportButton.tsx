@@ -12,11 +12,14 @@ export function ExportButton({
   list,
   search,
   kind,
+  month,
   sort
 }: {
   list: ExportList
   search?: string
   kind?: VenueKind
+  /** "YYYY-MM": only that month (invoices) */
+  month?: string
   /** The grid's sort order, so the file has the same order */
   sort?: { sortBy?: string; sortDir?: 'asc' | 'desc' }
 }) {
@@ -30,10 +33,18 @@ export function ExportButton({
     <Button
       variant="outline"
       aria-label={t('Exportieren')}
-      onClick={() => exportList.mutate({ list, search: search || undefined, kind, ...sort })}
+      onClick={() =>
+        exportList.mutate({
+          list,
+          search: search || undefined,
+          kind,
+          month: month || undefined,
+          ...sort
+        })
+      }
       disabled={exportList.isPending}
       title={
-        search || kind
+        search || kind || month
           ? t('Gefilterte Liste als CSV-Datei speichern')
           : t('Liste als CSV-Datei speichern')
       }

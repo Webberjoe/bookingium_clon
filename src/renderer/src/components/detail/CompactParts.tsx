@@ -31,9 +31,7 @@ export function FactSheet({ groups, empty }: { groups: FactGroup[]; empty?: stri
     <div className="grid gap-x-8 gap-y-5 rounded-lg border p-4 md:grid-cols-2">
       {shown.map((group) => (
         <div key={group.title} className="min-w-0">
-          <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {group.title}
-          </h3>
+          <h3 className="mb-1.5 text-xs font-medium text-muted-foreground">{group.title}</h3>
           <dl className="grid grid-cols-[minmax(6rem,auto)_minmax(0,1fr)] gap-x-3 gap-y-1 text-sm">
             {group.facts.map(([label, value]) => (
               <div key={label} className="contents">
@@ -73,7 +71,7 @@ export function LinkList({
   return (
     <div className="min-w-0">
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <h3 className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <h3 className="text-xs font-medium text-muted-foreground">
           {title} <span className="tabular-nums">({items.length})</span>
         </h3>
         {action}
@@ -125,6 +123,8 @@ export type StatusItem = {
   label: string
   value: ReactNode
   tone?: 'ok' | 'warn' | 'muted'
+  /** A small line under the value */
+  note?: ReactNode
   onClick?: () => void
 }
 
@@ -134,20 +134,38 @@ const TONES = {
   muted: 'text-muted-foreground'
 }
 
-/** The record's state in one line of small tiles; a tile with `onClick` leads to its area */
-export function StatusLine({ items }: { items: StatusItem[] }) {
+/**
+ * The record's state in one line of small tiles; a tile with `onClick` leads to its area.
+ * `large` is the dashboard's: the numbers are what the page is read for.
+ */
+export function StatusLine({ items, large }: { items: StatusItem[]; large?: boolean }) {
   if (items.length === 0) return null
+  const tile = cn('rounded-lg border text-left', large ? 'bg-card px-4 py-3' : 'px-3 py-2')
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" aria-label={t('Stand')}>
+    <div
+      className={cn('grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5', large ? 'gap-3' : 'gap-2')}
+      aria-label={t('Stand')}
+    >
       {items.map((item) => {
         const body = (
           <>
-            <span className="block text-xs text-muted-foreground">{item.label}</span>
+            <span className={cn('block text-muted-foreground', large ? 'text-sm' : 'text-xs')}>
+              {item.label}
+            </span>
             <span
-              className={cn('block truncate text-sm font-medium', item.tone && TONES[item.tone])}
+              className={cn(
+                'block truncate',
+                large ? 'mt-1 text-2xl font-semibold tabular-nums' : 'text-sm font-medium',
+                item.tone && TONES[item.tone]
+              )}
             >
               {item.value}
             </span>
+            {item.note && (
+              <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                {item.note}
+              </span>
+            )}
           </>
         )
         return item.onClick ? (
@@ -155,12 +173,12 @@ export function StatusLine({ items }: { items: StatusItem[] }) {
             key={item.label}
             type="button"
             onClick={item.onClick}
-            className="rounded-lg border px-3 py-2 text-left hover:bg-muted/60"
+            className={cn(tile, 'transition-colors hover:bg-muted/60')}
           >
             {body}
           </button>
         ) : (
-          <div key={item.label} className="rounded-lg border px-3 py-2">
+          <div key={item.label} className={tile}>
             {body}
           </div>
         )

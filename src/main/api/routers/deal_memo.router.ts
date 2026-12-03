@@ -5,6 +5,7 @@ import { DealMemoService } from '../../services/DealMemoService'
 import { DealMemoMapper } from '../mappers/deal_memo.mapper'
 import {
   CreateDealMemoInput,
+  DealMemoStatus,
   DealMemoIdsInput,
   SetDealMemoStatusesInput,
   UpdateDealMemoInput
@@ -16,7 +17,9 @@ const dealMemoService = container.resolve(DealMemoService)
 
 export const dealMemoRouter = t.router({
   getAllPaginated: t.procedure
-    .input(PaginationInput.extend({ tour: z.string().optional() }))
+    .input(
+      PaginationInput.extend({ tour: z.string().optional(), status: DealMemoStatus.optional() })
+    )
     .query(async ({ input }) => {
       const result = await dealMemoService.getAllDealMemosPaginated(input)
       return {
@@ -36,6 +39,19 @@ export const dealMemoRouter = t.router({
 
   /** Every tour an event names, for the calendar's tour filter */
   listTours: t.procedure.query(() => dealMemoService.listTours()),
+
+  /** The band's other events and Sperrtermine on a day, for the double-booking warning */
+  bandDayConflicts: t.procedure
+    .input(
+      z.object({
+        bandId: z.number().int(),
+        date: z.iso.date(),
+        excludeId: z.number().int().optional()
+      })
+    )
+    .query(({ input }) =>
+      dealMemoService.bandDayConflicts(input.bandId, input.date, input.excludeId)
+    ),
 
   /** A band's events, newest first (band page) */
   listByBand: t.procedure.input(z.number()).query(async ({ input }) => {
@@ -82,6 +98,12 @@ export const dealMemoRouter = t.router({
       throw new TRPCError({
         code: 'PRECONDITION_FAILED',
         message: 'Zu diesem Event existiert eine Rechnung. Archivieren statt löschen.'
+      })
+    }
+    if (dealMemoService.hasSettlement(input)) {
+      throw new TRPCError({
+        code: 'PRECONDITION_FAILED',
+        message: 'Zu diesem Event gibt es eine Abrechnung. Archivieren statt löschen.'
       })
     }
     await dealMemoService.deleteDealMemo(input)

@@ -19,6 +19,8 @@ export interface Invitation {
   notes: string
   /** Hints for the dialog in German: a series, a time zone that is not known, several events */
   hints: string[]
+  /** A series: its occurrences for the next year (series.ts), the first one included */
+  occurrences?: Array<Pick<Invitation, 'startDate' | 'startTime' | 'endDate' | 'endTime'>>
 }
 
 export type InvitationResult = { ok: true; invitation: Invitation } | { ok: false; error: string }
@@ -33,7 +35,9 @@ const NOTES_MAX = 10_000
 const UID_MAX = 500
 
 export const SERIES_HINT =
-  'Ein Serientermin: übernommen wird nur der erste Termin, Wiederholungen gibt es noch nicht.'
+  'Ein Serientermin: unten lassen sich alle Termine des nächsten Jahres übernehmen, sonst nur der erste.'
+/** What the notes of an appointment from a series say */
+export const SERIES_NOTE = 'Teil eines Serientermins aus einer Einladung.'
 
 /** Is this mail part a calendar file? A text/calendar part, or an attachment named *.ics */
 export function isCalendarPart(part: { contentType: string; filename: string }): boolean {
@@ -373,7 +377,7 @@ export function parseInvitation(text: string, zone: string = systemZone()): Invi
   }
 
   const description = textOf('DESCRIPTION')
-  const notes = recurring ? [description, SERIES_HINT].filter(Boolean).join('\n\n') : description
+  const notes = recurring ? [description, SERIES_NOTE].filter(Boolean).join('\n\n') : description
   const uid = prop('UID')?.value.trim()
 
   return {

@@ -332,7 +332,11 @@ export function DataTable<TData>({
             ) : table.getRowModel().rows.length === 0 ? (
               <tr>
                 <td colSpan={allColumns.length} className="px-4 py-8 text-center">
-                  <EmptyState>{t('Keine Ergebnisse gefunden.')}</EmptyState>
+                  <EmptyState>
+                    {filtered || search
+                      ? t('Keine Ergebnisse gefunden.')
+                      : t('Noch keine {{noun}}.', { noun: itemLabel.plural })}
+                  </EmptyState>
                 </td>
               </tr>
             ) : (

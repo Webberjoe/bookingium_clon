@@ -77,13 +77,21 @@ const SHELL: Record<string, string> = {
   '{{count}} Wiedervorlage fällig': '{{count}} follow-up due',
   '{{count}} Wiedervorlagen fällig': '{{count}} follow-ups due',
   'Wiedervorlagen fällig': 'follow-ups due',
-  'ungelesen im Posteingang': 'unread in inbox'
+  'ungelesen im Posteingang': 'unread in inbox',
+  // Right-click menu on text (app/windows.ts)
+  Ausschneiden: 'Cut',
+  Kopieren: 'Copy',
+  Einfügen: 'Paste',
+  'Alles auswählen': 'Select all',
+  'Link kopieren': 'Copy link'
 }
 
 // Shared building blocks: list tables, load states, confirm dialog
 const COMMON: Record<string, string> = {
   'Wird geladen…': 'Loading…',
   'Weitere werden geladen…': 'Loading more…',
+  // Month filter of a list (MonthFilter)
+  'Nur diesen Monat zeigen': 'Show this month only',
   'Nicht geladen': 'Not loaded',
   '{{count}} {{noun}}': '{{count}} {{noun}}',
   '{{count}} {{noun}} gefunden': '{{count}} {{noun}} found',

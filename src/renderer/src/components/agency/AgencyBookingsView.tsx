@@ -24,6 +24,7 @@ import {
 import { DataTable } from '@/components/data-table'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { germanDate } from '@/components/map/mapDisplay'
+import { STATUS_STYLES } from '@/components/event-hub/constants'
 import { AgencyImportDialog } from './AgencyImportDialog'
 import {
   EXTERNAL_BOOKING_KIND_LABELS,
@@ -31,12 +32,6 @@ import {
   type ExternalBookingDto
 } from '../../../../main/api/schemas/external_booking.schema'
 import { t } from '../../../../main/i18n/translate'
-
-const STATUS_STYLES: Record<ExternalBookingDto['status'], string> = {
-  confirmed: 'bg-green-100 text-green-800 border-green-200',
-  pending: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-  cancelled: 'bg-red-100 text-red-800 border-red-200'
-}
 
 /** Select value for "every agency" */
 const ALL_AGENCIES = '__all__'

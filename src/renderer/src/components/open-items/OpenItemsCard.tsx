@@ -37,6 +37,7 @@ export function OpenItemsCard() {
     onSettled: () => {
       void utils.dashboard.openItems.invalidate()
       void utils.eventStep.list.invalidate()
+      void utils.advancing.invalidate()
     }
   })
   // Branchenprofil (clone): rental points are ticked on the booking's stay
@@ -54,7 +55,9 @@ export function OpenItemsCard() {
   })
   // null: not selecting; a set of row keys while selecting
   const [selected, setSelected] = useState<Set<string> | null>(null)
-  const chosen = selected ? open.filter((item) => selected.has(openItemKey(item))) : []
+  const chosen = selected
+    ? open.filter((item) => item.kind !== 'option' && selected.has(openItemKey(item)))
+    : []
   const allChosen = open.length > 0 && chosen.length === open.length
 
   const toggle = (item: OpenItemDto) =>
@@ -81,7 +84,10 @@ export function OpenItemsCard() {
       return
     }
     const steps: EventStepRef[] = chosen.flatMap((item) =>
-      item.kind === 'registration' || item.kind === 'block' || item.kind === 'arrival'
+      item.kind === 'registration' ||
+      item.kind === 'block' ||
+      item.kind === 'arrival' ||
+      item.kind === 'option'
         ? []
         : [{ eventId: item.eventId, step: item.kind }]
     )

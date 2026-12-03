@@ -16,7 +16,9 @@ export const OpenItemKind = z.enum([
   // unit's other channels (src/main/rental/RentalStayService.ts)
   'registration',
   'block',
-  'arrival'
+  'arrival',
+  // a held date (Option) runs out within OPTION_WARN_DAYS or has run out
+  'option'
 ])
 export type OpenItemKind = z.infer<typeof OpenItemKind>
 
@@ -37,7 +39,9 @@ export const OpenItemDto = z.object({
   advancingStatus: z.string().nullable().default(null),
   advancingSince: z.string().nullable().default(null),
   /** tickets: the newest report's day, null for none */
-  lastReportAt: z.string().nullable().default(null)
+  lastReportAt: z.string().nullable().default(null),
+  /** option: which option it is (1 = first), null when not ranked */
+  optionRank: z.number().nullable().default(null)
 })
 export type OpenItemDto = z.infer<typeof OpenItemDto>
 

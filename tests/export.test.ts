@@ -5,6 +5,7 @@ import { describe, it, expect } from 'vitest'
 import { container } from 'tsyringe'
 import { ExportService } from '../src/main/services/ExportService'
 import { CompanyService } from '../src/main/services/CompanyService'
+import { InvoiceService } from '../src/main/services/InvoiceService'
 import { VenueService } from '../src/main/services/VenueService'
 import { PersonRepository } from '../src/main/repositories/PersonRepository'
 import { parseCsv } from '../src/main/csv/csv'
@@ -118,6 +119,35 @@ describe('CSV', () => {
   it('writes commas and decimal points for an English regional format', () => {
     const rows = parseCsv(service().csv(table, 'en-US'), ';')
     expect(rows[1]).toEqual(['12', '03/12/1985', 'Club; Süd', '1234.50'])
+  })
+
+  it('exports only the invoices of the month the list is filtered to', async () => {
+    const companies = container.resolve(CompanyService)
+    const invoices = container.resolve(InvoiceService)
+    const company = await companies.createCompany({
+      name: 'Monat GmbH',
+      isDefaultForInvoicing: true
+    })
+    const line = {
+      description: 'A',
+      quantity: 1,
+      unitPriceNet: 100,
+      taxRate: 19,
+      taxCode: 'standard' as const
+    }
+    await invoices.createInvoice({
+      companyId: company.id,
+      issueDate: '2026-10-15',
+      lineItems: [line]
+    })
+    await invoices.createInvoice({
+      companyId: company.id,
+      issueDate: '2026-11-02',
+      lineItems: [line]
+    })
+
+    expect((await service().table({ list: 'invoices' })).rows).toHaveLength(2)
+    expect((await service().table({ list: 'invoices', month: '2026-10' })).rows).toHaveLength(1)
   })
 
   it('exports every list', async () => {

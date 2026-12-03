@@ -37,7 +37,9 @@ export const EditionModule = z.enum([
   // The settlement of a show with the promoter (ticket sales, costs, splits)
   'settlement',
   // The Belegungsplan as a page of its own (rental: one row per unit)
-  'occupancy'
+  'occupancy',
+  // The main app's Belegungsplan: bands by day with options, agency bookings and Sperrtermine
+  'availability'
 ])
 export type EditionModule = z.infer<typeof EditionModule>
 
@@ -88,6 +90,7 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'marketing',
       'advancing',
       'occupancy',
+      'availability',
       // A promoter's settlement of ticket sales: no jobs have one
       'settlement'
     ],
@@ -110,7 +113,8 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'releases',
       'marketing',
       'advancing',
-      'settlement'
+      'settlement',
+      'availability'
     ],
     hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile', 'genres'],
     // Heute, Belegungsplan, Buchungen, Gäste, Rechnungen, Unterkünfte, Einstellungen
