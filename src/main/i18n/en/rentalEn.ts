@@ -95,6 +95,8 @@ export const rentalEn: Record<string, string> = {
   offen: 'open',
   Meldeschein: 'Registration form',
   'noch keine Angaben': 'no details yet',
+  'Vermietung: Die Buchung zeigt, was für den Meldeschein noch fehlt – Anschrift, Reisende, Geburtsdatum, Staatsangehörigkeit, die E-Mail für die digitale Gästekarte und in Österreich die Ausweisnummer ausländischer Gäste.':
+    "Rental: a booking shows what the registration form still lacks – address, travellers, date of birth, nationality, the e-mail for the digital guest card and, in Austria, foreign guests' ID document number.",
   'Anschrift des Gastes fehlt': "Guest's address missing",
   '{{listed}} von {{expected}} Reisenden eingetragen':
     '{{listed}} of {{expected}} travellers entered',
