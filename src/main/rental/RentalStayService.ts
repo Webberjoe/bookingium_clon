@@ -9,6 +9,7 @@ import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
 import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
 import { getGuest } from './RentalGuestService'
+import { registrationCountry, registrationGaps, type RegistrationGap } from './registration'
 import {
   addDaysIso,
   COMMISSION_CHANNELS,
@@ -103,6 +104,28 @@ export function getStay(dealMemoId: number): RentalStayDto | null {
     )
     .get(dealMemoId) as StayRow | undefined
   return row ? toDto(row) : null
+}
+
+/** What a booking's stay still lacks for the Meldeschein; null without a stay */
+export function registrationGapsOf(dealMemoId: number): RegistrationGap[] | null {
+  const stay = getStay(dealMemoId)
+  if (!stay) return null
+  const sqlite = getSqlite()
+  const memo = sqlite.prepare('SELECT band_id FROM deal_memo WHERE id = ?').get(dealMemoId) as {
+    band_id: number
+  }
+  // The house's country decides the rules: the host's own address (setup assistant)
+  const host = sqlite
+    .prepare(
+      `SELECT a.country_code, a.country FROM company c JOIN address a ON a.id = c.address_id
+       WHERE c.is_default_for_invoicing = 1`
+    )
+    .get() as { country_code: string; country: string } | undefined
+  return registrationGaps({
+    ...stay,
+    guestEmail: getGuest(memo.band_id)?.email ?? '',
+    country: registrationCountry(host?.country_code ?? '', host?.country ?? '')
+  })
 }
 
 /** Stores the stay of a booking; the departure must come after the arrival */

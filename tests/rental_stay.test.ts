@@ -12,6 +12,7 @@ import {
   markStay,
   occupancy,
   quoteOf,
+  registrationGapsOf,
   rentalOpenItems,
   saveStay,
   saveStayDetails,
@@ -337,6 +338,40 @@ describe('rental price list', () => {
     expect(invoiceLines(id)?.lineItems).toEqual([
       expect.objectContaining({ unitPriceNet: 100, taxRate: 7 })
     ])
+  })
+
+  it('lists what the Meldeschein still lacks, by the host country', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Meldung')").run()
+        .lastInsertRowid
+    )
+    const id = booking('Meldung offen', '2027-06-10', unitVenue)
+    expect(registrationGapsOf(id)).toBeNull()
+    saveStay(id, stay('2027-06-12', { adults: 1 }))
+    saveStayDetails(id, {
+      arrivalTime: '',
+      guestAddress: 'Musterweg 2, 12345 Musterstadt',
+      travellers: 'Max Muster, 3.7.1985, deutsch',
+      commissionCents: null,
+      cancellationFeeCents: null
+    })
+    const kinds = () => registrationGapsOf(id)?.map((gap) => gap.kind)
+    // The test guest has no e-mail; without a host address the house counts as German
+    expect(kinds()).toEqual(['email'])
+    const address = Number(
+      sqlite.prepare("INSERT INTO address (city, country_code) VALUES ('Mittersill', 'AT')").run()
+        .lastInsertRowid
+    )
+    const host = Number(
+      sqlite
+        .prepare(
+          "INSERT INTO company (name, address_id, is_default_for_invoicing) VALUES ('Beispiel Vermietung', ?, 1)"
+        )
+        .run(address).lastInsertRowid
+    )
+    expect(kinds()).toEqual(['document', 'email'])
+    sqlite.prepare('DELETE FROM company WHERE id = ?').run(host)
   })
 
   it('asks for the arrival time in the week before arrival', () => {
