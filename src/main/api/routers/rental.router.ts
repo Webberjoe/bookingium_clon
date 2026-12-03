@@ -42,6 +42,7 @@ import {
   markStay,
   occupancy,
   quoteOf,
+  registrationGapsOf,
   saveStay,
   saveStayDetails,
   saveUnit,
@@ -62,6 +63,9 @@ export const rentalRouter = t.router({
   saveStay: t.procedure
     .input(z.object({ dealMemoId: Id, stay: RentalStayInput }))
     .mutation(({ input }) => saveStay(input.dealMemoId, input.stay)),
+
+  /** What a stay still lacks for the Meldeschein; null without a stay */
+  registrationGaps: t.procedure.input(Id).query(({ input }) => registrationGapsOf(input)),
 
   /** Arrival time, Meldeschein details, commission and cancellation fee of a stay */
   saveStayDetails: t.procedure

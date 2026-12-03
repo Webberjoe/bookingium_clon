@@ -12,6 +12,7 @@ import {
   type RentalStayDetails,
   type RentalStayDto
 } from '../../../../main/rental/stay'
+import type { RegistrationGap } from '../../../../main/rental/registration'
 import { t } from '../../../../main/i18n/translate'
 
 type DetailsForm = {
@@ -34,6 +35,24 @@ function cents(text: string): number | null | undefined {
   return amount === null || amount < 0 ? undefined : Math.round(amount * 100)
 }
 
+/** What a stay still lacks for the Meldeschein, in one short line each */
+function gapText(gap: RegistrationGap): string {
+  switch (gap.kind) {
+    case 'address':
+      return t('Anschrift des Gastes fehlt')
+    case 'persons':
+      return t('{{listed}} von {{expected}} Reisenden eingetragen', gap)
+    case 'birthDate':
+      return t('Geburtsdatum fehlt bei {{name}}', gap)
+    case 'nationality':
+      return t('Staatsangehörigkeit fehlt bei {{name}}', gap)
+    case 'document':
+      return t('Ausweisnummer fehlt bei {{name}} (Pflicht in Österreich)', gap)
+    case 'email':
+      return t('E-Mail des Gastes fehlt (für die digitale Gästekarte)')
+  }
+}
+
 /**
  * Branchenprofil (clone), rental edition: what is asked or settled around a stay - the arrival
  * time, the Meldeschein details, the channel's commission with the payout, and the
@@ -50,6 +69,9 @@ export function StayDetails({
   grossPriceCents: number | null
 }) {
   const utils = trpcReact.useUtils()
+  const gaps = trpcReact.rental.registrationGaps.useQuery(stay.dealMemoId, {
+    enabled: stay.registeredAt === null
+  })
   const [editing, setEditing] = useState<DetailsForm | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const save = trpcReact.rental.saveStayDetails.useMutation({
@@ -116,7 +138,9 @@ export function StayDetails({
           <Textarea
             id="stay-travellers"
             rows={4}
-            placeholder={t('Eine Person pro Zeile: Name, Geburtsdatum, Staatsangehörigkeit')}
+            placeholder={t(
+              'Eine Person pro Zeile: Name, Geburtsdatum, Staatsangehörigkeit (in Österreich bei ausländischen Gästen noch die Ausweisnummer)'
+            )}
             value={editing.travellers}
             onChange={(event) => setEditing({ ...editing, travellers: event.target.value })}
           />
@@ -160,6 +184,13 @@ export function StayDetails({
                 </div>
               ))}
             </div>
+          )}
+          {stay.registeredAt === null && gaps.data && gaps.data.length > 0 && (
+            <ul className="mt-1 space-y-0.5 text-amber-700 dark:text-amber-400">
+              {gaps.data.map((gap) => (
+                <li key={`${gap.kind}-${'name' in gap ? gap.name : ''}`}>{gapText(gap)}</li>
+              ))}
+            </ul>
           )}
         </dd>
         {withCommission && stay.commissionCents !== null && (

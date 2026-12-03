@@ -92,11 +92,20 @@ export const rentalEn: Record<string, string> = {
   'Stornogebühr (€, inkl. MwSt.)': 'Cancellation fee (€, incl. VAT)',
   'Anschrift des Gastes': "Guest's address",
   'Reisende (für den Meldeschein)': 'Travellers (for the registration form)',
-  'Eine Person pro Zeile: Name, Geburtsdatum, Staatsangehörigkeit':
-    'One person per line: name, date of birth, nationality',
   offen: 'open',
   Meldeschein: 'Registration form',
   'noch keine Angaben': 'no details yet',
+  'Anschrift des Gastes fehlt': "Guest's address missing",
+  '{{listed}} von {{expected}} Reisenden eingetragen':
+    '{{listed}} of {{expected}} travellers entered',
+  'Geburtsdatum fehlt bei {{name}}': 'Date of birth missing for {{name}}',
+  'Staatsangehörigkeit fehlt bei {{name}}': 'Nationality missing for {{name}}',
+  'Ausweisnummer fehlt bei {{name}} (Pflicht in Österreich)':
+    'ID document number missing for {{name}} (required in Austria)',
+  'E-Mail des Gastes fehlt (für die digitale Gästekarte)':
+    "Guest's e-mail missing (for the digital guest card)",
+  'Eine Person pro Zeile: Name, Geburtsdatum, Staatsangehörigkeit (in Österreich bei ausländischen Gästen noch die Ausweisnummer)':
+    'One person per line: name, date of birth, nationality (in Austria add the ID document number for foreign guests)',
   Provision: 'Commission',
   'Auszahlung {{amount}}': 'payout {{amount}}',
   Stornogebühr: 'Cancellation fee',
