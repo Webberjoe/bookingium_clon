@@ -9,7 +9,12 @@ import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
 import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
 import { getGuest } from './RentalGuestService'
-import { registrationCountry, registrationGaps, type RegistrationGap } from './registration'
+import {
+  registrationCountry,
+  registrationGaps,
+  type RegistrationCountry,
+  type RegistrationGap
+} from './registration'
 import {
   addDaysIso,
   COMMISSION_CHANNELS,
@@ -106,25 +111,33 @@ export function getStay(dealMemoId: number): RentalStayDto | null {
   return row ? toDto(row) : null
 }
 
-/** What a booking's stay still lacks for the Meldeschein; null without a stay */
-export function registrationGapsOf(dealMemoId: number): RegistrationGap[] | null {
-  const stay = getStay(dealMemoId)
-  if (!stay) return null
-  const sqlite = getSqlite()
-  const memo = sqlite.prepare('SELECT band_id FROM deal_memo WHERE id = ?').get(dealMemoId) as {
-    band_id: number
-  }
-  // The house's country decides the rules: the host's own address (setup assistant)
-  const host = sqlite
+/** Where the house is, from the host's own address (setup assistant); Germany without one */
+function hostCountry(): RegistrationCountry {
+  const host = getSqlite()
     .prepare(
       `SELECT a.country_code, a.country FROM company c JOIN address a ON a.id = c.address_id
        WHERE c.is_default_for_invoicing = 1`
     )
     .get() as { country_code: string; country: string } | undefined
+  return registrationCountry(host?.country_code ?? '', host?.country ?? '')
+}
+
+/** VAT on Beherbergung where the house is; a rate set on the booking wins */
+const LODGING_VAT_RATE: Record<RegistrationCountry, number> = { DE: 7, AT: 10 }
+
+/** What a booking's stay still lacks for the Meldeschein; null without a stay */
+export function registrationGapsOf(dealMemoId: number): RegistrationGap[] | null {
+  const stay = getStay(dealMemoId)
+  if (!stay) return null
+  const memo = getSqlite()
+    .prepare('SELECT band_id FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as {
+    band_id: number
+  }
   return registrationGaps({
     ...stay,
     guestEmail: getGuest(memo.band_id)?.email ?? '',
-    country: registrationCountry(host?.country_code ?? '', host?.country ?? '')
+    country: hostCountry()
   })
 }
 
@@ -228,8 +241,8 @@ function fillPriceAndPayment(dealMemoId: number, stay: RentalStayInput): void {
   let price = memo.guarantee_cents
   if (price === null && gross !== null) {
     // The price list holds what guests pay (gross); the booking keeps the net price like a
-    // fee. Beherbergung is taxed at 7 % in Germany; a rate already set stays.
-    const rate = memo.guarantee_vat_rate ?? 7
+    // fee, at the house country's rate for Beherbergung; a rate already set stays.
+    const rate = memo.guarantee_vat_rate ?? LODGING_VAT_RATE[hostCountry()]
     price = Math.round((gross * 100) / (100 + rate))
     sqlite
       .prepare(
@@ -574,7 +587,7 @@ export function invoiceLines(dealMemoId: number): {
     guarantee_vat_rate: number | null
     unit: string | null
   }
-  const rate = memo.guarantee_vat_rate ?? 7
+  const rate = memo.guarantee_vat_rate ?? LODGING_VAT_RATE[hostCountry()]
   const period = `${germanDay(memo.date)} – ${germanDay(stay.departure)}`
   const base = {
     periodStartDate: memo.date,

@@ -132,3 +132,23 @@ A job has its own page `pages/general/GeneralJobPage.tsx` instead of the tabbed 
 what, when and where, the customer (`GuestSection`), the net price with invoices
 (`PaymentSection` with `job`), notes and documents.
 `tests/e2e/general-simple.spec.ts` covers it.
+
+## Austria (open)
+
+Hosts in Austria (first case: Mittersill, Pinzgau) work differently from German ones. The rental
+edition handles the VAT rate and the registration check so far, nothing else yet. Check the
+points below with an Austrian Steuerberater before building anything.
+
+| Topic               | Germany (what the app does)              | Austria                                                                                                                                                               |
+| ------------------- | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Accounting export   | DATEV (`datevRouter`, DATEV upload mail) | No DATEV. Austrian accountants mostly use BMD (NTCS) or RZL. The export format has to come from the host's accountant; until then the DATEV module is of no use there |
+| VAT on Beherbergung | 7 %                                      | 10 %, the default once the host's address is in Austria (`LODGING_VAT_RATE` in `RentalStayService.ts`); a rate set on the booking wins                                |
+| Small business      | Kleinunternehmer (§ 19 UStG)             | Kleinunternehmerregelung with its own threshold; many private hosts invoice without USt                                                                               |
+| Tax passed through  | Kurbeitrag / Gästebeitrag                | Ortstaxe / Nächtigungsabgabe per Land, in Salzburg plus Mobilitätsabgabe; other rules for children                                                                    |
+| Cash                | no register duty for small hosts         | Registrierkassenpflicht (RKSV) from certain turnover and cash thresholds                                                                                              |
+| Registration        | see `docs/REGISTRATION.md`               | electronic registration for every guest, travel document of foreign guests (already checked)                                                                          |
+| E-invoice           | XRechnung / ZUGFeRD                      | ebInterface (public sector)                                                                                                                                           |
+
+How to switch: the house's country already comes from the host's address
+(`registrationCountry` in `src/main/rental/registration.ts`). VAT default, tax wording and the
+accounting export should follow the same switch, not a separate setting.
