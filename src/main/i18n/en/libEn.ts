@@ -1,6 +1,18 @@
 // #254: English UI texts of lib, keyed by the German source string (see ../translate.ts)
 
 export const libEn: Record<string, string> = {
+  'Optionen: Ein ausstehendes Event bekommt „Option bis“ und einen Rang (1. Option, 2. Option). Drei Tage vor Ablauf erinnert „Offene Punkte“ daran. Liegt an dem Tag schon eine Show oder ein Sperrtermin der Band, warnt Bookingium beim Anlegen.':
+    'Options: a pending event gets “Option until” and a rank (1st option, 2nd option). Three days before it runs out, “Open items” reminds you. If the band already has a show or a blocked date that day, Bookingium warns while you create it.',
+  'Belegungsplan (Menü Planung): alle Bands eines Monats mit Shows, Optionen, Agenturbuchungen und Sperrterminen. Doppelt belegte Tage sind rot umrandet, ein Klick auf einen freien Tag legt dort ein Event an.':
+    'Availability (Planning menu): every band for a month with shows, options, agency bookings and blocked dates. Days booked twice have a red outline; a click on a free day creates an event there.',
+  'Angebot: Für ein ausstehendes Event druckt „Angebot“ die Konditionen mit Gültigkeit (bis zum Optionsdatum, sonst 14 Tage), auf Deutsch oder Englisch.':
+    'Offer: for a pending event, “Offer” prints the terms with how long they stand (until the option date, otherwise 14 days), in German or English.',
+  'Mahnungen werden nummeriert (1. Mahnung, 2. Mahnung …) und nennen auf Wunsch Mahngebühr und Verzugszinsen – einzustellen unter Einstellungen › Rechnungen.':
+    'Overdue notices are numbered (notice 1, notice 2 …) and, if you like, state a dunning fee and default interest – set under Settings › Invoices.',
+  'Auswertung (Menü Finanzen): Shows, Gagen, Abgerechnetes und Offenes eines Jahres, je Band und Monat. Bands im Ausland zeigen im Geld-Tab die Abzugsteuer nach § 50a EStG.':
+    'Report (Finance menu): shows, fees, invoiced and open amounts of a year, per band and month. For bands abroad, the money tab shows the withholding tax under § 50a EStG.',
+  'Serientermine aus einer Einladung lassen sich für ein Jahr übernehmen. Das Dashboard zeigt seine Zahlen groß, ein Klick führt zur gefilterten Liste; in schmalen Fenstern klappt das Menü auf Symbole ein.':
+    'Recurring invitations can be taken over for a year. The dashboard shows its numbers large and a click opens the filtered list; in narrow windows the menu collapses to icons.',
   'Marketing-Atlas: Der Import erkennt Kontakte zuerst an der E-Mail, zeigt vorher, was neu, geändert, weggefallen oder umbenannt ist, und lässt sich einmal rückgängig machen. Gibt es einen Namen mehrfach, wählt man den passenden Eintrag selbst.':
     'Marketing atlas: the import recognises contacts by email first, shows beforehand what is new, changed, dropped or renamed, and can be undone once. If a name exists several times, you pick the right entry yourself.',
   'Atlas-Liste mit Filtern (Priorität, Land, Qualität, Kontakt, Maßnahme), Sortierung, Mehrfachauswahl für den Status, CSV-Export und einer Karte. „Nachfassen“ markiert Anfragen, die seit 14 Tagen offen sind. Im Marketing-Tab steht jetzt „Maßnahmen“ vorn.':

@@ -23,6 +23,7 @@ import {
   type AdvancingStatus,
   type TourShowDto
 } from '../../../main/api/schemas/advancing.schema'
+import { EmptyState } from '@/components/load-states'
 import { t, uiLocale } from '../../../main/i18n/translate'
 import { localIsoDate } from '../../../main/utils/localDate'
 
@@ -151,11 +152,11 @@ export default function TourPage() {
 
       {tours.isLoading && <p className="text-sm text-muted-foreground">{t('Wird geladen…')}</p>}
       {!tours.isLoading && tourNames.length === 0 && (
-        <p className="max-w-xl text-sm text-muted-foreground">
+        <EmptyState className="rounded-lg border px-4 py-8 text-center">
           {t(
             'Noch keine Tour. Mit „Neue Tour“ Shows zu einer Tour zusammenstellen – oder im Event unter „Tour“ bzw. beim Import der Tourdaten (oben rechts „Import“).'
           )}
-        </p>
+        </EmptyState>
       )}
 
       {tour && list.length > 0 && (

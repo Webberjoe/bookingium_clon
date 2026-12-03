@@ -37,10 +37,15 @@ import { RowActionButton, RowActions } from '@/components/row-action-button'
 import { EventSelectionActions } from '@/components/event-list/EventSelectionActions'
 import { keepShownRows } from '@/lib/rowSelection'
 import { isPastEvent, PAST_EVENT_ROW_CLASS } from '@/components/event-list/pastEvent'
-import { STATUS_STYLES, statusText } from '@/components/event-hub/constants'
+import { STATUS_LABELS, STATUS_STYLES, statusText } from '@/components/event-hub/constants'
+import { DealMemoStatus } from '../../../main/api/schemas/deal_memo.schema'
 import { t, uiLocale } from '../../../main/i18n/translate'
 
 const ALL_TOURS = '__all__'
+const ALL_STATUSES = 'all'
+type StatusFilter = DealMemoStatus | typeof ALL_STATUSES
+const isStatusFilter = (value: string): value is StatusFilter =>
+  value === ALL_STATUSES || DealMemoStatus.safeParse(value).success
 
 type EventView = 'list' | 'archive' | 'agency'
 const isEventView = (value: string): value is EventView =>
@@ -60,7 +65,16 @@ export function EventPage() {
   const utils = trpcReact.useUtils()
 
   // ?create=true from the search palette and the "+ Neu" menu
-  useListSearchActions({ onCreate: () => setWizardOpen(true) })
+  // ?filter=pending from the dashboard's "Unbestätigt" tile
+  const [status, setStatus] = useListSessionState<StatusFilter>(
+    'events:status',
+    ALL_STATUSES,
+    isStatusFilter
+  )
+  useListSearchActions({
+    onCreate: () => setWizardOpen(true),
+    onFilter: (filter) => isStatusFilter(filter) && setStatus(filter)
+  })
 
   // Tour filter: kept for the session like the search; a tour no event names any more is ignored
   const [tour, setTour] = useListSessionState<string>('events:tour', ALL_TOURS)
@@ -76,6 +90,7 @@ export function EventPage() {
       pageSize: LIST_CHUNK_SIZE,
       search: search || undefined,
       tour: tourKnown ? tour : undefined,
+      status: status === ALL_STATUSES ? undefined : status,
       ...sortInput
     },
     infiniteListOptions
@@ -297,7 +312,7 @@ export function EventPage() {
           onLoadMore={() => void events.fetchNextPage()}
           sorting={sorting}
           onSortingChange={setSorting}
-          filtered={Boolean(search) || tourKnown}
+          filtered={Boolean(search) || tourKnown || status !== ALL_STATUSES}
           search={search}
           onSearchChange={setSearch}
           searchPlaceholder={t('Events filtern…')}
@@ -307,6 +322,19 @@ export function EventPage() {
           total={listTotal(events.data)}
           actionButton={
             <ListToolbar createLabel={t('+ Neues Event')} onCreate={() => setWizardOpen(true)}>
+              <Select value={status} onValueChange={(value) => setStatus(value as StatusFilter)}>
+                <SelectTrigger className="w-40" aria-label={t('Status')}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL_STATUSES}>{t('Alle Status')}</SelectItem>
+                  {DealMemoStatus.options.map((value) => (
+                    <SelectItem key={value} value={value}>
+                      {STATUS_LABELS[value]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               {(tours.data ?? []).length > 0 && (
                 <Select value={tourKnown ? tour : ALL_TOURS} onValueChange={setTour}>
                   <SelectTrigger className="w-48" aria-label={t('Tour')}>

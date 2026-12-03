@@ -79,6 +79,12 @@ describe('D3: an archived event leaves every working view', () => {
     // Before: it is everywhere
     const list = () => memos().getAllDealMemosPaginated({ page: 0, pageSize: 200 })
     expect((await list()).items.some((e) => e.id === event.id)).toBe(true)
+    const byStatus = await memos().getAllDealMemosPaginated({
+      page: 0,
+      pageSize: 200,
+      status: event.status === 'confirmed' ? 'pending' : 'confirmed'
+    })
+    expect(byStatus.items.some((e) => e.id === event.id)).toBe(false)
     expect((await dashboard.getStats()).upcomingNext7Days.some((e) => e.id === event.id)).toBe(true)
     expect(
       (await search.search(`Archiv Event ${stamp}`)).results.some(

@@ -5,6 +5,7 @@ import { DealMemoService } from '../../services/DealMemoService'
 import { DealMemoMapper } from '../mappers/deal_memo.mapper'
 import {
   CreateDealMemoInput,
+  DealMemoStatus,
   DealMemoIdsInput,
   SetDealMemoStatusesInput,
   UpdateDealMemoInput
@@ -16,7 +17,9 @@ const dealMemoService = container.resolve(DealMemoService)
 
 export const dealMemoRouter = t.router({
   getAllPaginated: t.procedure
-    .input(PaginationInput.extend({ tour: z.string().optional() }))
+    .input(
+      PaginationInput.extend({ tour: z.string().optional(), status: DealMemoStatus.optional() })
+    )
     .query(async ({ input }) => {
       const result = await dealMemoService.getAllDealMemosPaginated(input)
       return {

@@ -304,7 +304,11 @@ export const PaginatedInvoiceResponse = createPaginatedResponse(InvoiceListItemD
 export type PaginatedInvoiceResponse = z.infer<typeof PaginatedInvoiceResponse>
 
 /** The invoice list: searched, sorted, optionally one month (issue date, else created) */
-export const InvoiceListInput = PaginationInput.extend({ month: MonthInput })
+export const InvoiceListInput = PaginationInput.extend({
+  month: MonthInput,
+  // The dashboard's tiles: issued and not paid, or past their due date
+  due: z.enum(['open', 'overdue']).optional()
+})
 export type InvoiceListInput = z.infer<typeof InvoiceListInput>
 
 export const UpsertCompanyInvoiceSettingsInput = z.object({

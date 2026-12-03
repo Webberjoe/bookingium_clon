@@ -107,7 +107,7 @@ export class InvoiceRepository {
   }
 
   async getAllPaginated(pagination: InvoiceListInput) {
-    const { search, month } = pagination
+    const { search, month, due } = pagination
     const { page, pageSize, offset } = listPage(pagination)
 
     const searchClause = search
@@ -125,7 +125,14 @@ export class InvoiceRepository {
       searchClause,
       month
         ? sql`substr(coalesce(${schema.invoice.issue_date}, ${schema.invoice.created_at}), 1, 7) = ${month}`
-        : undefined
+        : undefined,
+      due === 'open'
+        ? and(
+            inArray(schema.invoice.status, ['issued', 'overdue']),
+            eq(schema.invoice.kind, 'invoice')
+          )
+        : undefined,
+      due === 'overdue' ? overdueInvoiceWhere(localIsoDate(new Date())) : undefined
     )
 
     const countResult = await db

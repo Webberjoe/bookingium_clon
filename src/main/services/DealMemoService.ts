@@ -5,6 +5,7 @@ import { DealMemoRepository } from '../repositories/DealMemoRepository'
 import { AppointmentRepository } from '../repositories/AppointmentRepository'
 import type {
   CreateDealMemoInput,
+  DealMemoStatus,
   SetDealMemoStatusesInput,
   UpdateDealMemoInput
 } from '../api/schemas/deal_memo.schema'
@@ -25,7 +26,9 @@ export class DealMemoService {
     }
   }
 
-  async getAllDealMemosPaginated(pagination: PaginationInput & { tour?: string }) {
+  async getAllDealMemosPaginated(
+    pagination: PaginationInput & { tour?: string; status?: DealMemoStatus }
+  ) {
     return await this.dealMemoRepository.getAllPaginated(pagination)
   }
 
