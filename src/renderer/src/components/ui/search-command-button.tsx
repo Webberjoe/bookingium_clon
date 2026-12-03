@@ -107,6 +107,10 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     description: t('Welche Band wann gebucht, angefragt oder verhindert ist'),
     aliases: ['belegung', 'verfügbarkeit', 'sperrtermin', 'option', 'doppelbuchung', 'auslastung']
   },
+  '/reports': {
+    description: t('Shows, Gagen und Rechnungen eines Jahres je Band'),
+    aliases: ['auswertung', 'statistik', 'umsatz', 'bericht', 'jahr', 'gagen', 'report']
+  },
   '/trips': {
     description: t('Dienstreisen, Verpflegungspauschalen und Kilometergeld'),
     aliases: ['reise', 'reisekosten', 'dienstreise', 'spesen', 'verpflegung', 'kilometer']

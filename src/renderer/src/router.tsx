@@ -19,6 +19,7 @@ import ReceiptPage from '@/pages/ReceiptPage'
 import TripPage from '@/pages/TripPage'
 import TourPage from '@/pages/TourPage'
 import AvailabilityPage from '@/pages/AvailabilityPage'
+import ReportPage from '@/pages/ReportPage'
 import EventPage from '@/pages/EventPage'
 import EventHubPage from '@/pages/EventHubPage'
 import BandDetailPage from '@/pages/BandDetailPage'
@@ -156,6 +157,12 @@ const availabilityRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.availability.path,
   component: AvailabilityPage
+})
+
+const reportRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.reports.path,
+  component: ReportPage
 })
 
 const clubRoute = createRoute({
@@ -374,6 +381,7 @@ const routeTree = rootRoute.addChildren([
     tripRoute,
     tourRoute,
     availabilityRoute,
+    reportRoute,
     clubRoute,
     festivalRoute,
     venueListRoute,

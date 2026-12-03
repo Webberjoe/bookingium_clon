@@ -2,6 +2,7 @@ import {
   Building2,
   CalendarDays,
   CalendarRange,
+  ChartColumn,
   Disc3,
   FileText,
   Guitar,
@@ -101,6 +102,8 @@ export const ROUTES = {
   // #225
   receipts: { path: '/receipts', title: t('Belege'), group: t('Finanzen'), icon: Receipt },
   trips: { path: '/trips', title: t('Reisekosten'), group: t('Finanzen'), icon: Plane },
+  // Shows, fees and invoices of a year; closed in staff access
+  reports: { path: '/reports', title: t('Auswertung'), group: t('Finanzen'), icon: ChartColumn },
   bands: {
     path: '/band',
     title: TERMS.band.plural,

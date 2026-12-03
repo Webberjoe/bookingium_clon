@@ -469,5 +469,21 @@ export const pagesEn: Record<string, string> = {
   'Angebot drucken / als PDF speichern': 'Print offer / save as PDF',
   Angebot: 'Offer',
   'Angebot wird geladen…': 'Loading offer…',
-  'Angebot nicht gefunden.': 'Offer not found.'
+  'Angebot nicht gefunden.': 'Offer not found.',
+  'Shows, Gagen und Rechnungen eines Jahres je Band': 'Shows, fees and invoices of a year per band',
+  Auswertung: 'Report',
+  'Gagen pro Monat (netto)': 'Fees per month (net)',
+  '{{month}}: {{fees}} aus {{count}} Shows': '{{month}}: {{fees}} from {{count}} shows',
+  'Shows, Gagen und Rechnungen eines Jahres, je Band und Monat. Abgesagte Shows zählen nicht, Beträge netto in Euro.':
+    'Shows, fees and invoices of a year, per band and month. Cancelled shows do not count; amounts are net in euros.',
+  'davon {{count}} bestätigt': '{{count}} of them confirmed',
+  'Gagen (netto)': 'Fees (net)',
+  'Abgerechnet (netto)': 'Invoiced (net)',
+  Bezahlt: 'Paid',
+  '{{count}} Rechnungen in anderer Währung nicht mitgerechnet':
+    '{{count}} invoices in another currency not included',
+  'Ohne Band': 'Without band',
+  'In diesem Jahr gibt es noch keine Shows und Rechnungen.':
+    'No shows or invoices in this year yet.',
+  'In Klammern: davon bestätigt.': 'In brackets: of them confirmed.'
 }

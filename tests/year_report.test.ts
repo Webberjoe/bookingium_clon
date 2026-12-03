@@ -1,0 +1,72 @@
+// The Auswertung: shows, fees and invoiced amounts of a year per band and month.
+import 'reflect-metadata'
+import { describe, it, expect } from 'vitest'
+import { container } from 'tsyringe'
+import { db } from '../src/main/db/index'
+import { schema } from '../src/main/db/schema'
+import { ReportService } from '../src/main/services/ReportService'
+import { yearReport } from '../src/main/report/yearReport'
+import { setupTestDb } from './helpers/setup'
+
+setupTestDb()
+
+describe('year report', () => {
+  it('sums shows, fees and invoices per band; cancelled shows and drafts stay out', () => {
+    const company = db.insert(schema.company).values({ name: 'Report Firma' }).returning().get()
+    const band = (name: string) =>
+      db.insert(schema.band).values({ name, company_id: company.id }).returning().get().id
+    const a = band('Report Band A')
+    const b = band('Report Band B')
+    const show = (bandId: number, date: string, status: string, fee: number | null) =>
+      db
+        .insert(schema.deal_memo)
+        .values({ name: 'Show', band_id: bandId, date, status, guarantee_cents: fee })
+        .returning()
+        .get().id
+    const a1 = show(a, '2031-03-10', 'confirmed', 200000)
+    show(a, '2031-03-20', 'pending', 150000)
+    show(a, '2031-05-01', 'cancelled', 999900)
+    show(b, '2031-12-31', 'confirmed', 50000)
+    show(b, '2030-12-31', 'confirmed', 70000)
+    const invoice = (dealMemoId: number | null, status: string, net: number, currency = 'EUR') =>
+      db
+        .insert(schema.invoice)
+        .values({
+          company_id: company.id,
+          deal_memo_id: dealMemoId,
+          status,
+          issue_date: '2031-04-01',
+          subtotal_net_cents: net,
+          currency
+        })
+        .run()
+    invoice(a1, 'paid', 200000)
+    invoice(a1, 'draft', 777700)
+    invoice(null, 'issued', 30000)
+    invoice(null, 'issued', 10000, 'USD')
+
+    const report = container.resolve(ReportService).year(2031)
+    expect(report).toMatchObject({
+      shows: 3,
+      confirmed: 2,
+      fees: 4000,
+      invoiced: 2300,
+      paid: 2000,
+      open: 300,
+      otherCurrencyInvoices: 1
+    })
+    expect(report.bands.map((row) => [row.bandName, row.shows, row.fees, row.invoiced])).toEqual([
+      ['Report Band A', 2, 3500, 2000],
+      ['Report Band B', 1, 500, 0],
+      ['', 0, 0, 300]
+    ])
+    expect(report.months[2]).toEqual({ month: 3, shows: 2, fees: 3500 })
+    expect(container.resolve(ReportService).years()).toContain(2031)
+  })
+
+  it('is empty for a year without anything', () => {
+    const report = yearReport(1999, [], [])
+    expect(report.shows).toBe(0)
+    expect(report.months).toHaveLength(12)
+  })
+})

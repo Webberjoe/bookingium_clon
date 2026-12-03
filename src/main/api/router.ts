@@ -33,6 +33,7 @@ import { calendarRouter } from './routers/calendar.router'
 import { contactListRouter } from './routers/contact_list.router'
 import { followUpRouter } from './routers/follow_up.router'
 import { appointmentRouter } from './routers/appointment.router'
+import { reportRouter } from './routers/report.router'
 import { externalBookingRouter } from './routers/external_booking.router'
 import { tourImportRouter } from './routers/tour_import.router'
 import { mailRouter } from './routers/mail.router'
@@ -97,6 +98,7 @@ export const router = t.router({
   contactList: contactListRouter,
   followUp: followUpRouter,
   appointment: appointmentRouter,
+  report: reportRouter,
   externalBooking: externalBookingRouter,
   tourImport: tourImportRouter,
   mail: mailRouter,
