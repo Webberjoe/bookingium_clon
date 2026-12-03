@@ -101,6 +101,12 @@ function AppointmentForm({
     appointment?.record ? { id: appointment.record.id, label: appointment.record.name } : null
   )
   const [blocksBand, setBlocksBand] = useState(appointment?.blocksBand ?? false)
+  // A series from an invitation: the later occurrences become appointments of their own
+  const laterOccurrences = (invitation?.occurrences ?? []).filter(
+    (occurrence) => occurrence.startDate !== invitation?.startDate
+  )
+  const [wholeSeries, setWholeSeries] = useState(laterOccurrences.length > 0)
+  const [savingSeries, setSavingSeries] = useState(false)
   const [search, setSearch] = useState('')
   const choices = useRecordChoices(linkType, search, link)
   const settings = trpcReact.settings.get.useQuery()
@@ -122,6 +128,9 @@ function AppointmentForm({
     onSuccess: () => onSuccess(t('Termin gespeichert')),
     onError
   })
+  // The series is saved in one go: these say nothing per appointment and do not close the form
+  const createQuiet = trpcReact.appointment.create.useMutation()
+  const updateQuiet = trpcReact.appointment.update.useMutation()
   const remove = trpcReact.appointment.delete.useMutation({
     onSuccess: () => onSuccess(t('Termin gelöscht')),
     onError
@@ -136,7 +145,7 @@ function AppointmentForm({
   const datesSet = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && /^\d{4}-\d{2}-\d{2}$/.test(endDate)
   const timesSet = allDay || (/^\d{2}:\d{2}$/.test(startTime) && /^\d{2}:\d{2}$/.test(endTime))
   const timesError = datesSet && timesSet ? appointmentTimesError(times) : null
-  const saving = create.isLoading || update.isLoading || remove.isLoading
+  const saving = create.isLoading || update.isLoading || remove.isLoading || savingSeries
   const valid =
     title.trim() !== '' && datesSet && timesSet && !timesError && (!link || linkChoice !== null)
   const options = reminderOptions(allDay)
@@ -167,8 +176,45 @@ function AppointmentForm({
       record: link && linkChoice ? { type: linkType, id: linkChoice.id } : null,
       blocksBand: link && linkType === 'band' && blocksBand
     }
+    if (wholeSeries && laterOccurrences.length > 0) {
+      void saveSeries(fields)
+      return
+    }
     if (appointment) update.mutate({ id: appointment.id, ...fields })
     else create.mutate({ ...fields, icalUid: invitation?.uid ?? undefined })
+  }
+
+  /**
+   * The first appointment as the form says, then one per later occurrence with the same title,
+   * place, notes and link. Each gets the invitation's UID plus its day, so taking the series
+   * over again skips the ones already there.
+   */
+  const saveSeries = async (fields: Parameters<typeof create.mutate>[0]) => {
+    setSavingSeries(true)
+    let added = 0
+    try {
+      if (appointment) await updateQuiet.mutateAsync({ id: appointment.id, ...fields })
+      else await createQuiet.mutateAsync({ ...fields, icalUid: invitation?.uid ?? undefined })
+      for (const occurrence of laterOccurrences) {
+        try {
+          await createQuiet.mutateAsync({
+            ...fields,
+            ...(allDay ? { ...occurrence, startTime: null, endTime: null } : occurrence),
+            icalUid: invitation?.uid ? `${invitation.uid}#${occurrence.startDate}` : undefined
+          })
+          added += 1
+        } catch {
+          // Already taken over before: that day stays as it is
+        }
+      }
+      void utils.appointment.invalidate()
+      toast.success(t('Serie übernommen: {{count}} Termine', { count: added + 1 }))
+      onDone()
+    } catch (error) {
+      onError(error as { message: string })
+    } finally {
+      setSavingSeries(false)
+    }
   }
 
   const handleDelete = async () => {
@@ -218,6 +264,16 @@ function AppointmentForm({
             <li key={hint}>{hint}</li>
           ))}
         </ul>
+      )}
+      {laterOccurrences.length > 0 && (
+        <div className="mt-3 flex items-start gap-2">
+          <Switch id="appointment-series" checked={wholeSeries} onCheckedChange={setWholeSeries} />
+          <Label htmlFor="appointment-series" className="leading-snug">
+            {t('Alle {{count}} Termine der Serie im nächsten Jahr übernehmen', {
+              count: laterOccurrences.length + 1
+            })}
+          </Label>
+        </div>
       )}
 
       <div className="my-4 space-y-4">
