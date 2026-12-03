@@ -9,6 +9,10 @@ import type { ContractData, ContractParty } from '../src/main/api/schemas/contra
 import type { ManagementContractPrintData } from '../src/main/api/schemas/management_contract.schema'
 import { contractEmailLang } from '../src/main/mail/contractEmail'
 import { ContractDocument } from '../src/renderer/src/components/contract/ContractDocument'
+import {
+  OfferDocument,
+  offerValidUntil
+} from '../src/renderer/src/components/contract/OfferDocument'
 import { ManagementContractDocument } from '../src/renderer/src/components/contract/ManagementContractDocument'
 import { CONTRACT_FILE_NAMES } from '../src/renderer/src/components/contract/contractLanguage'
 import { englishNumberWord, englishQuantity } from '../src/renderer/src/lib/englishNumbers'
@@ -255,5 +259,31 @@ describe('management contract', () => {
       renderToStaticMarkup(createElement(ManagementContractDocument, { data, lang: 'en' }))
     )
     expect(en).toContain('within the following territory: Europe')
+  })
+})
+
+describe('offer (Angebot)', () => {
+  const render = (data: ContractData, lang: 'de' | 'en') =>
+    renderToStaticMarkup(createElement(OfferDocument, { data, lang }))
+
+  it('lists the terms in the letter language and stands until the option date', () => {
+    const data = concertData({ optionUntil: '2026-08-15', contractNotes: 'Catering für 6' })
+    const de = render(data, 'de')
+    expect(de).toContain('Angebot: Example Band – 21.10.2026')
+    expect(de).toContain('Example Hall')
+    expect(de).toContain('2.380,00')
+    expect(de).toContain('fällig am 01.09.2026')
+    expect(de).toContain('Catering für 6')
+    expect(de).toContain('Dieses Angebot gilt bis zum 15.08.2026.')
+
+    const en = render(data, 'en')
+    expect(en).toContain('Offer: Example Band – 21.10.2026')
+    expect(en).toContain('This offer is valid until 15.08.2026.')
+    expect(en).not.toContain('Angebot')
+  })
+
+  it('stands two weeks without an option date', () => {
+    expect(offerValidUntil(null, new Date(2026, 11, 25))).toBe('2027-01-08')
+    expect(offerValidUntil('2026-12-31', new Date(2026, 11, 25))).toBe('2026-12-31')
   })
 })

@@ -85,7 +85,8 @@ export class ContractRepository {
         contractNotes: row.deal_memo.contract_notes ?? '',
         notes: row.deal_memo.notes ?? '',
         deal: row.deal_memo.deal ?? '',
-        posters: row.deal_memo.posters ?? ''
+        posters: row.deal_memo.posters ?? '',
+        optionUntil: row.deal_memo.option_until ?? null
       },
       band: row.band ? { id: row.band.id, name: row.band.name } : null,
       artist: artist ? { ...artist.party, representative: artistRepresentative } : null,

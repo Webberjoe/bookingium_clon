@@ -465,5 +465,9 @@ export const pagesEn: Record<string, string> = {
   'Nächster Monat': 'Next month',
   '{{count}} doppelt belegte Tage': '{{count}} double-booked days',
   '{{band}} am {{date}} frei – Event anlegen': '{{band}} free on {{date}} – create event',
-  'Noch keine Bands angelegt.': 'No bands yet.'
+  'Noch keine Bands angelegt.': 'No bands yet.',
+  'Angebot drucken / als PDF speichern': 'Print offer / save as PDF',
+  Angebot: 'Offer',
+  'Angebot wird geladen…': 'Loading offer…',
+  'Angebot nicht gefunden.': 'Offer not found.'
 }
