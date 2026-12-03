@@ -4,6 +4,19 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.7': [
+    t(
+      'E-Mail: Gesendete Mails zeigen ihre Empfänger, und ein wieder geöffneter Entwurf behält seine Formatierung.'
+    ),
+    t(
+      'Rechtsklick auf Text und Links öffnet ein Menü. Listen lassen sich nach Monat filtern, der Rechnungsexport folgt dem Filter.'
+    ),
+    t('Neue Seite Auswertung: Umsatz und Rechnungen eines Jahres, je Monat.'),
+    t('Mahnungen sind nummeriert, mit Mahngebühr und Verzugszinsen.'),
+    t(
+      'Musik: Optionen mit Ablaufdatum, Sperrtermine und Warnung bei Doppelbuchung, Belegungsplan der Bands, Angebot zum Drucken und Ausländersteuer (§ 50a).'
+    )
+  ],
   '2026.12.6': [
     t(
       'Vermietung: Geburtsdatum, Staatsangehörigkeit, Ausweisnummer und Mitreisende stehen beim Gast. Eine neue Buchung übernimmt sie in den Meldeschein – ein Stammgast muss nichts neu angeben.'
