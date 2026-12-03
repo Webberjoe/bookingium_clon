@@ -25,6 +25,7 @@ import {
   EMPTY_UNIT_DETAILS,
   ensureRentalTables,
   guestAddressLine,
+  guestTravellers,
   quoteStay
 } from '../src/main/rental/stay'
 import {
@@ -110,6 +111,60 @@ describe('guests', () => {
       (sqlite.prepare('SELECT name FROM company WHERE id = ?').get(company) as { name: string })
         .name
     ).toBe('Beispiel GmbH')
+  })
+})
+
+describe('Meldeschein data with the guest', () => {
+  it('writes the guest line without empty columns at the end', () => {
+    const anna = { ...EMPTY_GUEST, name: 'Anna Muster' }
+    expect(guestTravellers(anna)).toBe('Anna Muster')
+    expect(guestTravellers({ ...anna, birthDate: '1985-07-03' })).toBe('Anna Muster, 03.07.1985')
+    expect(
+      guestTravellers({
+        ...anna,
+        birthDate: '1985-07-03',
+        nationality: 'deutsch',
+        idDocument: 'C01X00T47',
+        companions: 'Max Muster, 01.02.1984, deutsch'
+      })
+    ).toBe('Anna Muster, 03.07.1985, deutsch, C01X00T47\nMax Muster, 01.02.1984, deutsch')
+  })
+
+  it('keeps it with the guest and hands it to a new booking and to open ones', async () => {
+    const { id: guest } = await createGuest({
+      ...EMPTY_GUEST,
+      name: 'Erika Beispiel',
+      birthDate: '1990-05-01',
+      nationality: 'österreichisch'
+    })
+    expect(getGuest(guest)).toMatchObject({
+      birthDate: '1990-05-01',
+      nationality: 'österreichisch'
+    })
+    const booking = await createBooking({
+      venueId: unit,
+      arrival: '2027-09-10',
+      stay: stay('2027-09-12'),
+      guestId: guest,
+      status: 'confirmed',
+      priceCents: null,
+      notes: ''
+    })
+    expect(getStay(booking.id)?.travellers).toBe('Erika Beispiel, 01.05.1990, österreichisch')
+
+    // Travellers emptied on the booking: the next save of the guest fills them again
+    const { sqlite } = getTestDb()
+    sqlite.prepare("UPDATE rental_stay SET travellers = '' WHERE deal_memo_id = ?").run(booking.id)
+    await saveGuest(guest, {
+      ...getGuest(guest)!,
+      companions: 'Tom Beispiel, 02.03.2015, österreichisch'
+    })
+    expect(getStay(booking.id)?.travellers).toBe(
+      'Erika Beispiel, 01.05.1990, österreichisch\nTom Beispiel, 02.03.2015, österreichisch'
+    )
+    // What the host already typed on a booking stays
+    await saveGuest(guest, { ...getGuest(guest)!, nationality: 'deutsch' })
+    expect(getStay(booking.id)?.travellers).toContain('österreichisch')
   })
 })
 
