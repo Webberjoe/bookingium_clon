@@ -95,6 +95,16 @@ export const rentalEn: Record<string, string> = {
   offen: 'open',
   Meldeschein: 'Registration form',
   'noch keine Angaben': 'no details yet',
+  'E-Mail: Gesendete Mails zeigen ihre Empfänger, und ein wieder geöffneter Entwurf behält seine Formatierung.':
+    'Email: sent mails show their recipients, and a reopened draft keeps its formatting.',
+  'Rechtsklick auf Text und Links öffnet ein Menü. Listen lassen sich nach Monat filtern, der Rechnungsexport folgt dem Filter.':
+    'Right-clicking text and links opens a menu. Lists can be filtered by month, and the invoice export follows the filter.',
+  'Neue Seite Auswertung: Umsatz und Rechnungen eines Jahres, je Monat.':
+    'New Report page: revenue and invoices of a year, per month.',
+  'Mahnungen sind nummeriert, mit Mahngebühr und Verzugszinsen.':
+    'Payment reminders are numbered, with a dunning fee and default interest.',
+  'Musik: Optionen mit Ablaufdatum, Sperrtermine und Warnung bei Doppelbuchung, Belegungsplan der Bands, Angebot zum Drucken und Ausländersteuer (§ 50a).':
+    "Music: options with an expiry date, blocked dates and a double-booking warning, the bands' occupancy plan, a printable offer and withholding tax for foreign bands (§ 50a).",
   'Vermietung: Geburtsdatum, Staatsangehörigkeit, Ausweisnummer und Mitreisende stehen beim Gast. Eine neue Buchung übernimmt sie in den Meldeschein – ein Stammgast muss nichts neu angeben.':
     'Rental: date of birth, nationality, ID document and companions are kept with the guest. A new booking takes them into the registration form, so a returning guest is not asked again.',
   'Vermietung: Liegt die eigene Adresse in Österreich, rechnen neue Buchungen mit 10 % USt auf die Übernachtung statt 7 %.':
