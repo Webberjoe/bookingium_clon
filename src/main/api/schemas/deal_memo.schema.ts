@@ -85,7 +85,8 @@ export const DealMemoDetailDto = DealMemoDto.extend({
       id: z.number(),
       name: z.string(),
       genre: z.string(),
-      managementCompanyId: z.number().nullable()
+      managementCompanyId: z.number().nullable(),
+      foreignTaxResident: z.boolean().default(false)
     })
     .nullable(),
   venue: z

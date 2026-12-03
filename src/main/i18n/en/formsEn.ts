@@ -150,5 +150,8 @@ export const formsEn: Record<string, string> = {
   'Verknüpfte Firma (optional)': 'Linked company (optional)',
   'Aus Banken übernehmen': 'Take from banks',
   'Bank wählen…': 'Choose bank…',
-  'Bank suchen…': 'Search banks…'
+  'Bank suchen…': 'Search banks…',
+  'Im Ausland ansässig (§ 50a EStG)': 'Resident abroad (§ 50a EStG)',
+  'Der Veranstalter behält dann Steuer von der Gage ein. Die Show zeigt den Betrag unter „Geld“.':
+    'The promoter then withholds tax from the fee. The show displays the amount under “Money”.'
 }

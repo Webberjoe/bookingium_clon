@@ -13,7 +13,8 @@ import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Euro, FileText, FileSignature, Plus, Trash2 } from 'lucide-react'
-import { formatShortDate } from '@/lib/utils'
+import { cn, formatShortDate } from '@/lib/utils'
+import { foreignArtistTax } from '../../../../main/invoice/foreignArtistTax'
 import { toast } from '@/lib/toast'
 import type { DealMemoDetailDto } from 'src/main/api/schemas/deal_memo.schema'
 import { ReadOnlyField } from './ReadOnlyField'
@@ -25,7 +26,7 @@ import {
   toDepositDrafts,
   type DepositDraft
 } from './depositDrafts'
-import { t } from '../../../../main/i18n/translate'
+import { t, uiLocale } from '../../../../main/i18n/translate'
 
 export interface FinancialsTabProps {
   event: DealMemoDetailDto
@@ -521,6 +522,9 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
                 placeholder={t('Keine Sondervereinbarungen')}
                 className="md:col-span-2"
               />
+              {event.band?.foreignTaxResident && (
+                <ForeignArtistTaxNote fee={event.guaranteeAmount} className="md:col-span-2" />
+              )}
             </div>
           )}
         </div>
@@ -641,6 +645,38 @@ export function FinancialsTab({ event, isEditing, saveSignal, cancelSignal }: Fi
       </div>
 
       <InvoiceEditSheet invoiceId={openInvoiceId} onClose={() => setOpenInvoiceId(null)} />
+    </div>
+  )
+}
+
+/** §50a: what the promoter withholds from the fee of a band that lives abroad */
+function ForeignArtistTaxNote({ fee, className }: { fee: number | null; className?: string }) {
+  const tax = fee ? foreignArtistTax(fee) : null
+  return (
+    <div
+      className={cn(
+        'rounded-md border border-sky-200 bg-sky-50 p-3 text-sm dark:border-sky-900 dark:bg-sky-950/40',
+        className
+      )}
+    >
+      <p className="font-medium">{t('Ausländersteuer (§ 50a EStG)')}</p>
+      {tax ? (
+        <p className="mt-1 text-muted-foreground">
+          {t(
+            'Der Veranstalter behält {{tax}} Steuer und {{solidarity}} Soli ein ({{rate}} % der Gage) und führt sie ans Bundeszentralamt für Steuern ab. An die Band gehen {{payout}}, außer es liegt eine Freistellungsbescheinigung vor.',
+            {
+              tax: formatMoney(tax.tax, 'EUR'),
+              solidarity: formatMoney(tax.solidarity, 'EUR'),
+              rate: (15.825).toLocaleString(uiLocale()),
+              payout: formatMoney(tax.payout, 'EUR')
+            }
+          )}
+        </p>
+      ) : (
+        <p className="mt-1 text-muted-foreground">
+          {t('Bis 250 € Gage pro Show wird nichts einbehalten.')}
+        </p>
+      )}
     </div>
   )
 }
