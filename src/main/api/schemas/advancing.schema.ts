@@ -143,6 +143,12 @@ export const SetStageInput = z.object({
 })
 export type SetStageInput = z.infer<typeof SetStageInput>
 
+/** "Advancing abgeschlossen" for the shows picked in the tour overview */
+export const CompleteManyInput = z.object({
+  eventIds: z.array(z.number().int().positive()).min(1).max(500)
+})
+export type CompleteManyInput = z.infer<typeof CompleteManyInput>
+
 export const LocalContactFromMailInput = z.object({
   eventId: z.number().int().positive(),
   email: z.string().email(),

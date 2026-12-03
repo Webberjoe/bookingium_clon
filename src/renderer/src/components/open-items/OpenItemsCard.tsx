@@ -36,6 +36,7 @@ export function OpenItemsCard() {
     onSettled: () => {
       void utils.dashboard.openItems.invalidate()
       void utils.eventStep.list.invalidate()
+      void utils.advancing.invalidate()
     }
   })
   // null: not selecting; a set of row keys while selecting
