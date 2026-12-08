@@ -1,4 +1,7 @@
-import { initTRPC } from '@trpc/server'
+import { initTRPC, TRPCError } from '@trpc/server'
+import { readSourceFile } from '../sourceFiles'
+import { ReceiptSource } from '../schemas/receipt.schema'
+import { pdfText } from '../../einvoice/pdfText'
 import { z } from 'zod'
 import {
   quoteStay,
@@ -24,6 +27,7 @@ import {
   deleteUnit,
   updateUnit,
   createBooking,
+  matchConfirmation,
   setPrice,
   setup,
   setupState,
@@ -125,6 +129,19 @@ export const rentalRouter = t.router({
   createBooking: t.procedure
     .input(RentalBookingInput)
     .mutation(({ input }) => createBooking(input)),
+
+  /** A Buchungsbestätigung (PDF letter, a file or a mail attachment) read into a draft booking */
+  readConfirmation: t.procedure.input(ReceiptSource).mutation(async ({ input }) => {
+    const { bytes } = await readSourceFile(input, ['pdf'], 'Bitte eine PDF-Datei wählen.')
+    const found = matchConfirmation(await pdfText(bytes))
+    if (!found) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: 'In der Datei wurde keine Buchung mit Unterkunft und Zeitraum gefunden.'
+      })
+    }
+    return found
+  }),
 
   /** Another unit, dates or guest for a booking, with its stay */
   updateBooking: t.procedure

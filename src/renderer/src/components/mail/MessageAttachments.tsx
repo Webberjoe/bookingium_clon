@@ -1,4 +1,13 @@
-import { Building2, ChevronDown, Disc3, Download, FilePlus, Paperclip, Receipt } from 'lucide-react'
+import {
+  BedDouble,
+  Building2,
+  ChevronDown,
+  Disc3,
+  Download,
+  FilePlus,
+  Paperclip,
+  Receipt
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -36,6 +45,7 @@ export function MessageAttachments({
   toCompany,
   toReceipt,
   toLabelCopy,
+  toBooking,
   accountId
 }: {
   message: MessageDetail
@@ -52,6 +62,8 @@ export function MessageAttachments({
   toReceipt?: (partId: string) => Promise<void>
   /** #289: reads the attachment as a release's label copy */
   toLabelCopy?: (partId: string) => Promise<void>
+  /** Branchenprofil (clone): reads a Buchungsbestätigung (PDF) into a new booking */
+  toBooking?: (partId: string) => Promise<void>
   /** #236: the account, to check invoice attachments against the companies */
   accountId?: string
 }) {
@@ -174,6 +186,16 @@ export function MessageAttachments({
                       >
                         <Receipt className="size-4 shrink-0 text-muted-foreground" />
                         {t('Als Beleg speichern…')}
+                      </button>
+                    )}
+                    {toBooking && /\.pdf$/i.test(a.filename ?? '') && (
+                      <button
+                        type="button"
+                        className="flex w-full items-center gap-2 rounded px-2 py-1.5 text-left text-sm hover:bg-muted"
+                        onClick={() => void toBooking(a.partId)}
+                      >
+                        <BedDouble className="size-4 shrink-0 text-muted-foreground" />
+                        {t('Als Buchung übernehmen…')}
                       </button>
                     )}
                     {toLabelCopy && isModuleShown('releases') && mayBeLabelCopy(a) && (

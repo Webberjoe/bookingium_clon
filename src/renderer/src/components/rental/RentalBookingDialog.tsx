@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -19,12 +19,15 @@ import { BookingFields, ChoiceButtons } from './BookingFields'
 import { GuestCreateDialog } from './GuestFields'
 import { bookingInputOf, centsOf, EMPTY_BOOKING_FORM, type BookingFormValues } from './bookingForm'
 import { t } from '../../../../main/i18n/translate'
+import type { RentalGuestInput } from '../../../../main/rental/stay'
 
 export type RentalBookingPrefill = {
   arrival?: string
   venueId?: number | null
   guestId?: number | null
   notes?: string
+  /** A Buchungsbestätigung in a mail: read as soon as the window opens */
+  confirmation?: { kind: 'attachment'; accountId: string; messageId: number; partId: string }
 }
 
 /**
@@ -55,6 +58,7 @@ export function RentalBookingDialog({
   const [notes, setNotes] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [newGuest, setNewGuest] = useState<string | null>(null)
+  const [guestPrefill, setGuestPrefill] = useState<RentalGuestInput | undefined>(undefined)
 
   // Prefill each time the window opens (state adjustment during render)
   const [wasOpen, setWasOpen] = useState(false)
@@ -97,6 +101,64 @@ export function RentalBookingDialog({
     { enabled: isOpen && 'stay' in input }
   ).data
   const listPrice = 'stay' in input ? (quote?.totalCents ?? null) : null
+
+  // A Buchungsbestätigung (PDF) fills the window; the host checks it and saves
+  const readConfirmation = trpcReact.rental.readConfirmation.useMutation({
+    onSuccess: (found) => {
+      setForm({
+        ...EMPTY_BOOKING_FORM,
+        venueId: found.venueId,
+        arrival: found.arrival,
+        departure: found.departure,
+        adults: found.adults,
+        childAges: found.childrenAges.map((age) => (age === null ? '' : String(age))),
+        // online bookings through the local tourism portal, paid by transfer before arrival
+        channel: 'feratel'
+      })
+      setGuestId(found.guestId)
+      setPrice(
+        found.priceCents === null ? '' : (found.priceCents / 100).toFixed(2).replace('.', ',')
+      )
+      setNotes(
+        found.taxCents > 0
+          ? t('Aus Buchungsbestätigung übernommen. Kurbeitrag laut Bestätigung: {{amount}}', {
+              amount: formatMoney(found.taxCents / 100, 'EUR')
+            })
+          : t('Aus Buchungsbestätigung übernommen.')
+      )
+      setProblem(
+        found.duplicate
+          ? t(
+              'Achtung: Diese Buchung gibt es vermutlich schon („{{name}}“, gleiche Unterkunft und Anreise).',
+              {
+                name: found.duplicate.name
+              }
+            )
+          : found.venueId === null
+            ? t('Die Unterkunft „{{name}}“ gibt es noch nicht: bitte oben wählen.', {
+                name: found.unitName
+              })
+            : null
+      )
+      if (found.guestId === null && found.guest.name) {
+        setGuestPrefill(found.guest)
+        setNewGuest(found.guest.name)
+      }
+    },
+    onError: (error) =>
+      toast.error(t('Buchungsbestätigung konnte nicht gelesen werden'), {
+        description: error.message
+      })
+  })
+  const fromMail = isOpen ? prefill?.confirmation : undefined
+  const readFromMail = readConfirmation.mutate
+  useEffect(() => {
+    if (fromMail) readFromMail(fromMail)
+  }, [fromMail, readFromMail])
+  const pickConfirmation = async (): Promise<void> => {
+    const path = await window.api.pickRentalConfirmation()
+    if (path) readConfirmation.mutate({ kind: 'file', path })
+  }
 
   const create = trpcReact.rental.createBooking.useMutation({
     onSuccess: (booking) => {
@@ -142,6 +204,17 @@ export function RentalBookingDialog({
           </DialogHeader>
 
           <div className="space-y-6">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void pickConfirmation()}
+              disabled={readConfirmation.isPending}
+            >
+              {readConfirmation.isPending
+                ? t('Wird gelesen…')
+                : t('Aus Buchungsbestätigung (PDF) übernehmen')}
+            </Button>
+
             <BookingFields values={form} onChange={setForm} />
 
             <section className="space-y-2">
@@ -245,7 +318,11 @@ export function RentalBookingDialog({
       <GuestCreateDialog
         open={newGuest !== null}
         prefillName={newGuest ?? ''}
-        onClose={() => setNewGuest(null)}
+        prefill={guestPrefill}
+        onClose={() => {
+          setNewGuest(null)
+          setGuestPrefill(undefined)
+        }}
         onCreated={(guest) => setGuestId(guest.id)}
       />
     </>

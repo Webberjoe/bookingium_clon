@@ -89,11 +89,14 @@ export function GuestFields({
 export function GuestCreateDialog({
   open,
   prefillName = '',
+  prefill,
   onClose,
   onCreated
 }: {
   open: boolean
   prefillName?: string
+  /** All fields, e.g. read from a booking confirmation; wins over prefillName */
+  prefill?: RentalGuestInput
   onClose: () => void
   onCreated: (guest: { id: number; name: string }) => void
 }) {
@@ -102,7 +105,7 @@ export function GuestCreateDialog({
   const [wasOpen, setWasOpen] = useState(false)
   if (open !== wasOpen) {
     setWasOpen(open)
-    if (open) setValues({ ...EMPTY_GUEST, name: prefillName })
+    if (open) setValues(prefill ?? { ...EMPTY_GUEST, name: prefillName })
   }
   const [problem, setProblem] = useState<string | null>(null)
   const create = trpcReact.rental.createGuest.useMutation({

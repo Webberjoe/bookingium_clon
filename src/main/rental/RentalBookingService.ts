@@ -12,7 +12,8 @@ import { CreateCompanyInput } from '../api/schemas/company.schema'
 import { CreateVenueInput } from '../api/schemas/venue.schema'
 import { getUnit, saveStay, saveUnit, saveUnitDetails } from './RentalStayService'
 import { nextRowId } from '../sync/ids'
-import { getGuest } from './RentalGuestService'
+import { getGuest, listGuests } from './RentalGuestService'
+import { readConfirmation, type ConfirmationDraft } from './confirmation'
 import {
   bookingName,
   DEFAULT_RENTAL_UNIT,
@@ -285,4 +286,39 @@ export async function setup(input: RentalSetupInput): Promise<RentalSetupState> 
     }
   }
   return setupState()
+}
+
+export type ConfirmationMatch = ConfirmationDraft & {
+  /** The unit of that name, null when none fits */
+  venueId: number | null
+  /** A stored guest of the same name (the same town first), null for a new one */
+  guestId: number | null
+  /** A booking of the same unit and arrival: probably this one, imported before */
+  duplicate: { id: number; name: string } | null
+}
+
+/** A confirmation letter's booking with the unit, guest and booking it matches; nothing stored */
+export function matchConfirmation(text: string): ConfirmationMatch | null {
+  const draft = readConfirmation(text)
+  if (!draft) return null
+  const sqlite = getSqlite()
+  const venues = sqlite.prepare('SELECT id, name FROM venue').all() as Array<{
+    id: number
+    name: string
+  }>
+  const wanted = draft.unitName.toLowerCase()
+  const venue =
+    venues.find((row) => row.name.toLowerCase() === wanted) ??
+    venues.find((row) => row.name.toLowerCase().includes(wanted))
+  const sameName = listGuests().filter(
+    (row) => row.name.toLowerCase() === draft.guest.name.toLowerCase()
+  )
+  const guest =
+    sameName.find((row) => row.city.toLowerCase() === draft.guest.city.toLowerCase()) ?? sameName[0]
+  const duplicate = venue
+    ? ((sqlite
+        .prepare('SELECT id, name FROM deal_memo WHERE venue_id = ? AND date = ? LIMIT 1')
+        .get(venue.id, draft.arrival) as { id: number; name: string } | undefined) ?? null)
+    : null
+  return { ...draft, venueId: venue?.id ?? null, guestId: guest?.id ?? null, duplicate }
 }

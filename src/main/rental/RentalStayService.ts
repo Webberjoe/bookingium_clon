@@ -126,15 +126,17 @@ function hostCountry(): RegistrationCountry {
 /** VAT on Beherbergung where the house is; a rate set on the booking wins */
 const LODGING_VAT_RATE: Record<RegistrationCountry, number> = { DE: 7, AT: 10 }
 
-/** What a booking's stay still lacks for the Meldeschein; null without a stay */
+/**
+ * What a booking's stay still lacks for the Meldeschein; null without a stay, none where a
+ * Verwaltung does the registration
+ */
 export function registrationGapsOf(dealMemoId: number): RegistrationGap[] | null {
   const stay = getStay(dealMemoId)
   if (!stay) return null
   const memo = getSqlite()
-    .prepare('SELECT band_id FROM deal_memo WHERE id = ?')
-    .get(dealMemoId) as {
-    band_id: number
-  }
+    .prepare('SELECT band_id, venue_id FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as { band_id: number; venue_id: number | null }
+  if (memo.venue_id !== null && getUnit(memo.venue_id).registrationByManager) return []
   return registrationGaps({
     ...stay,
     guestEmail: getGuest(memo.band_id)?.email ?? '',
@@ -316,6 +318,7 @@ type UnitRow = {
   weekend_surcharge_percent: number
   cleaning_fee_cents: number | null
   min_nights: number
+  registration_by_manager: number
   size_sqm: number | null
   max_adults: number | null
   max_children: number | null
@@ -353,7 +356,8 @@ export function getUnit(venueId: number): RentalUnitInput {
     priceMode: row.price_mode === 'unit' ? 'unit' : 'person',
     weekendSurchargePercent: row.weekend_surcharge_percent,
     cleaningFeeCents: row.cleaning_fee_cents,
-    minNights: Math.max(1, row.min_nights)
+    minNights: Math.max(1, row.min_nights),
+    registrationByManager: row.registration_by_manager === 1
   }
 }
 
@@ -443,7 +447,8 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
     price_mode: unit.priceMode,
     weekend_surcharge_percent: unit.weekendSurchargePercent,
     cleaning_fee_cents: unit.cleaningFeeCents,
-    min_nights: unit.minNights
+    min_nights: unit.minNights,
+    registration_by_manager: unit.registrationByManager ? 1 : 0
   }
   const sqlite = getSqlite()
   const updated = sqlite
@@ -455,7 +460,8 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
        channels = @channels, payment_days_before = @payment_days_before,
        commission_percent = @commission_percent, price_mode = @price_mode,
        weekend_surcharge_percent = @weekend_surcharge_percent,
-       cleaning_fee_cents = @cleaning_fee_cents, min_nights = @min_nights
+       cleaning_fee_cents = @cleaning_fee_cents, min_nights = @min_nights,
+       registration_by_manager = @registration_by_manager
        WHERE venue_id = @venue_id`
     )
     .run(values)
@@ -465,11 +471,12 @@ export function saveUnit(venueId: number, unit: RentalUnitInput): RentalUnitInpu
         `INSERT INTO rental_unit (id, venue_id, price_person_night_cents, seasons, pets_allowed,
          pet_fee_cents, tax_adult_night_cents, tax_child_night_cents, tax_child_from_age,
          channels, payment_days_before, commission_percent, price_mode,
-         weekend_surcharge_percent, cleaning_fee_cents, min_nights) VALUES (@id, @venue_id,
+         weekend_surcharge_percent, cleaning_fee_cents, min_nights, registration_by_manager)
+         VALUES (@id, @venue_id,
          @price_person_night_cents, @seasons, @pets_allowed, @pet_fee_cents,
          @tax_adult_night_cents, @tax_child_night_cents, @tax_child_from_age, @channels,
          @payment_days_before, @commission_percent, @price_mode, @weekend_surcharge_percent,
-         @cleaning_fee_cents, @min_nights)`
+         @cleaning_fee_cents, @min_nights, @registration_by_manager)`
       )
       .run({ ...values, id: nextRowId() })
   }
@@ -657,7 +664,8 @@ export const ARRIVAL_TIME_DAYS = 7
 /**
  * The rental edition's open points, for bookings with a stay that are not cancelled or archived:
  * - arrival: arrival within ARRIVAL_TIME_DAYS and no arrival time agreed
- * - registration: the guest has arrived and the Meldeschein is not filled in
+ * - registration: the guest has arrived and the Meldeschein is not filled in; none where a
+ *   Verwaltung does the registration (the unit's registrationByManager)
  * - block: the stay is still ahead and not blocked in the unit's other channels; only when the
  *   unit's price list names a channel other than the booking's own
  */
@@ -666,14 +674,16 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
   const rows = getSqlite()
     .prepare(
       `SELECT d.id, d.name, d.date, b.name AS band_name, s.departure, s.channel,
-         s.registered_at, s.blocked_at, s.arrival_time, u.channels
+         s.registered_at, s.blocked_at, s.arrival_time, u.channels,
+         COALESCE(u.registration_by_manager, 0) AS by_manager
        FROM rental_stay s
        JOIN deal_memo d ON d.id = s.deal_memo_id
        LEFT JOIN band b ON b.id = d.band_id
        LEFT JOIN rental_unit u ON u.venue_id = d.venue_id
        WHERE d.status != 'cancelled' AND d.archived_at IS NULL
          AND (@eventId IS NULL OR d.id = @eventId)
-         AND ((s.registered_at IS NULL AND d.date <= @today)
+         AND ((s.registered_at IS NULL AND d.date <= @today
+             AND COALESCE(u.registration_by_manager, 0) = 0)
            OR (s.blocked_at IS NULL AND s.departure > @today)
            OR (s.arrival_time = '' AND d.date >= @today AND d.date <= @arrivalHorizon))`
     )
@@ -688,6 +698,7 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
     blocked_at: string | null
     arrival_time: string
     channels: string | null
+    by_manager: number
   }>
   const items: RentalOpenItemRow[] = []
   for (const row of rows) {
@@ -700,7 +711,7 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
     if (row.arrival_time === '' && row.date >= today && row.date <= arrivalHorizon) {
       items.push({ ...base, kind: 'arrival', date: addDaysIso(row.date, -ARRIVAL_TIME_DAYS) })
     }
-    if (row.registered_at === null && row.date <= today) {
+    if (row.registered_at === null && row.date <= today && row.by_manager === 0) {
       items.push({ ...base, kind: 'registration', date: row.date })
     }
     const otherChannels = channelsToBlock(parseJsonArray(row.channels ?? '[]'), row.channel)

@@ -262,6 +262,20 @@ describe('rental price list', () => {
     expect(kinds('2027-10-02')).toEqual(['registration'])
   })
 
+  it('leaves the Meldeschein out where a Verwaltung does it', () => {
+    const { sqlite } = getTestDb()
+    const unitVenue = Number(
+      sqlite.prepare("INSERT INTO venue (name) VALUES ('Ferienwohnung Verwaltung')").run()
+        .lastInsertRowid
+    )
+    saveUnit(unitVenue, { ...unit, registrationByManager: true })
+    expect(getUnit(unitVenue).registrationByManager).toBe(true)
+    const id = booking('Verwaltet', '2027-11-01', unitVenue)
+    saveStay(id, stay('2027-11-05'))
+    expect(rentalOpenItems('2027-11-02', id).map((item) => item.kind)).not.toContain('registration')
+    expect(registrationGapsOf(id)).toEqual([])
+  })
+
   it('adds the later columns to a stay table from clone 1.13.0', () => {
     const old = new Database(':memory:')
     old.exec(

@@ -89,6 +89,7 @@ const api = {
 
   pickImportFile: (droppedPath?: string) => ipcRenderer.invoke('import:pickFile', droppedPath),
   pickEInvoiceFile: () => ipcRenderer.invoke('einvoice:pickFile'),
+  pickRentalConfirmation: () => ipcRenderer.invoke('rental:pickConfirmation'),
   pickLabelCopyFile: () => ipcRenderer.invoke('release:pickLabelCopy'),
   pickSettlementFile: () => ipcRenderer.invoke('settlement:pickFile'),
   pickReceiptFiles: () => ipcRenderer.invoke('receipt:pickFiles'),

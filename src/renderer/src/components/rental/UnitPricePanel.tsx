@@ -67,7 +67,10 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
 
   const data = unit.data
   const field = (
-    key: keyof Omit<UnitFormValues, 'channels' | 'petsAllowed' | 'seasons' | 'priceMode'>,
+    key: keyof Omit<
+      UnitFormValues,
+      'channels' | 'petsAllowed' | 'seasons' | 'priceMode' | 'registrationByManager'
+    >,
     label: string,
     hint?: string
   ) =>
@@ -215,6 +218,20 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
               ))}
             </ToggleGroup>
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <Switch
+              checked={editing.registrationByManager}
+              onCheckedChange={(registrationByManager) =>
+                setEditing({ ...editing, registrationByManager })
+              }
+            />
+            <span>
+              {t('Meldeschein macht die Verwaltung')}
+              <span className="block text-xs text-muted-foreground">
+                {t('Dann erinnert Bookingium bei dieser Unterkunft nicht an den Meldeschein.')}
+              </span>
+            </span>
+          </label>
           {problem && <p className="text-sm text-destructive">{problem}</p>}
           <div className="flex gap-2">
             <Button size="sm" onClick={submit} disabled={save.isPending}>
@@ -311,6 +328,12 @@ export function UnitPricePanel({ venueId }: { venueId: number }) {
                 <>
                   <dt className="text-muted-foreground">{t('Angeboten auf')}</dt>
                   <dd>{data.channels.map((channel) => CHANNEL_LABELS[channel]).join(', ')}</dd>
+                </>
+              )}
+              {data.registrationByManager && (
+                <>
+                  <dt className="text-muted-foreground">{t('Meldeschein')}</dt>
+                  <dd>{t('macht die Verwaltung')}</dd>
                 </>
               )}
               <dt className="text-muted-foreground">{t('Zahlung')}</dt>

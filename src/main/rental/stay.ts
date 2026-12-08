@@ -100,7 +100,9 @@ export const RentalUnitInput = z.object({
   /** Endreinigung, once per stay; null for none */
   cleaningFeeCents: Cents,
   /** Shortest stay in nights; a shorter booking gets a warning */
-  minNights: z.number().int().min(1).max(365)
+  minNights: z.number().int().min(1).max(365),
+  /** A Verwaltung does the guest registration (Meldeschein): no open point for it here */
+  registrationByManager: z.boolean()
 })
 export type RentalUnitInput = z.infer<typeof RentalUnitInput>
 
@@ -118,7 +120,8 @@ export const DEFAULT_RENTAL_UNIT: RentalUnitInput = {
   priceMode: 'person',
   weekendSurchargePercent: 0,
   cleaningFeeCents: null,
-  minNights: 1
+  minNights: 1,
+  registrationByManager: false
 }
 
 /** What a unit offers, beyond the price: size, rooms, who fits, equipment, times */
@@ -516,6 +519,8 @@ CREATE TABLE IF NOT EXISTS rental_guest (
     weekend_surcharge_percent: 'REAL NOT NULL DEFAULT 0',
     cleaning_fee_cents: 'INTEGER',
     min_nights: 'INTEGER NOT NULL DEFAULT 1',
+    // 2026.12.8: a Verwaltung does the Meldeschein
+    registration_by_manager: 'INTEGER NOT NULL DEFAULT 0',
     size_sqm: 'REAL',
     max_adults: 'INTEGER',
     max_children: 'INTEGER',
