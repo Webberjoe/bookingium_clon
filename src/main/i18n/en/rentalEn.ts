@@ -536,5 +536,21 @@ export const rentalEn: Record<string, string> = {
   'Unterkunft „{{name}}“ löschen?': 'Delete property “{{name}}”?',
   Unterkünfte: 'Properties',
   'Vergangene und stornierte': 'Past and cancelled',
-  'Zu allen Unterkünften': 'To all properties'
+  'Zu allen Unterkünften': 'To all properties',
+
+  // Booking confirmation (PDF) import
+  'Aus Buchungsbestätigung (PDF) übernehmen': 'Take over from a booking confirmation (PDF)',
+  'Aus Buchungsbestätigung übernommen.': 'Taken over from a booking confirmation.',
+  'Aus Buchungsbestätigung übernommen. Kurbeitrag laut Bestätigung: {{amount}}':
+    'Taken over from a booking confirmation. Visitor tax as confirmed: {{amount}}',
+  'Achtung: Diese Buchung gibt es vermutlich schon („{{name}}“, gleiche Unterkunft und Anreise).':
+    'Careful: this booking probably exists already ("{{name}}", same property and arrival).',
+  'Die Unterkunft „{{name}}“ gibt es noch nicht: bitte oben wählen.':
+    'There is no property "{{name}}" yet: please choose one above.',
+  'Buchungsbestätigung konnte nicht gelesen werden': 'Booking confirmation could not be read',
+  'Als Buchung übernehmen…': 'Take over as a booking…',
+  'Meldeschein macht die Verwaltung': 'A property manager handles the registration form',
+  'Dann erinnert Bookingium bei dieser Unterkunft nicht an den Meldeschein.':
+    'Bookingium then does not remind you of the registration form for this property.',
+  'macht die Verwaltung': 'done by the property manager'
 }

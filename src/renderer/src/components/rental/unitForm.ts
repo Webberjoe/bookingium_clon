@@ -19,6 +19,7 @@ export type UnitFormValues = {
   weekendSurcharge: string
   cleaningFee: string
   minNights: string
+  registrationByManager: boolean
   /** Rows of the seasons table: dates as ISO days, the price as typed */
   seasons: SeasonFormValues[]
 }
@@ -46,6 +47,7 @@ export function unitFormOf(unit: RentalUnitInput): UnitFormValues {
     weekendSurcharge: unit.weekendSurchargePercent ? String(unit.weekendSurchargePercent) : '',
     cleaningFee: euros(unit.cleaningFeeCents),
     minNights: String(unit.minNights),
+    registrationByManager: unit.registrationByManager,
     seasons: unit.seasons.map((season) => ({
       from: season.from,
       to: season.to,
@@ -125,7 +127,8 @@ export function unitInputOf(values: UnitFormValues): { unit: RentalUnitInput } |
       priceMode: values.priceMode,
       weekendSurchargePercent: weekend,
       cleaningFeeCents,
-      minNights
+      minNights,
+      registrationByManager: values.registrationByManager
     }
   }
 }

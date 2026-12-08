@@ -226,17 +226,19 @@ export function BookingChecklist({
             }
           })
   })
-  items.push({
-    key: 'registration',
-    label: t('Meldeschein ausgefüllt'),
-    detail: stay.registeredAt
-      ? formatShortDate(stay.registeredAt)
-      : t('am Anreisetag mit den Gästen'),
-    done: stay.registeredAt !== null,
-    late: stay.registeredAt === null && booking.date <= today,
-    toggle: (done) =>
-      mark.mutate({ dealMemoId: booking.id, what: 'registered', day: done ? today : null })
-  })
+  // A Verwaltung that does the Meldeschein leaves nothing to tick here
+  if (!unit?.registrationByManager)
+    items.push({
+      key: 'registration',
+      label: t('Meldeschein ausgefüllt'),
+      detail: stay.registeredAt
+        ? formatShortDate(stay.registeredAt)
+        : t('am Anreisetag mit den Gästen'),
+      done: stay.registeredAt !== null,
+      late: stay.registeredAt === null && booking.date <= today,
+      toggle: (done) =>
+        mark.mutate({ dealMemoId: booking.id, what: 'registered', day: done ? today : null })
+    })
   const invoiceTicked = steps.done.get('invoice')
   items.push({
     key: 'invoice',
