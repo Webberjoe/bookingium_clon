@@ -95,6 +95,10 @@ export const rentalEn: Record<string, string> = {
   offen: 'open',
   Meldeschein: 'Registration form',
   'noch keine Angaben': 'no details yet',
+  'Vermietung: Eine Buchungsbestätigung (PDF) füllt die neue Buchung aus – Unterkunft, Zeitraum, Gäste, Preis und der Gast mit Adresse. Per Knopf im Buchungsfenster oder direkt am Mail-Anhang („Als Buchung übernehmen…“).':
+    'Rental: a booking confirmation (PDF) fills in the new booking: property, dates, guests, price and the guest with address. Via a button in the booking window or straight from the mail attachment ("Take over as a booking…").',
+  'Vermietung: Macht eine Verwaltung den Meldeschein, lässt sich das pro Unterkunft einstellen – Bookingium erinnert dann nicht mehr daran.':
+    'Rental: if a property manager handles the registration form, set it per property and Bookingium no longer reminds you of it.',
   'E-Mail: Gesendete Mails zeigen ihre Empfänger, und ein wieder geöffneter Entwurf behält seine Formatierung.':
     'Email: sent mails show their recipients, and a reopened draft keeps its formatting.',
   'Rechtsklick auf Text und Links öffnet ein Menü. Listen lassen sich nach Monat filtern, der Rechnungsexport folgt dem Filter.':

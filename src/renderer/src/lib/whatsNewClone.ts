@@ -4,6 +4,14 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.8': [
+    t(
+      'Vermietung: Eine Buchungsbestätigung (PDF) füllt die neue Buchung aus – Unterkunft, Zeitraum, Gäste, Preis und der Gast mit Adresse. Per Knopf im Buchungsfenster oder direkt am Mail-Anhang („Als Buchung übernehmen…“).'
+    ),
+    t(
+      'Vermietung: Macht eine Verwaltung den Meldeschein, lässt sich das pro Unterkunft einstellen – Bookingium erinnert dann nicht mehr daran.'
+    )
+  ],
   '2026.12.7': [
     t(
       'E-Mail: Gesendete Mails zeigen ihre Empfänger, und ein wieder geöffneter Entwurf behält seine Formatierung.'
