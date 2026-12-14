@@ -3,6 +3,17 @@ import { t } from '../../../main/i18n/translate'
 
 /** Highlights per minor version ("1.6"); a patch release shows its minor's list */
 export const WHATS_NEW: Record<string, string[]> = {
+  '1.15': [
+    t(
+      'Kontoauszüge (Menü Finanzen): CAMT- oder CSV-Kontoauszug deiner Bank importieren. Zahlungseingänge werden Rechnungen zugeordnet, Abbuchungen Belegen – sichere Treffer mit einem Klick, der Rest von Hand. Teilzahlungen gehen auch.'
+    ),
+    t(
+      'Bezahlt oder offen: Voll bezahlte Rechnungen wechseln von selbst auf „bezahlt“, teilweise bezahlte Rechnungen und Belege zeigen, wie viel schon da ist. Die Tourabrechnung zeigt, ob die Band ihre Rechnung bezahlt hat.'
+    ),
+    t(
+      'Die Rechnungsliste zeigt jetzt wie die Belege, ob eine Rechnung schon an DATEV übergeben wurde.'
+    )
+  ],
   '1.14': [
     t(
       'Eigene Events (über „+ Neu“ › Eigenes Event): ein Festival oder Konzert selbst veranstalten – Timetable mit Bühnen, Acts mit Advancing-Checkliste aus Veranstaltersicht, Pässe & Gästeliste, Helferschichten, Ticketmeldungen und Budget mit Plan und Ist.'
