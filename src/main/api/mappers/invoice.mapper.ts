@@ -67,6 +67,9 @@ const EMPTY_SNAPSHOT: InvoicePartySnapshotEntity = {
 }
 
 type InvoiceWithRelations = InvoiceEntity & {
+  paid_cents?: number
+  datev_sent_at?: string | null
+  datev_any?: number
   cancelsInvoice?: { id: number; invoice_number: number | null; issue_date: string } | null
   cancelledBy?: { id: number; invoice_number: number | null } | null
   company?: CompanyEntity | null
@@ -122,6 +125,14 @@ export class InvoiceMapper {
       subtotalTaxAmount: fromCents(entity.subtotal_tax_cents),
       totalGrossAmount: fromCents(entity.total_gross_cents),
       totalAmount: fromCents(entity.total_gross_cents),
+      paidAmount: fromCents(entity.paid_cents ?? 0),
+      datev: entity.datev_sent_at
+        ? 'sent'
+        : entity.datev_any
+          ? 'pending'
+          : entity.created_in_datev
+            ? 'external'
+            : 'none',
       emailedAt: entity.emailed_at,
       emailedTo: entity.emailed_to
     }

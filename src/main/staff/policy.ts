@@ -118,6 +118,9 @@ export const TABLE_RULES: ReadonlyArray<[string, Rule]> = [
   // company-internal
   ['company_invoice_settings', { kind: 'never' }],
   ['datev_transfer', { kind: 'never' }],
+  // the company's bank account and what its bookings paid
+  ['bank_transaction', { kind: 'never' }],
+  ['payment_allocation', { kind: 'never' }],
   ['employee', { kind: 'never' }],
   ['staff_grant', { kind: 'never' }],
   // events: the booking work of a shared band

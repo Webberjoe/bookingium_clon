@@ -23,6 +23,7 @@ export class ReceiptMapper {
       tripReport: r.trip_report,
       datev: row.datevSentAt ? 'sent' : row.datevAny ? 'pending' : r.in_datev ? 'external' : 'none',
       datevSentAt: row.datevSentAt,
+      paidCents: row.paidCents,
       createdAt: r.created_at
     }
   }

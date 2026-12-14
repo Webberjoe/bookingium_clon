@@ -158,6 +158,12 @@ export const libEn: Record<string, string> = {
     'Map: “Highlight all circles” fills every radius clause semi-transparently; overlaps get darker.',
   'Tipps erklären an vielen Stellen, was eine Funktion macht. Weggeklickte Tipps holt Einstellungen › Allgemein zurück.':
     'Tips explain in many places what a feature does. Settings › General brings back dismissed tips.',
+  'Kontoauszüge (Menü Finanzen): CAMT- oder CSV-Kontoauszug deiner Bank importieren. Zahlungseingänge werden Rechnungen zugeordnet, Abbuchungen Belegen – sichere Treffer mit einem Klick, der Rest von Hand. Teilzahlungen gehen auch.':
+    "Bank statements (Finance menu): import your bank's CAMT or CSV statement. Incoming payments are matched to invoices, debits to receipts – sure matches in one click, the rest by hand. Partial payments work too.",
+  'Bezahlt oder offen: Voll bezahlte Rechnungen wechseln von selbst auf „bezahlt“, teilweise bezahlte Rechnungen und Belege zeigen, wie viel schon da ist. Die Tourabrechnung zeigt, ob die Band ihre Rechnung bezahlt hat.':
+    'Paid or open: invoices paid in full switch to “paid” by themselves; partly paid invoices and receipts show how much has come in. The tour settlement shows whether the band has paid its invoice.',
+  'Die Rechnungsliste zeigt jetzt wie die Belege, ob eine Rechnung schon an DATEV übergeben wurde.':
+    'Like receipts, the invoice list now shows whether an invoice has been handed over to DATEV.',
   'Aufgeräumtes Menü: „Eigene Events“ und „Releases“ erscheinen erst, wenn es dort etwas gibt. Ein eigenes Event und ein Release legst du jederzeit über „+ Neu“ an.':
     'Tidier menu: “Eigene Events” and “Releases” only appear once they hold something. Create an own event or a release any time from “+ Neu”.',
   'Eigene Events im Alltag: Fällige Pflichten (z. B. GEMA/AKM-Anmeldung) stehen eine Woche vorher auf dem Dashboard, und die Suche (Ctrl+K) findet eigene Events.':

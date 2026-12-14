@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { ColumnDef } from '@tanstack/react-table'
-import { CheckCircle2, Clock, ExternalLink, Landmark, Pencil, Trash2, Upload } from 'lucide-react'
+import { ExternalLink, Landmark, Pencil, Trash2, Upload } from 'lucide-react'
 import {
   LIST_CHUNK_SIZE,
   infiniteListOptions,
@@ -18,7 +18,6 @@ import { DataTable } from '@/components/data-table'
 import { ListPageHeader, ListToolbar } from '@/components/ListPageHeader'
 import { MonthFilter } from '@/components/MonthFilter'
 import { RowActionButton, RowActions } from '@/components/row-action-button'
-import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Label } from '@/components/ui/label'
 import {
@@ -30,6 +29,8 @@ import {
 } from '@/components/ui/select'
 import { droppedFilePaths } from '@/components/documents/documentFiles'
 import { ReceiptDialog } from '@/components/receipts/ReceiptDialog'
+import { PaymentBadge } from '@/components/PaymentBadge'
+import { DatevStateBadge } from '@/components/DatevStateBadge'
 import { fromCents } from '../../../main/einvoice/amounts'
 import {
   RECEIPT_CATEGORIES,
@@ -185,35 +186,34 @@ export default function ReceiptPage() {
       accessorKey: 'amountCents',
       header: t('Betrag'),
       cell: ({ row }) =>
-        row.original.amountCents === null
-          ? '–'
-          : formatMoney(fromCents(row.original.amountCents), row.original.currency)
+        row.original.amountCents === null ? (
+          '–'
+        ) : (
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            {formatMoney(fromCents(row.original.amountCents), row.original.currency)}
+            <PaymentBadge
+              paidCents={row.original.paidCents}
+              totalCents={row.original.amountCents}
+              currency={row.original.currency}
+            />
+          </span>
+        )
     },
     { id: 'fileName', accessorKey: 'fileName', header: t('Datei') },
     {
       id: 'datev',
       header: 'DATEV',
       enableSorting: false,
-      cell: ({ row }) =>
-        row.original.datev === 'sent' ? (
-          <Badge variant="secondary" className="gap-1">
-            <CheckCircle2 className="h-3 w-3" /> {t('übergeben')}
-          </Badge>
-        ) : row.original.datev === 'external' ? (
-          <Badge variant="secondary" className="gap-1">
-            <CheckCircle2 className="h-3 w-3" /> {t('direkt in DATEV')}
-          </Badge>
-        ) : row.original.datev === 'pending' ? (
-          <Badge variant="outline" className="gap-1">
-            <Clock className="h-3 w-3" /> {t('wird bestätigt')}
-          </Badge>
-        ) : (
-          <span className="text-muted-foreground">
-            {row.original.tripId !== null && !row.original.tripReport
+      cell: ({ row }) => (
+        <DatevStateBadge
+          state={row.original.datev}
+          notYet={
+            row.original.tripId !== null && !row.original.tripReport
               ? t('mit der Reise')
-              : 'offen'}
-          </span>
-        )
+              : t('offen')
+          }
+        />
+      )
     },
     {
       id: 'actions',

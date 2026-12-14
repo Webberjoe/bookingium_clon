@@ -127,6 +127,10 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     description: t('Dienstreisen, Verpflegungspauschalen und Kilometergeld'),
     aliases: ['reise', 'reisekosten', 'dienstreise', 'spesen', 'verpflegung', 'kilometer']
   },
+  '/bank-statements': {
+    description: t('Kontoauszüge importieren und Zahlungen zuordnen'),
+    aliases: ['kontoauszug', 'bank', 'zahlung', 'bezahlt', 'camt', 'umsatz', 'abgleich']
+  },
   '/receipts': {
     description: t('Eingangsrechnungen, Kreditkarten- und Kassenbelege für DATEV'),
     aliases: [
