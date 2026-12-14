@@ -7,6 +7,7 @@ import {
 } from './base.schema'
 import { CURRENCY_CODE_PATTERN } from '../../invoice/money'
 import { DatevUploadEmails } from './datev.schema'
+import { ReceiptDatevState } from './receipt.schema'
 
 /** ISO 4217 code ("EUR"); a typed "eur " is taken as EUR */
 export const CurrencyCode = z
@@ -196,6 +197,10 @@ export const InvoiceListItemDto = z.object({
   subtotalTaxAmount: z.number(),
   totalGrossAmount: z.number(),
   totalAmount: z.number(),
+  // Paid by the bank bookings assigned to it (Kontoauszüge); 0 when none
+  paidAmount: z.number(),
+  // Handed to DATEV from here (sent or still being confirmed), written there, or not yet
+  datev: ReceiptDatevState,
   // Last "Per E-Mail senden" (datetime, UTC) and the address, '' for none
   emailedAt: z.string().nullable(),
   emailedTo: z.string()

@@ -16,6 +16,7 @@ import PersonPage from '@/pages/PersonPage'
 import CompanyPage from '@/pages/CompanyPage'
 import BankPage from '@/pages/BankPage'
 import ReceiptPage from '@/pages/ReceiptPage'
+import BankStatementPage from '@/pages/BankStatementPage'
 import TripPage from '@/pages/TripPage'
 import TourPage from '@/pages/TourPage'
 import ProductionPage from '@/pages/ProductionPage'
@@ -139,6 +140,13 @@ const receiptRoute = createRoute({
   path: ROUTES.receipts.path,
   validateSearch: validateListSearch,
   component: ReceiptPage
+})
+
+const bankStatementRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.bankStatements.path,
+  validateSearch: validateListSearch,
+  component: BankStatementPage
 })
 
 const tripRoute = createRoute({
@@ -397,6 +405,7 @@ const routeTree = rootRoute.addChildren([
     companyRoute,
     bankRoute,
     receiptRoute,
+    bankStatementRoute,
     tripRoute,
     tourRoute,
     productionRoute,

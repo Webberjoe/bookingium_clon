@@ -5,6 +5,7 @@ import { db } from '../db'
 import { schema } from '../db/schema'
 import { listOrder, listPage } from './listQuery'
 import type { ReceiptListInput } from '../api/schemas/receipt.schema'
+import { receiptPaidCents } from './BankStatementRepository'
 
 // #225: received documents (Belege). One row per stored file; the DATEV hand-overs are rows
 // of datev_transfer with receipt_id set.
@@ -28,7 +29,8 @@ const columns = {
   companyName: owner.name,
   supplierCompanyName: supplier.name,
   datevSentAt: sentAt,
-  datevAny: hasTransfer
+  datevAny: hasTransfer,
+  paidCents: receiptPaidCents
 }
 
 export type ReceiptRow = {
@@ -37,6 +39,7 @@ export type ReceiptRow = {
   supplierCompanyName: string | null
   datevSentAt: string | null
   datevAny: number
+  paidCents: number
 }
 
 /** The settings column with the DATEV address of each receipt category */

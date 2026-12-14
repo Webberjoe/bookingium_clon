@@ -70,6 +70,8 @@ export const ReceiptDto = z.object({
   datev: ReceiptDatevState,
   /** When it went to DATEV (UTC timestamp), null if not yet */
   datevSentAt: z.string().nullable(),
+  /** Paid by the bank bookings assigned to it (cents, without sign) */
+  paidCents: z.number(),
   createdAt: z.string()
 })
 export type ReceiptDto = z.infer<typeof ReceiptDto>

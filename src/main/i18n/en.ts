@@ -40,6 +40,7 @@ import { personEn } from './en/personEn'
 import { printEn } from './en/printEn'
 import { quickCreateEn } from './en/quickCreateEn'
 import { receiptsEn } from './en/receiptsEn'
+import { bankStatementsEn } from './en/bankStatementsEn'
 import { releaseEn } from './en/releaseEn'
 import { showFolderEn } from './en/showFolderEn'
 import { settingsEn } from './en/settingsEn'
@@ -169,6 +170,7 @@ export const EN: Readonly<Record<string, string>> = {
   ...printEn,
   ...quickCreateEn,
   ...receiptsEn,
+  ...bankStatementsEn,
   ...releaseEn,
   ...showFolderEn,
   ...settingsEn,

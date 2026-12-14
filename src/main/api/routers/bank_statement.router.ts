@@ -47,9 +47,7 @@ export const bankStatementRouter = t.router({
     }
   }),
 
-  openItemsFor: adminProcedure.input(IdInput).query(({ input }) =>
-    service.openItemsFor(input.id).map(({ partyIban: _partyIban, ...item }) => item)
-  ),
+  openItemsFor: adminProcedure.input(IdInput).query(({ input }) => service.openItemsFor(input.id)),
 
   allocate: adminProcedure.input(AllocateInput).mutation(async ({ input }) => {
     try {

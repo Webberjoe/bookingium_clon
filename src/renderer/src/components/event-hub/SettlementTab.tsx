@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ExternalDoneToggle } from './ExternalDoneToggle'
 import { DropOverlay } from '@/components/ui/drop-overlay'
+import { PaymentBadge } from '@/components/PaymentBadge'
 import {
   Select,
   SelectContent,
@@ -855,6 +856,22 @@ export function SettlementTab({
                         {t('Managementbeteiligung erstellen')}
                       </Button>
                     )}
+                    {query.data?.feeInvoice &&
+                      query.data.feeInvoice.status !== 'cancelled' &&
+                      query.data.feeInvoice.invoiceNumber !== null && (
+                        <div className="flex justify-center">
+                          {query.data.feeInvoice.status === 'paid' ? (
+                            <Badge variant="secondary">{t('Band hat bezahlt')}</Badge>
+                          ) : query.data.feeInvoice.paidCents > 0 ? (
+                            <PaymentBadge
+                              paidCents={query.data.feeInvoice.paidCents}
+                              totalCents={query.data.feeInvoice.totalCents}
+                            />
+                          ) : (
+                            <Badge variant="outline">{t('Band hat noch nicht bezahlt')}</Badge>
+                          )}
+                        </div>
+                      )}
                     {query.data?.feeInvoice?.status === 'cancelled' && (
                       <Badge variant="outline">{t('Die letzte Rechnung ist storniert')}</Badge>
                     )}

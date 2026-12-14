@@ -17,6 +17,9 @@ import { trpcReact } from '@/lib/trpc'
 import { DataTable } from '@/components/data-table'
 import { FormSheet } from '@/components/form-sheet'
 import { useFormSheet } from '@/hooks/useFormSheet'
+import { PaymentBadge } from '@/components/PaymentBadge'
+import { DatevStateBadge } from '@/components/DatevStateBadge'
+import { toCents } from '../../../main/einvoice/amounts'
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge'
 import { InvoiceForm } from '@/components/forms/InvoiceForm'
 import { InvoiceEditSheet } from '@/components/invoice/InvoiceEditSheet'
@@ -160,6 +163,13 @@ export default function InvoicePage() {
               kind={invoice.kind}
               cancelsInvoiceNumber={invoice.cancelsInvoiceNumber}
             />
+            {invoice.status !== 'paid' && (
+              <PaymentBadge
+                paidCents={toCents(invoice.paidAmount)}
+                totalCents={toCents(invoice.totalGrossAmount)}
+                currency={invoice.currency}
+              />
+            )}
             {emailed && (
               <Mail className="h-3.5 w-3.5 text-muted-foreground" aria-label={emailed} role="img">
                 <title>{emailed}</title>
@@ -173,6 +183,18 @@ export default function InvoicePage() {
       accessorKey: 'totalAmount',
       header: t('Betrag'),
       cell: ({ row }) => formatMoney(row.original.totalAmount, row.original.currency)
+    },
+    {
+      id: 'datev',
+      header: 'DATEV',
+      enableSorting: false,
+      // A draft is not handed over yet
+      cell: ({ row }) =>
+        row.original.status === 'draft' ? (
+          <span className="text-muted-foreground">–</span>
+        ) : (
+          <DatevStateBadge state={row.original.datev} />
+        )
     },
     {
       id: 'actions',
