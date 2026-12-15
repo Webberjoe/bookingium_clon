@@ -3,6 +3,20 @@ import { t } from '../../../main/i18n/translate'
 
 /** Highlights per minor version ("1.6"); a patch release shows its minor's list */
 export const WHATS_NEW: Record<string, string[]> = {
+  '1.16': [
+    t(
+      'Belege vom iPhone: HEIC-Fotos werden jetzt angenommen, und große Handyfotos werden vor dem Speichern verkleinert – so bleiben die PDFs für DATEV klein.'
+    ),
+    t(
+      'PDF-Dokumente: Mit „Seiten bearbeiten“ drehst du schiefe Seiten oder nimmst leere heraus (die alte Datei kommt in den Papierkorb). „PDFs zusammenfügen“ macht aus mehreren PDFs eines Eintrags eines, z. B. Vertrag und Rider für den Veranstalter.'
+    ),
+    t(
+      'Auslandspapiere: Eine bestätigte Show im Ausland erinnert sechs Wochen vorher an A1, Visum und Carnet. Auf der Tour-Seite hakst du die Papiere einmal für die ganze Tour ab statt bei jeder Show.'
+    ),
+    t(
+      'Wetter: Etwa neun Tage vor einer Show zeigt die Übersicht des Events die Vorhersage für den Showtag (Daten: Deutscher Wetterdienst).'
+    )
+  ],
   '1.15': [
     t(
       'Kontoauszüge (Menü Finanzen): CAMT- oder CSV-Kontoauszug deiner Bank importieren. Zahlungseingänge werden Rechnungen zugeordnet, Abbuchungen Belegen – sichere Treffer mit einem Klick, der Rest von Hand. Teilzahlungen gehen auch.'
