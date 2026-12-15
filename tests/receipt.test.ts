@@ -119,7 +119,9 @@ describe('receipt files', () => {
     const image = decodeJpeg(photo.bytes, { useTArray: true })
     expect([image.width, image.height]).toEqual([1344, 333])
 
-    const small = new Uint8Array(encodeJpeg({ width: 8, height: 8, data: new Uint8Array(256) }).data)
+    const small = new Uint8Array(
+      encodeJpeg({ width: 8, height: 8, data: new Uint8Array(256) }).data
+    )
     expect((await photoForPdf(small, 'jpeg')).bytes).toBe(small)
     expect((await photoForPdf(PNG, 'png')).bytes).toBe(PNG)
     // a JPEG jpeg-js cannot read is kept, not lost
@@ -261,7 +263,11 @@ describe('receipts', () => {
 
   it('stores an iPhone HEIC as a one-page PDF', async () => {
     expect((await receipts.read(HEIC, 'IMG_0042.HEIC')).isImage).toBe(true)
-    const id = await receipts.create(fields({ fileName: 'Handyfoto', supplierName: 'Bäckerei Beispiel', reference: '' }), HEIC, null)
+    const id = await receipts.create(
+      fields({ fileName: 'Handyfoto', supplierName: 'Bäckerei Beispiel', reference: '' }),
+      HEIC,
+      null
+    )
     const row = receipts.getById(id)!
     expect(row.receipt.file_name).toBe('Handyfoto.pdf')
     const doc = await PDFDocument.load(readFileSync(join(storage, row.receipt.file_path)))

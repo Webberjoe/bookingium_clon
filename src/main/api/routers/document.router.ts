@@ -8,6 +8,8 @@ import { mailClient } from '../../mailclient/MailClientService'
 import { DocumentMapper } from '../mappers/document.mapper'
 import {
   DocumentOwnerInput,
+  EditPdfPagesInput,
+  MergePdfsInput,
   UpdateDocumentInput,
   UploadDocumentInput
 } from '../schemas/document.schema'
@@ -155,6 +157,33 @@ export const documentRouter = t.router({
       }
     }
     await documentService.deleteDocumentRecord(documentId)
+  }),
+
+  /** The bytes of a PDF document as base64, for the page preview of "Seiten bearbeiten" */
+  pdfBytes: t.procedure.input(z.number()).query(async ({ input }) => {
+    try {
+      return Buffer.from(await documentService.pdfBytes(input)).toString('base64')
+    } catch (error) {
+      throw badRequest(error, 'Das PDF konnte nicht gelesen werden')
+    }
+  }),
+
+  /** Turns, drops or orders pages of a PDF document; the old file goes to the trash */
+  editPdfPages: t.procedure.input(EditPdfPagesInput).mutation(async ({ input }) => {
+    try {
+      await documentService.editPdfPages(input, (path) => shell.trashItem(path))
+    } catch (error) {
+      throw badRequest(error, 'Die Seiten konnten nicht gespeichert werden')
+    }
+  }),
+
+  /** Puts several PDF documents into one new document of the owner */
+  mergePdfs: t.procedure.input(MergePdfsInput).mutation(async ({ input }) => {
+    try {
+      return DocumentMapper.toDto(await documentService.mergePdfs(input))
+    } catch (error) {
+      throw badRequest(error, 'Die PDFs konnten nicht zusammengefügt werden')
+    }
   }),
 
   /** Opens the owner's document folder in the file manager */
