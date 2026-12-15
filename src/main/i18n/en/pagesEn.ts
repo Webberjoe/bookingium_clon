@@ -343,7 +343,7 @@ export const pagesEn: Record<string, string> = {
   'direkt in DATEV': 'directly in DATEV',
   'mit der Reise': 'with the trip',
   'Belege hier ablegen': 'Drop receipts here',
-  'PDF, E-Rechnung (XML), JPG oder PNG': 'PDF, e-invoice (XML), JPG or PNG',
+  'PDF, E-Rechnung (XML), JPG, PNG oder HEIC': 'PDF, e-invoice (XML), JPG, PNG or HEIC',
   'Eingangsrechnungen, Kreditkarten- und Kassenbelege für DATEV. Dateien hierher ziehen oder hinzufügen.':
     'Incoming invoices, credit card and cash receipts for DATEV. Drag files here or add them.',
   'Alle Belegarten': 'All receipt types',

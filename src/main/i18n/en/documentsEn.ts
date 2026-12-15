@@ -71,5 +71,34 @@ export const documentsEn: Record<string, string> = {
   'Zugeordnete Dateien und Dateien der Events, an denen dieser Eintrag beteiligt ist. Sie liegen dort, wo sie abgelegt wurden (Spalte „Quelle“).':
     'Assigned files and files of the events this entry takes part in. They stay where they were filed (column “Source”).',
   'Suchen: Name, Event, Firma…': 'Search: name, event, company…',
-  'Verträge & Dokumente durchsuchen': 'Search contracts & documents'
+  'Verträge & Dokumente durchsuchen': 'Search contracts & documents',
+  'PDFs zusammenfügen': 'Merge PDFs',
+  'Seiten bearbeiten: drehen oder herausnehmen': 'Edit pages: rotate or remove',
+  'Seiten von {{shownName}} bearbeiten': 'Edit pages of {{shownName}}',
+  Zusammengefasst: 'Merged',
+  'Die PDFs konnten nicht zusammengefügt werden': 'The PDFs could not be merged',
+  'Die gewählten PDFs werden in dieser Reihenfolge zu einem neuen Dokument. Die einzelnen Dateien bleiben.':
+    'The selected PDFs become one new document in this order. The individual files stay.',
+  PDFs: 'PDFs',
+  '{{name}} aufnehmen': 'Include {{name}}',
+  '{{name}} nach oben': 'Move {{name}} up',
+  '{{name}} nach unten': 'Move {{name}} down',
+  'Name des neuen PDFs': 'Name of the new PDF',
+  'Wird zusammengefügt…': 'Merging…',
+  Zusammenfügen: 'Merge',
+  'Seiten gespeichert. Die alte Datei liegt im Papierkorb.':
+    'Pages saved. The old file is in the trash.',
+  'Die Seiten konnten nicht gespeichert werden': 'The pages could not be saved',
+  'Seiten von „{{name}}“ bearbeiten': 'Edit pages of “{{name}}”',
+  'Seiten drehen oder herausnehmen. Beim Speichern kommt die alte Datei in den Papierkorb.':
+    'Rotate or remove pages. Saving moves the old file to the trash.',
+  'Seiten werden geladen…': 'Loading pages…',
+  'Seite {{n}}': 'Page {{n}}',
+  Drehen: 'Rotate',
+  'Seite {{n}} drehen': 'Rotate page {{n}}',
+  Behalten: 'Keep',
+  Herausnehmen: 'Remove',
+  'Seite {{n}} behalten': 'Keep page {{n}}',
+  'Seite {{n}} herausnehmen': 'Remove page {{n}}',
+  'Mindestens eine Seite muss bleiben.': 'At least one page must stay.'
 }

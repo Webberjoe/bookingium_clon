@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
+import { loadPdfjs } from '@/lib/pdfjs'
 
 // A4 at CSS pixel density (96dpi): 210mm x 297mm
 const A4_WIDTH_PX = (210 / 25.4) * 96
@@ -145,19 +146,6 @@ function usePrintOutput(contentRef: React.RefObject<HTMLDivElement | null>): Pri
   }, [contentRef])
 
   return output
-}
-
-// pdf.js is loaded lazily on first use. The worker runs on the main thread
-// (pdfjsWorker global): the documents are a few pages, and it avoids module
-// workers from file:// and CSP worker-src issues in the packaged app.
-let pdfjsPromise: Promise<typeof import('pdfjs-dist')> | null = null
-function loadPdfjs() {
-  pdfjsPromise ??= (async () => {
-    const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs')
-    ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker
-    return import('pdfjs-dist')
-  })()
-  return pdfjsPromise
 }
 
 /** Draws each page of the print PDF as its own A4 sheet */

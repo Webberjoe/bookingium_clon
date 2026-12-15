@@ -138,6 +138,13 @@ export class DocumentRepository {
     return result[0]
   }
 
+  async updateFileSize(id: number, fileSize: number) {
+    await db
+      .update(schema.document)
+      .set({ file_size: fileSize, updated_at: sqlTimestamp() })
+      .where(eq(schema.document.id, id))
+  }
+
   async updateFilePath(id: number, filePath: string) {
     await db.update(schema.document).set({ file_path: filePath }).where(eq(schema.document.id, id))
   }

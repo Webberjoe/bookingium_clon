@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { FolderOpen, Upload } from 'lucide-react'
+import { Files, FolderOpen, Upload } from 'lucide-react'
 import { TabHeader } from '@/components/detail/DetailParts'
 import { countLabel } from '@/components/detail/tableSort'
 import { toast } from '@/lib/toast'
@@ -10,6 +10,8 @@ import type { DocumentOwnerType } from '../../../../main/api/schemas/document.sc
 import { droppedFilePaths } from './documentFiles'
 import { DocumentTable } from './DocumentTable'
 import { looksLikeContract } from './documentLinks'
+import { MergePdfsDialog } from './MergePdfsDialog'
+import { isPdfName } from './pdfTools'
 import { ShowFolderDialog } from '@/components/show-folder/ShowFolderDialog'
 import { t } from '../../../../main/i18n/translate'
 
@@ -36,6 +38,7 @@ export function DocumentsPanel({
   const owner = { ownerType, ownerId }
   // a contract just uploaded to an event is read right away ("Vertrag einlesen")
   const [readingId, setReadingId] = useState<number | null>(null)
+  const [merging, setMerging] = useState(false)
 
   // Files dropped outside the panel must not open in the window
   useEffect(() => {
@@ -119,6 +122,7 @@ export function DocumentsPanel({
   }
 
   const isEmpty = !documentsQuery.isLoading && documents.length === 0
+  const pdfs = documents.filter((doc) => isPdfName(doc.fileName))
 
   return (
     <div
@@ -163,6 +167,11 @@ export function DocumentsPanel({
             : undefined
         }
       >
+        {pdfs.length >= 2 && (
+          <Button size="sm" variant="outline" onClick={() => setMerging(true)}>
+            <Files className="h-4 w-4" /> {t('PDFs zusammenfügen')}
+          </Button>
+        )}
         <Button
           size="sm"
           variant="outline"
@@ -200,6 +209,15 @@ export function DocumentsPanel({
           error={documentsQuery.error}
           onRetry={() => void documentsQuery.refetch()}
           onChanged={() => void invalidate()}
+        />
+      )}
+      {merging && (
+        <MergePdfsDialog
+          ownerType={ownerType}
+          ownerId={ownerId}
+          documents={pdfs}
+          onClose={() => setMerging(false)}
+          onMerged={() => void invalidate()}
         />
       )}
       {readingId !== null && (

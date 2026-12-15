@@ -273,7 +273,7 @@ export default function ReceiptPage() {
             <Upload className="mx-auto mb-2 h-8 w-8 text-primary" />
             <p className="font-medium">{t('Belege hier ablegen')}</p>
             <p className="text-sm text-muted-foreground">
-              {t('PDF, E-Rechnung (XML), JPG oder PNG')}
+              {t('PDF, E-Rechnung (XML), JPG, PNG oder HEIC')}
             </p>
           </div>
         </div>

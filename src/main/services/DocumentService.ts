@@ -1,13 +1,18 @@
 import { injectable, inject } from 'tsyringe'
 import { basename, dirname, extname } from 'path'
 import { existsSync } from 'fs'
+import { readFile, stat, writeFile } from 'fs/promises'
 import { DocumentRepository } from '../repositories/DocumentRepository'
 import type { schema } from '../db/schema'
 import type {
   DocumentOwnerType,
+  EditPdfPagesInput,
+  MergePdfsInput,
   UpdateDocumentInput,
   UploadDocumentInput
 } from '../api/schemas/document.schema'
+import { editPdfPages, mergePdfs } from '../documents/pdfPages'
+import { receiptFileName } from '../receipts/receiptFiles'
 import { deleteDocumentFile, findDocumentFile, getDocumentFullPath } from '../utils/fileStorage'
 import {
   isInDocumentsLayout,
@@ -159,6 +164,59 @@ export class DocumentService {
     const doc = await this.getById(id)
     if (!doc) return null
     return { filePath: await getDocumentFullPath(doc.file_path), fileName: doc.file_name }
+  }
+
+  /** The file of a PDF document and its bytes; anything else is refused */
+  private async readPdf(id: number): Promise<{ path: string; bytes: Uint8Array }> {
+    const doc = await this.getById(id)
+    if (!doc) throw new Error('Dokument nicht gefunden')
+    const path = await findDocumentFile(doc.file_path)
+    if (!path) throw new Error(`Die Datei von „${doc.file_name}“ fehlt.`)
+    const bytes = new Uint8Array(await readFile(path))
+    if (String.fromCharCode(...bytes.subarray(0, 4)) !== '%PDF') {
+      throw new Error(`„${doc.file_name}“ ist kein PDF.`)
+    }
+    return { path, bytes }
+  }
+
+  /** The bytes of a PDF document, for the page preview */
+  async pdfBytes(id: number): Promise<Uint8Array> {
+    return (await this.readPdf(id)).bytes
+  }
+
+  /**
+   * Keeps, orders and turns the pages of a PDF document. The old file goes to the trash first
+   * (`trash` is shell.trashItem in the app), so an edit can be undone from there.
+   */
+  async editPdfPages(input: EditPdfPagesInput, trash: (path: string) => Promise<void>) {
+    const { path, bytes } = await this.readPdf(input.id)
+    const edited = await editPdfPages(bytes, input.pages)
+    await trash(path)
+    await writeFile(path, edited)
+    await this.documentRepository.updateFileSize(input.id, (await stat(path)).size)
+  }
+
+  /** A new PDF document of the owner with all pages of the given PDF documents */
+  async mergePdfs(input: MergePdfsInput) {
+    const label = await this.requireOwnerLabel(input.ownerType, input.ownerId)
+    const files: Uint8Array[] = []
+    for (const id of input.documentIds) files.push((await this.readPdf(id)).bytes)
+    const stored = await storeOwnerFileFromBytes(
+      await mergePdfs(files),
+      input.ownerType,
+      input.ownerId,
+      label,
+      receiptFileName(input.fileName, 'pdf')
+    )
+    return await this.documentRepository.create({
+      owner_type: input.ownerType,
+      owner_id: input.ownerId,
+      file_name: stored.fileName,
+      file_type: 'application/pdf',
+      file_path: stored.relativePath,
+      document_type: 'other',
+      file_size: Math.max(stored.fileSize, 1)
+    })
   }
 
   /** Absolute path of the owner's folder (created if missing) */
