@@ -17,6 +17,7 @@ import {
 import { ListPageHeader } from '@/components/ListPageHeader'
 import { UtilizationBar } from '@/components/event-hub/TicketsTab'
 import { TourEditDialog } from '@/components/tour/TourEditDialog'
+import { TourPapers } from '@/components/tour/TourPapers'
 import { soldOf } from '../../../main/advancing/advancing'
 import {
   ADVANCING_STATUS_LABELS,
@@ -365,6 +366,7 @@ export default function TourPage() {
       {tour && shows.isSuccess && list.length === 0 && (
         <p className="text-sm text-muted-foreground">{t('Keine Shows in dieser Tour.')}</p>
       )}
+      {tour && <TourPapers tour={tour} />}
     </div>
   )
 }

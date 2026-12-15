@@ -1,8 +1,11 @@
 import { initTRPC, TRPCError } from '@trpc/server'
 import { container } from 'tsyringe'
+import { z } from 'zod'
 import { EventStepService } from '../../services/EventStepService'
 import {
+  AddTourPaperInput,
   ListEventStepsInput,
+  SetTourPaperDoneInput,
   SetEventStepInput,
   SetManyEventStepsInput
 } from '../schemas/event_step.schema'
@@ -40,5 +43,29 @@ export const eventStepRouter = t.router({
             : 'Schritte konnten nicht gespeichert werden'
       })
     }
-  })
+  }),
+
+  /** Papers of a tour abroad (A1, visa, carnet, work permit …) */
+  tourPapers: t.procedure
+    .input(z.object({ tour: z.string() }))
+    .query(({ input }) => service.tourPapers(input.tour)),
+
+  addTourPaper: t.procedure
+    .input(AddTourPaperInput)
+    .mutation(({ input }) => service.addTourPaper(input)),
+
+  setTourPaperDone: t.procedure.input(SetTourPaperDoneInput).mutation(({ input }) => {
+    try {
+      return service.setTourPaperDone(input)
+    } catch (error) {
+      throw new TRPCError({
+        code: 'NOT_FOUND',
+        message: error instanceof Error ? error.message : 'Papier nicht gefunden'
+      })
+    }
+  }),
+
+  deleteTourPaper: t.procedure
+    .input(z.number())
+    .mutation(({ input }) => service.deleteTourPaper(input))
 })

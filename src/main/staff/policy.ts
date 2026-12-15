@@ -132,6 +132,9 @@ export const TABLE_RULES: ReadonlyArray<[string, Rule]> = [
   ['itinerary', child('deal_memo', 'deal_memo_id')],
   ['event_advancing', child('deal_memo', 'deal_memo_id')],
   ['event_step_done', child('deal_memo', 'deal_memo_id')],
+  // shortcut: a tour's papers are keyed by its name, not a row an employee's view can follow;
+  // give them the tour's visibility once a tour is a record of its own
+  ['tour_paper', { kind: 'never' }],
   // own events: the event, stages and duties are shared work; the budget is company-internal
   ['production', { kind: 'all' }],
   ['production_stage', child('production', 'production_id')],

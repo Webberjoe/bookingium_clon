@@ -15,7 +15,7 @@ import { VenueKind } from '../api/schemas/venue.schema'
 import { ExternalBookingKind, ExternalBookingStatus } from '../api/schemas/external_booking.schema'
 import { DealMemoStatus } from '../api/schemas/deal_memo.schema'
 import { AdvancingStatus } from '../api/schemas/advancing.schema'
-import { EventStep } from '../api/schemas/event_step.schema'
+import { EventStep, TourPaperKind } from '../api/schemas/event_step.schema'
 import {
   ActCheck,
   BudgetKind,
@@ -1800,6 +1800,31 @@ export const event_step_done = sqliteTable(
   ]
 )
 
+// Papers a tour abroad needs (A1, visa, carnet, work permit …): one row per paper, keyed by the
+// tour's name like deal_memo.tour. Once every paper of a tour is done, its shows abroad have no
+// open "papers" point (OpenItemsService).
+export const tour_paper = sqliteTable(
+  'tour_paper',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }).$defaultFn(nextRowId),
+    tour: text('tour').notNull(),
+    kind: text('kind').notNull(),
+    note: text('note').default('').notNull(),
+    due_date: text('due_date'),
+    done_at: text('done_at'),
+    created_at: text('created_at')
+      .default(sql`(datetime('now'))`)
+      .notNull(),
+    updated_at: text('updated_at')
+      .default(sql`(datetime('now'))`)
+      .notNull()
+  },
+  (table) => [
+    index('tour_paper_tour_idx').on(table.tour),
+    oneOf('tour_paper_kind_check', 'kind', TourPaperKind.options)
+  ]
+)
+
 // The band's net income lines for a quarter (e.g. Konzerte, Merchandise)
 export const management_share_income = sqliteTable(
   'management_share_income',
@@ -2452,6 +2477,7 @@ export const schema = {
   event_ticket_quota,
   ticket_report,
   event_step_done,
+  tour_paper,
   marketing_atlas,
   marketing_item,
   marketing_action,
