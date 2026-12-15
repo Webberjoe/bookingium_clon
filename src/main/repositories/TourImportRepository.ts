@@ -174,6 +174,10 @@ export class TourImportRepository {
           .set({ tour: name, updated_at: now })
           .where(eq(schema.marketing_action.tour, previous))
           .run()
+        tx.update(schema.tour_paper)
+          .set({ tour: name, updated_at: now })
+          .where(eq(schema.tour_paper.tour, previous))
+          .run()
       }
       const wanted = new Set(input.eventIds)
       const members = tx

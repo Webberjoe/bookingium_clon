@@ -1,8 +1,8 @@
 import { injectable } from 'tsyringe'
-import { and, asc, eq } from 'drizzle-orm'
+import { and, asc, eq, sql } from 'drizzle-orm'
 import { db } from '../db'
 import { schema } from '../db/schema'
-import type { EventStep, EventStepRef } from '../api/schemas/event_step.schema'
+import type { AddTourPaperInput, EventStep, EventStepRef } from '../api/schemas/event_step.schema'
 
 // Steps of a show done outside the program ("extern erledigt"); a row = ticked
 
@@ -81,5 +81,46 @@ export class EventStepRepository {
       }
       return changed
     })
+  }
+
+  /** The papers of a tour, by due date (none last), then as added */
+  listTourPapers(tour: string) {
+    return db
+      .select()
+      .from(schema.tour_paper)
+      .where(eq(schema.tour_paper.tour, tour))
+      .orderBy(
+        sql`${schema.tour_paper.due_date} is null`,
+        asc(schema.tour_paper.due_date),
+        asc(schema.tour_paper.id)
+      )
+      .all()
+  }
+
+  addTourPaper(input: AddTourPaperInput): void {
+    db.insert(schema.tour_paper)
+      .values({ tour: input.tour, kind: input.kind, note: input.note, due_date: input.dueDate })
+      .run()
+  }
+
+  /** The tour of the paper, null when it is gone */
+  setTourPaperDone(id: number, done: boolean): string | null {
+    const row = db
+      .update(schema.tour_paper)
+      .set({ done_at: done ? sql`(datetime('now'))` : null, updated_at: sql`(datetime('now'))` })
+      .where(eq(schema.tour_paper.id, id))
+      .returning({ tour: schema.tour_paper.tour })
+      .get()
+    return row?.tour ?? null
+  }
+
+  /** The tour of the deleted paper, null when it was gone */
+  deleteTourPaper(id: number): string | null {
+    const row = db
+      .delete(schema.tour_paper)
+      .where(eq(schema.tour_paper.id, id))
+      .returning({ tour: schema.tour_paper.tour })
+      .get()
+    return row?.tour ?? null
   }
 }

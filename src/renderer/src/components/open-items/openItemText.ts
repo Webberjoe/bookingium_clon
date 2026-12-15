@@ -11,6 +11,7 @@ export function openItemTab(
   if (item.kind === 'option') return 'overview'
   if (item.kind === 'hotel') return 'itinerary'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
+  if (item.kind === 'papers') return 'advancing'
   return 'financials'
 }
 
@@ -69,6 +70,10 @@ export function openItemText(item: OpenItemDto, today: string): string {
         : t('Show am {{formatShortDate}}: noch keine Ticketmeldung', {
             formatShortDate: formatShortDate(item.eventDate)
           })
+    case 'papers':
+      return t('Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen', {
+        formatShortDate: formatShortDate(item.eventDate)
+      })
     case 'option': {
       const what = item.optionRank ? t('{{rank}}. Option', { rank: item.optionRank }) : t('Option')
       return item.date < today

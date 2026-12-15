@@ -82,6 +82,8 @@ export const MERGE_ORDER: readonly string[] = [
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")
   'event_step_done',
+  // papers of a tour abroad, by the tour's name
+  'tour_paper',
   // #289: releases with their tracks, products, tracklists, credits and work shares (before the
   // measures that name a release)
   'release',
@@ -199,6 +201,8 @@ export function keyOf(table: string, row: Row): string | null {
       return key(row.deal_memo_id)
     case 'event_step_done':
       return key(row.deal_memo_id, row.step)
+    case 'tour_paper':
+      return key(row.tour, row.kind, row.note)
     case 'production_act_check':
       return key(row.deal_memo_id, row.item)
     case 'production_ticket_report':
