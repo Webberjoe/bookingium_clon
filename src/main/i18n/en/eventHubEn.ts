@@ -213,5 +213,12 @@ export const eventHubEn: Record<string, string> = {
   'Der Veranstalter behält {{tax}} Steuer und {{solidarity}} Soli ein ({{rate}} % der Gage) und führt sie ans Bundeszentralamt für Steuern ab. An die Band gehen {{payout}}, außer es liegt eine Freistellungsbescheinigung vor.':
     'The promoter withholds {{tax}} tax and {{solidarity}} solidarity surcharge ({{rate}} % of the fee) and pays it to the Federal Central Tax Office. The band receives {{payout}}, unless an exemption certificate exists.',
   'Bis 250 € Gage pro Show wird nichts einbehalten.':
-    'Nothing is withheld up to a fee of €250 per show.'
+    'Nothing is withheld up to a fee of €250 per show.',
+  'Böen bis {{gust}} km/h': 'gusts up to {{gust}} km/h',
+  'Daten: Deutscher Wetterdienst': 'Data: Deutscher Wetterdienst',
+  'Regen {{chance}} %': 'rain {{chance}} %',
+  'Wetter am Showtag': 'Weather on the show day',
+  'Wetter am {{date}}': 'Weather on {{date}}',
+  '{{min}}–{{max}} °C': '{{min}}–{{max}} °C',
+  '{{mm}} mm': '{{mm}} mm'
 }
