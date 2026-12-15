@@ -175,5 +175,13 @@ export const libEn: Record<string, string> = {
   'Pflichten eines eigenen Events mit Fristen je Land: in Deutschland GEMA, KSK und § 50a, in Österreich AKM und § 99 EStG. Die Abzugsteuer für Acts aus dem Ausland wird je Act ausgerechnet.':
     'Duties of an own event with deadlines per country: GEMA, KSK and § 50a in Germany, AKM and § 99 EStG in Austria. The withholding tax for acts from abroad is worked out per act.',
   'Eigene Firma: Rechtsform (z. B. GmbH, e. V., Einzelunternehmen), Vertretungsberechtigte und Kleinunternehmerregelung lassen sich einstellen – Rechnungsfuß und Steuerhinweis passen sich an, auch für Österreich (UID, Firmenbuch, ZVR).':
-    'Your company: legal form (e.g. GmbH, registered association, sole trader), authorised representatives and the small business rule can be set – the invoice footer and tax note adapt, Austria included (UID, company register, ZVR).'
+    'Your company: legal form (e.g. GmbH, registered association, sole trader), authorised representatives and the small business rule can be set – the invoice footer and tax note adapt, Austria included (UID, company register, ZVR).',
+  'Belege vom iPhone: HEIC-Fotos werden jetzt angenommen, und große Handyfotos werden vor dem Speichern verkleinert – so bleiben die PDFs für DATEV klein.':
+    'Receipts from an iPhone: HEIC photos are now accepted, and large phone photos are shrunk before saving – so the PDFs for DATEV stay small.',
+  'PDF-Dokumente: Mit „Seiten bearbeiten“ drehst du schiefe Seiten oder nimmst leere heraus (die alte Datei kommt in den Papierkorb). „PDFs zusammenfügen“ macht aus mehreren PDFs eines Eintrags eines, z. B. Vertrag und Rider für den Veranstalter.':
+    'PDF documents: “Edit pages” turns crooked pages or takes out blank ones (the old file goes to the trash). “Merge PDFs” makes one PDF from several of an entry, e.g. contract and rider for the promoter.',
+  'Auslandspapiere: Eine bestätigte Show im Ausland erinnert sechs Wochen vorher an A1, Visum und Carnet. Auf der Tour-Seite hakst du die Papiere einmal für die ganze Tour ab statt bei jeder Show.':
+    'Papers abroad: a confirmed show abroad reminds you of A1, visa and carnet six weeks ahead. On the tour page you tick the papers once for the whole tour instead of show by show.',
+  'Wetter: Etwa neun Tage vor einer Show zeigt die Übersicht des Events die Vorhersage für den Showtag (Daten: Deutscher Wetterdienst).':
+    'Weather: about nine days before a show, the event overview shows the forecast for the show day (data: Deutscher Wetterdienst).'
 }
