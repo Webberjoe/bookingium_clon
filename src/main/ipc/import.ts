@@ -103,7 +103,10 @@ export function registerImportIpc(): void {
       title: 'Belege wählen',
       properties: ['openFile', 'multiSelections'],
       filters: [
-        { name: 'Belege (PDF, XML, JPG, PNG)', extensions: ['pdf', 'xml', 'jpg', 'jpeg', 'png'] }
+        {
+          name: 'Belege (PDF, XML, JPG, PNG, HEIC)',
+          extensions: ['pdf', 'xml', 'jpg', 'jpeg', 'png', 'heic', 'heif']
+        }
       ]
     })
     return result.canceled ? [] : result.filePaths

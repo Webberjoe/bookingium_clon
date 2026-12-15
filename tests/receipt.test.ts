@@ -12,9 +12,12 @@ import { ReceiptService, UNSUPPORTED_RECEIPT_FILE } from '../src/main/services/R
 import { CompanyService } from '../src/main/services/CompanyService'
 import { DatevService } from '../src/main/services/DatevService'
 import { ReceiptMapper } from '../src/main/api/mappers/receipt.mapper'
+import { decode as decodeJpeg, encode as encodeJpeg } from 'jpeg-js'
 import {
+  photoForPdf,
   receiptFileKind,
   receiptFileName,
+  shrink,
   suggestReceiptName
 } from '../src/main/receipts/receiptFiles'
 import { receiptDatevMail, sendDatevMail, type DatevSendLedger } from '../src/main/mail/datevSend'
@@ -42,6 +45,21 @@ const PNG = Uint8Array.from(
     'base64'
   )
 )
+
+// A 64×48 red HEIC, as an iPhone writes them (made with pillow-heif)
+const HEIC = Uint8Array.from(
+  Buffer.from(
+    'AAAAHGZ0eXBoZWljAAAAAG1pZjFoZWljbWlhZgAAAX1tZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAABoQABAAAAAAAAAB0AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABodmMxAAAAAA5waXRtAAAAAAABAAAA/WlwcnAAAADdaXBjbwAAAHZodmNDAQNwAAAAkAAAAAAAHvAA/P34+AAADwNgAAEAGEABDAH//wNwAAADAJAAAAMAAAMAHroCQGEAAQAqQgEBA3AAAAMAkAAAAwAAAwAeoCCBBZbq5Ka5uAhoMCAAAAMDIAAAAwAhYgABAAZEAcFzwIkAAAATY29scm5jbHgAAQANAAaAAAAAFGlzcGUAAAAAAAAAQAAAAEAAAAAoY2xhcAAAAEAAAAABAAAAMAAAAAEAAAAAAAAAAv////AAAAACAAAAEHBpeGkAAAAAAwgICAAAABhpcG1hAAAAAAAAAAEAAQWBAgMFhAAAACVtZGF0AAAAGSgBrxOA9SeBP//gpUf/utZ4fg8Lfnny1PA=',
+    'base64'
+  )
+)
+
+/** A noisy photo-sized JPEG, so it is large like one from a phone */
+function bigJpeg(width: number, height: number): Uint8Array {
+  const data = new Uint8Array(width * height * 4)
+  for (let i = 0; i < data.length; i++) data[i] = (i * 2654435761) >>> 24
+  return new Uint8Array(encodeJpeg({ width, height, data }, 95).data)
+}
 
 async function plainPdf(): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
@@ -80,11 +98,48 @@ describe('receipt files', () => {
     expect(receiptFileKind(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe('jpeg')
     expect(receiptFileKind(new TextEncoder().encode('\uFEFF  <x/>'))).toBe('xml')
     expect(receiptFileKind(new TextEncoder().encode('Hallo'))).toBeNull()
+    expect(receiptFileKind(HEIC)).toBe('heic')
+  })
+
+  it('turns an iPhone HEIC into a JPEG', async () => {
+    const photo = await photoForPdf(HEIC, 'heic')
+    expect(photo.kind).toBe('jpeg')
+    const image = decodeJpeg(photo.bytes, { useTArray: true })
+    expect([image.width, image.height]).toEqual([64, 48])
+    // still red after decoding and re-encoding
+    expect(image.data[0]).toBeGreaterThan(150)
+    expect(image.data[1]).toBeLessThan(80)
+  })
+
+  it('shrinks a large phone photo to a readable size and leaves small ones alone', async () => {
+    const large = bigJpeg(4032, 1000)
+    expect(large.length).toBeGreaterThan(1_000_000)
+    const photo = await photoForPdf(large, 'jpeg')
+    expect(photo.bytes.length).toBeLessThan(large.length / 4)
+    const image = decodeJpeg(photo.bytes, { useTArray: true })
+    expect([image.width, image.height]).toEqual([1344, 333])
+
+    const small = new Uint8Array(encodeJpeg({ width: 8, height: 8, data: new Uint8Array(256) }).data)
+    expect((await photoForPdf(small, 'jpeg')).bytes).toBe(small)
+    expect((await photoForPdf(PNG, 'png')).bytes).toBe(PNG)
+    // a JPEG jpeg-js cannot read is kept, not lost
+    const broken = new Uint8Array(1_100_000)
+    broken.set([0xff, 0xd8, 0xff])
+    expect((await photoForPdf(broken, 'jpeg')).bytes).toBe(broken)
+  })
+
+  it('averages pixel blocks when shrinking', () => {
+    const data = new Uint8Array(4000 * 2 * 4).fill(0)
+    for (let i = 0; i < data.length; i += 8) data[i] = 200 // every other pixel red 200
+    const small = shrink({ width: 4000, height: 2, data })
+    expect([small.width, small.height]).toEqual([2000, 1])
+    expect(small.data[0]).toBe(100)
   })
 
   it('makes names safe and keeps the stored extension', () => {
     expect(receiptFileName('Hotel: März/Zimmer?', 'pdf')).toBe('Hotel März Zimmer.pdf')
     expect(receiptFileName('foto.jpg', 'pdf')).toBe('foto.pdf')
+    expect(receiptFileName('IMG_0042.HEIC', 'pdf')).toBe('IMG_0042.pdf')
     expect(receiptFileName('  ', 'xml')).toBe('Beleg.xml')
     expect(
       suggestReceiptName({
@@ -202,6 +257,15 @@ describe('receipts', () => {
       datev: 'none',
       fromMail: false
     })
+  })
+
+  it('stores an iPhone HEIC as a one-page PDF', async () => {
+    expect((await receipts.read(HEIC, 'IMG_0042.HEIC')).isImage).toBe(true)
+    const id = await receipts.create(fields({ fileName: 'Handyfoto', supplierName: 'Bäckerei Beispiel', reference: '' }), HEIC, null)
+    const row = receipts.getById(id)!
+    expect(row.receipt.file_name).toBe('Handyfoto.pdf')
+    const doc = await PDFDocument.load(readFileSync(join(storage, row.receipt.file_path)))
+    expect(doc.getPageCount()).toBe(1)
   })
 
   it('keeps another own company when one is picked, and renames without touching the file', async () => {

@@ -50,7 +50,7 @@ import { t } from '../../../../main/i18n/translate'
 import { localIsoDate } from '../../../../main/utils/localDate'
 
 /** What a receipt can be (as in the picker, receipt:pickFiles) */
-const RECEIPT_EXTENSIONS = ['pdf', 'xml', 'jpg', 'jpeg', 'png'] as const
+const RECEIPT_EXTENSIONS = ['pdf', 'xml', 'jpg', 'jpeg', 'png', 'heic', 'heif'] as const
 
 // #225 step 2: one business trip - the facts, the meals provided per day, the live allowances,
 // its receipts, and the report that goes to DATEV.
@@ -792,7 +792,7 @@ export function TripDialog({
                 <DropOverlay
                   show={receiptDrop.dragging}
                   title={t('Belege hier ablegen')}
-                  hint={t('PDF, E-Rechnung (XML), JPG oder PNG')}
+                  hint={t('PDF, E-Rechnung (XML), JPG, PNG oder HEIC')}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-medium">{t('Belege der Reise')}</p>
