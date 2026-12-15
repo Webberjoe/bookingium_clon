@@ -55,6 +55,7 @@ import { accessRouter } from './routers/access.router'
 import { staffRouter } from './routers/staff.router'
 import { archiveRouter } from './routers/archive.router'
 import { releaseRouter } from './routers/release.router'
+import { weatherRouter } from './routers/weather.router'
 
 const ee = new EventEmitter()
 
@@ -86,6 +87,7 @@ export const router = t.router({
   contract: contractRouter,
   search: searchRouter,
   dashboard: dashboardRouter,
+  weather: weatherRouter,
   managementContract: managementContractRouter,
   bandAgreement: bandAgreementRouter,
   dataImport: importRouter,
