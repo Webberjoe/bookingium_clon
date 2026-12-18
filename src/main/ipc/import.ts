@@ -62,7 +62,12 @@ export function registerImportIpc(): void {
     const result = await showOpenDialogFor(event.sender, {
       title: 'Kontoauszug wählen',
       properties: ['openFile'],
-      filters: [{ name: 'Kontoauszug (CAMT oder CSV)', extensions: ['xml', 'zip', 'csv', 'txt'] }]
+      filters: [
+        {
+          name: 'Kontoauszug (CAMT, CSV oder DATEV-PDF)',
+          extensions: ['xml', 'zip', 'csv', 'txt', 'pdf']
+        }
+      ]
     })
     return result.canceled ? null : (result.filePaths[0] ?? null)
   })

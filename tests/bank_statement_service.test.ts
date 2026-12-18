@@ -10,6 +10,7 @@ import { schema } from '../src/main/db/schema'
 import { setupTestDb } from './helpers/setup'
 import { InvoiceRepository } from '../src/main/repositories/InvoiceRepository'
 import { InvoiceMapper } from '../src/main/api/mappers/invoice.mapper'
+import { PDFDocument, StandardFonts } from 'pdf-lib'
 
 setupTestDb()
 
@@ -53,17 +54,29 @@ const statusOf = (id: number) =>
 describe('bank statement service', () => {
   const service = container.resolve(BankStatementService)
 
-  it('stores a statement once, asks for columns it does not know', () => {
+  it('stores a statement once, asks for columns it does not know', async () => {
     const file = csv([
       '01.12.2026;Muster Band GbR;;RE 7001;100,00',
       '02.12.2026;Beispiel Bank;;Gebühr;-5,00'
     ])
-    expect(service.import(file, 'umsatz.csv')).toEqual({ kind: 'imported', added: 2, skipped: 0 })
-    expect(service.import(file, 'umsatz.csv')).toEqual({ kind: 'imported', added: 0, skipped: 2 })
+    expect(await service.import(file, 'umsatz.csv')).toEqual({
+      kind: 'imported',
+      added: 2,
+      skipped: 0,
+      linked: 0,
+      ignored: 0
+    })
+    expect(await service.import(file, 'umsatz.csv')).toEqual({
+      kind: 'imported',
+      added: 0,
+      skipped: 2,
+      linked: 0,
+      ignored: 0
+    })
     const odd = new TextEncoder().encode('A;B\r\n1;2\r\n')
-    expect(service.import(odd, 'x.csv')).toEqual({ kind: 'mapping', headers: ['A', 'B'] })
+    expect(await service.import(odd, 'x.csv')).toEqual({ kind: 'mapping', headers: ['A', 'B'] })
     // Picked columns that hold no date: nothing to import
-    expect(() =>
+    await expect(
       service.import(odd, 'x.csv', {
         date: 0,
         amount: 1,
@@ -72,12 +85,12 @@ describe('bank statement service', () => {
         purpose: -1,
         currency: -1
       })
-    ).toThrow('keine Buchungen')
+    ).rejects.toThrow('keine Buchungen')
   })
 
   it('marks an invoice paid after two partial payments and opens it again when one is taken back', async () => {
     const invoiceId = await issuedInvoice(2026101, 119000)
-    service.import(
+    await service.import(
       csv([
         '03.12.2026;Muster Band GbR;DE89370400440532013000;Anzahlung RE 2026101;500,00',
         '10.12.2026;Muster Band GbR;DE89370400440532013000;Rest 2026101;690,00'
@@ -107,7 +120,7 @@ describe('bank statement service', () => {
 
   it('refuses money out for an invoice and more than the booking holds', async () => {
     const invoiceId = await issuedInvoice(2026102, 1000)
-    service.import(csv(['04.12.2026;Beispiel Hotel;;Zimmer;-40,00']), 'out.csv')
+    await service.import(csv(['04.12.2026;Beispiel Hotel;;Zimmer;-40,00']), 'out.csv')
     const out = service.list({ filter: 'open', page: 1, pageSize: 50, search: 'Zimmer' }).items[0]
     await expect(
       service.allocate({ transactionId: out.row.id, target: { kind: 'invoice', id: invoiceId } })
@@ -140,8 +153,8 @@ describe('bank statement service', () => {
     ).toHaveLength(0)
   })
 
-  it('leaves ignored bookings out of the open list', () => {
-    service.import(csv(['05.12.2026;Beispiel Versicherung;;Beitrag;-12,00']), 'ign.csv')
+  it('leaves ignored bookings out of the open list', async () => {
+    await service.import(csv(['05.12.2026;Beispiel Versicherung;;Beitrag;-12,00']), 'ign.csv')
     const row = service.list({ filter: 'open', page: 1, pageSize: 50, search: 'Versicherung' })
       .items[0]
     service.setIgnored(row.row.id, true)
@@ -163,7 +176,7 @@ describe('bank statement service', () => {
         .find((invoice) => invoice.id === invoiceId)!
     expect(await listed()).toMatchObject({ paidAmount: 0, datev: 'none' })
 
-    service.import(csv(['06.12.2026;Muster Band GbR;;RE 2026103;50,00']), 'part.csv')
+    await service.import(csv(['06.12.2026;Muster Band GbR;;RE 2026103;50,00']), 'part.csv')
     const row = service.list({ filter: 'open', page: 1, pageSize: 50, search: '2026103' }).items[0]
     await service.allocate({
       transactionId: row.row.id,
@@ -183,5 +196,77 @@ describe('bank statement service', () => {
       .where(eq(schema.datev_transfer.send_key, 'k-2026103'))
       .run()
     expect((await listed()).datev).toBe('sent')
+  })
+
+  it('reads a DATEV PDF: links a paid invoice, keeps an open one, hides the rest', async () => {
+    const paidId = await issuedInvoice(2026105, 30000)
+    db.update(schema.invoice).set({ status: 'paid' }).where(eq(schema.invoice.id, paidId)).run()
+    const openId = await issuedInvoice(2026106, 45000)
+    // A page as DATEV lays it out (A4 landscape): [x, y from the top, text]
+    const pieces: [number, number, string][] = [
+      [20, 31, 'Beispiel Sparkasse BLZ: 37040044 - Konto-Nr.: 532013000'],
+      [63, 120, '10.12.2026'],
+      [123, 120, '10.12.2026'],
+      [183, 120, 'Muster Band GbR'],
+      [303, 120, 'COBADEFFXXX'],
+      [303, 130, 'DE89370400440532013000'],
+      [423, 120, 'SVWZ+Rechnung 2026105'],
+      [626, 120, '300,00'],
+      [768, 120, '1'],
+      [63, 150, '11.12.2026'],
+      [123, 150, '11.12.2026'],
+      [183, 150, 'Muster Band GbR'],
+      [303, 150, 'DE89370400440532013000'],
+      [423, 150, 'SVWZ+RE 2026106'],
+      [626, 150, '450,00'],
+      [63, 180, '12.12.2026'],
+      [123, 180, '12.12.2026'],
+      [183, 180, 'Beispiel Versicherung'],
+      [303, 180, 'DE02120300000000202051'],
+      [423, 180, 'Beitrag Dezember'],
+      [423, 190, '2026'],
+      [630, 180, '-1.274,21'],
+      [20, 564, '18.12.2026'],
+      [740, 564, 'Seite 1 von 1']
+    ]
+    const pdf = await PDFDocument.create()
+    const font = await pdf.embedFont(StandardFonts.Helvetica)
+    const page = pdf.addPage([842, 595])
+    for (const [x, y, text] of pieces) page.drawText(text, { x, y: 595 - y, size: 8, font })
+    const result = await service.import(await pdf.save(), 'Kontoumsaetze.pdf')
+    expect(result).toEqual({ kind: 'imported', added: 3, skipped: 0, linked: 1, ignored: 1 })
+
+    const all = service.list({ filter: 'all', page: 1, pageSize: 50, search: 'Muster Band' }).items
+    const paid = all.find((item) => item.row.purpose.includes('2026105'))!
+    expect(paid.allocations[0]).toMatchObject({ invoiceId: paidId, amountCents: 30000 })
+    expect(paid.row.account_iban).toBe('DE89370400440532013000')
+    const open = service.list({ filter: 'open', page: 1, pageSize: 50, search: '2026106' }).items
+    expect(open[0].suggestions[0]).toMatchObject({ id: openId, sure: true })
+    const hidden = service.list({ filter: 'all', page: 1, pageSize: 50, search: 'Versicherung' })
+    expect(hidden.items[0].row).toMatchObject({
+      ignored: true,
+      amount_cents: -127421,
+      purpose: 'Beitrag Dezember 2026'
+    })
+
+    // A receipt filed later: the hidden booking is assigned to it on the next look
+    const receipt = db
+      .insert(schema.receipt)
+      .values({
+        amount_cents: -127421,
+        supplier_name: 'Beispiel Versicherung',
+        file_name: 'v.pdf',
+        file_path: 'r/v.pdf',
+        file_size: 1
+      })
+      .returning({ id: schema.receipt.id })
+      .get()
+    await service.recheckHidden()
+    const shown = service.list({ filter: 'all', page: 1, pageSize: 50, search: 'Versicherung' })
+    expect(shown.items[0].row.ignored).toBe(false)
+    expect(shown.items[0].allocations[0]).toMatchObject({
+      receiptId: receipt.id,
+      amountCents: 127421
+    })
   })
 })

@@ -23,7 +23,15 @@ export type ImportStatementInput = z.infer<typeof ImportStatementInput>
 
 /** Either the result, or the CSV's headers when its columns have to be picked */
 export const ImportStatementResult = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('imported'), added: z.number(), skipped: z.number() }),
+  z.object({
+    kind: z.literal('imported'),
+    added: z.number(),
+    skipped: z.number(),
+    /** Linked to invoices already marked paid */
+    linked: z.number(),
+    /** Fit no invoice or receipt (PDF only), set ignored */
+    ignored: z.number()
+  }),
   z.object({ kind: z.literal('mapping'), headers: z.array(z.string()) })
 ])
 export type ImportStatementResult = z.infer<typeof ImportStatementResult>

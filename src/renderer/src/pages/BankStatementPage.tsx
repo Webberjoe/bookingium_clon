@@ -66,10 +66,20 @@ export default function BankStatementPage() {
       setMapping(null)
       changed()
       toast.success(t('Kontoauszug importiert'), {
-        description: t('{{added}} neue Buchungen, {{skipped}} schon vorhanden', {
-          added: result.added,
-          skipped: result.skipped
-        })
+        description: [
+          t('{{added}} neue Buchungen, {{skipped}} schon vorhanden', {
+            added: result.added,
+            skipped: result.skipped
+          }),
+          result.linked > 0 &&
+            t('{{count}} schon bezahlten Rechnungen zugeordnet', { count: result.linked }),
+          result.ignored > 0 &&
+            t('{{count}} ohne Bezug zu Rechnungen oder Belegen ausgeblendet', {
+              count: result.ignored
+            })
+        ]
+          .filter(Boolean)
+          .join(' · ')
       })
     },
     onError: failed(t('Kontoauszug konnte nicht importiert werden'))
@@ -230,7 +240,7 @@ export default function BankStatementPage() {
       <ListPageHeader
         title={t('Kontoauszüge')}
         description={t(
-          'Zahlungseingänge den Rechnungen, Abbuchungen den Belegen zuordnen. CAMT (XML oder ZIP) oder CSV deiner Bank importieren.'
+          'Zahlungseingänge den Rechnungen, Abbuchungen den Belegen zuordnen. CAMT (XML oder ZIP) oder CSV deiner Bank oder das PDF „Bank Kontoumsätze“ aus DATEV importieren.'
         )}
       >
         <MonthFilter value={month} onChange={setMonth} />
