@@ -7,11 +7,17 @@ import {
   entryFingerprints,
   parseBankCsv,
   parseCamt,
+  parseDatevPdf,
   type CsvMapping,
   type StatementEntry
 } from '../payment/bankStatement'
+import { pdfTextItems } from '../einvoice/pdfText'
 import { matchBooking } from '../payment/matchPayments'
-import { BankStatementRepository, type TransactionRow } from '../repositories/BankStatementRepository'
+import {
+  BankStatementRepository,
+  type OpenItemRow,
+  type TransactionRow
+} from '../repositories/BankStatementRepository'
 import { InvoiceService } from './InvoiceService'
 import type {
   AllocateInput,
@@ -20,22 +26,33 @@ import type {
 } from '../api/schemas/bank_statement.schema'
 
 /** The file types a statement can come in */
-export const STATEMENT_FILE_TYPES = ['xml', 'csv', 'txt', 'zip'] as const
+export const STATEMENT_FILE_TYPES = ['xml', 'csv', 'txt', 'zip', 'pdf'] as const
 
 /** The bookings in a statement file, or the headers of a CSV whose columns are unknown */
-export function readStatement(
+export async function readStatement(
   bytes: Uint8Array,
   fileName: string,
   mapping?: CsvMapping
-): StatementEntry[] | { headers: string[] } {
+): Promise<StatementEntry[] | { headers: string[] }> {
   const extension = fileName.toLowerCase().split('.').pop()
+  if (extension === 'pdf') {
+    const entries = parseDatevPdf(await pdfTextItems(bytes).catch(() => []))
+    if (entries.length === 0) {
+      throw new Error(
+        'Im PDF wurden keine Buchungen gefunden (erwartet: „Bank Kontoumsätze“ aus DATEV).'
+      )
+    }
+    return entries
+  }
   if (extension === 'zip') {
     // Banks hand out CAMT as a zip of one XML per statement
     const zip = Buffer.from(bytes)
     const entries = zipEntries(zip)
     const xmls = [...entries.keys()].filter((name) => name.toLowerCase().endsWith('.xml')).sort()
     if (xmls.length === 0) throw new Error('Die ZIP-Datei enthält keinen CAMT-Kontoauszug.')
-    return xmls.flatMap((name) => parseCamt(decodeCsv(zipPart(zip, entries, name) ?? Buffer.alloc(0))))
+    return xmls.flatMap((name) =>
+      parseCamt(decodeCsv(zipPart(zip, entries, name) ?? Buffer.alloc(0)))
+    )
   }
   const text = decodeCsv(bytes)
   if (extension === 'xml' || text.trimStart().startsWith('<')) return parseCamt(text)
@@ -53,8 +70,17 @@ export class BankStatementService {
     @inject(InvoiceService) private readonly invoices: InvoiceService
   ) {}
 
-  import(bytes: Uint8Array, fileName: string, mapping?: CsvMapping): ImportStatementResult {
-    const read = readStatement(bytes, fileName, mapping)
+  /**
+   * Stores the new bookings of a statement and sorts them: one paying an invoice already marked
+   * paid by hand is linked to it. A PDF from DATEV lists every booking of the account, so there
+   * a booking that fits no invoice or receipt is ignored (it stays under "all").
+   */
+  async import(
+    bytes: Uint8Array,
+    fileName: string,
+    mapping?: CsvMapping
+  ): Promise<ImportStatementResult> {
+    const read = await readStatement(bytes, fileName, mapping)
     if (!Array.isArray(read)) return { kind: 'mapping', headers: read.headers }
     const fingerprints = entryFingerprints(read)
     const added = this.repository.insertTransactions(
@@ -70,14 +96,89 @@ export class BankStatementService {
         source_file_name: fileName
       }))
     )
-    return { kind: 'imported', added, skipped: read.length - added }
+    const sorted = this.sortNew(added, fileName.toLowerCase().endsWith('.pdf'))
+    return { kind: 'imported', added: added.length, skipped: read.length - added.length, ...sorted }
+  }
+
+  private sortNew(rows: TransactionRow[], ignoreUnmatched: boolean) {
+    const items = this.repository.openItems(true)
+    let linked = 0
+    let ignored = 0
+    for (const row of rows.filter((r) => r.currency === 'EUR')) {
+      const { best, item } = this.bestMatch(row, items)
+      if (best?.sure && item?.settled) {
+        this.link(row, item)
+        linked++
+      } else if (ignoreUnmatched && (!item || item.settled)) {
+        this.repository.setIgnored(row.id, true, true)
+        ignored++
+      }
+    }
+    return { linked, ignored }
+  }
+
+  /**
+   * Looks again at the bookings the import hid: one an invoice or receipt made since fits
+   * is shown again, and assigned right away when the match is sure
+   */
+  async recheckHidden(): Promise<void> {
+    const rows = this.repository.autoIgnored().filter((row) => row.currency === 'EUR')
+    if (rows.length === 0) return
+    const items = this.repository.openItems(true)
+    for (const row of rows) {
+      const { best, item } = this.bestMatch(row, items)
+      if (!best || !item || (item.settled && !best.sure)) continue
+      this.repository.setIgnored(row.id, false)
+      if (!best.sure) continue
+      if (item.settled) {
+        this.link(row, item)
+        continue
+      }
+      const amount = Math.min(Math.abs(row.amount_cents), item.openCents)
+      try {
+        await this.allocate({
+          transactionId: row.id,
+          target: { kind: item.kind, id: item.id },
+          amountCents: amount
+        })
+        item.openCents -= amount
+      } catch {
+        // Paid meanwhile: stays shown for a manual look
+      }
+    }
+  }
+
+  private bestMatch(row: TransactionRow, items: OpenItemRow[]) {
+    const best = matchBooking(
+      {
+        amountCents: row.amount_cents,
+        counterpartyName: row.counterparty_name,
+        counterpartyIban: row.counterparty_iban,
+        purpose: row.purpose
+      },
+      items
+    )[0]
+    return { best, item: best && items.find((o) => o.kind === best.kind && o.id === best.id) }
+  }
+
+  /** Assigns a booking to an invoice already marked paid by hand (no status to change) */
+  private link(row: TransactionRow, item: OpenItemRow): void {
+    const amount = Math.min(Math.abs(row.amount_cents), item.openCents)
+    this.repository.addAllocation({
+      transaction_id: row.id,
+      invoice_id: item.id,
+      amount_cents: amount
+    })
+    item.openCents -= amount
   }
 
   /** A page of bookings with what they pay and, while something is open, the suggestions */
   list(input: BankTransactionListInput) {
     const result = this.repository.list(input)
     const allocations = this.repository.allocationsOf(result.items.map((row) => row.id))
-    const openItems = result.items.some((row) => this.needsMatch(row)) ? this.repository.openItems() : []
+    const openItems = result.items.some((row) => this.needsMatch(row))
+      ? this.repository.openItems()
+      : []
     const items = result.items.map((row) => {
       const suggestions = this.needsMatch(row)
         ? matchBooking(
@@ -91,7 +192,9 @@ export class BankStatementService {
           )
             .slice(0, 5)
             .map((candidate) => {
-              const item = openItems.find((o) => o.kind === candidate.kind && o.id === candidate.id)!
+              const item = openItems.find(
+                (o) => o.kind === candidate.kind && o.id === candidate.id
+              )!
               return { ...item, sure: candidate.sure }
             })
         : []
@@ -133,9 +236,12 @@ export class BankStatementService {
       )
     }
     const open = this.openCents(input.target)
-    if (open === null) throw new Error(isInvoice ? 'Rechnung nicht gefunden' : 'Beleg nicht gefunden')
+    if (open === null)
+      throw new Error(isInvoice ? 'Rechnung nicht gefunden' : 'Beleg nicht gefunden')
     if (input.amountCents === undefined && open <= 0) {
-      throw new Error(isInvoice ? 'Die Rechnung ist schon bezahlt.' : 'Der Beleg ist schon bezahlt.')
+      throw new Error(
+        isInvoice ? 'Die Rechnung ist schon bezahlt.' : 'Der Beleg ist schon bezahlt.'
+      )
     }
     const amount = input.amountCents ?? Math.min(rest, open)
     if (amount <= 0 || amount > rest) {
@@ -177,7 +283,8 @@ export class BankStatementService {
       const result = this.list({ filter: 'open', page, pageSize: 100 })
       for (const item of result.items) {
         const best = item.suggestions[0]
-        if (best?.sure) sure.push({ transactionId: item.row.id, target: { kind: best.kind, id: best.id } })
+        if (best?.sure)
+          sure.push({ transactionId: item.row.id, target: { kind: best.kind, id: best.id } })
       }
       if (page * result.pageSize >= result.total) break
     }

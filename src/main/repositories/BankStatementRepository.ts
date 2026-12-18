@@ -37,20 +37,26 @@ export type OpenItemRow = {
   partyName: string
   partyIban: string
   openCents: number
+  /** An invoice marked paid by hand, with no booking for it yet */
+  settled: boolean
 }
 
 @injectable()
 export class BankStatementRepository {
-  /** Stores the bookings not stored before (by fingerprint); returns how many were new */
-  insertTransactions(rows: TransactionInsert[]): number {
-    if (rows.length === 0) return 0
-    return db.transaction((t) => {
-      let added = 0
-      for (const row of rows) {
-        added += t.insert(tx).values(row).onConflictDoNothing().run().changes
-      }
-      return added
-    })
+  /** Stores the bookings not stored before (by fingerprint); returns the new ones */
+  insertTransactions(rows: TransactionInsert[]): TransactionRow[] {
+    if (rows.length === 0) return []
+    return db.transaction((t) =>
+      rows.flatMap((row) =>
+        t
+          .insert(tx)
+          .values(row)
+          .onConflictDoNothing()
+          .returning()
+          .all()
+          .map((stored) => ({ ...stored, assignedCents: 0 }))
+      )
+    )
   }
 
   getById(id: number): TransactionRow | undefined {
@@ -62,7 +68,12 @@ export class BankStatementRepository {
       .map(({ row, assignedCents }) => ({ ...row, assignedCents }))[0]
   }
 
-  list(input: BankTransactionListInput): { items: TransactionRow[]; total: number; page: number; pageSize: number } {
+  list(input: BankTransactionListInput): {
+    items: TransactionRow[]
+    total: number
+    page: number
+    pageSize: number
+  } {
     const { page, pageSize, offset } = listPage(input)
     const conditions: SQL[] = []
     if (input.filter === 'open') {
@@ -77,7 +88,12 @@ export class BankStatementRepository {
       )
     }
     const where = conditions.length > 0 ? and(...conditions) : undefined
-    const total = db.select({ count: sql<number>`count(*)` }).from(tx).where(where).get()?.count ?? 0
+    const total =
+      db
+        .select({ count: sql<number>`count(*)` })
+        .from(tx)
+        .where(where)
+        .get()?.count ?? 0
     const items = db
       .select({ row: tx, assignedCents: assigned })
       .from(tx)
@@ -90,8 +106,22 @@ export class BankStatementRepository {
     return { items, total, page, pageSize }
   }
 
-  setIgnored(id: number, ignored: boolean): void {
-    db.update(tx).set({ ignored }).where(eq(tx.id, id)).run()
+  /** `auto`: set by the import, so looked at again (recheckHidden); by hand it stays */
+  setIgnored(id: number, ignored: boolean, auto = false): void {
+    db.update(tx)
+      .set({ ignored, auto_ignored: ignored && auto })
+      .where(eq(tx.id, id))
+      .run()
+  }
+
+  /** The bookings the import ignored for fitting nothing, still not assigned */
+  autoIgnored(): TransactionRow[] {
+    return db
+      .select({ row: tx, assignedCents: assigned })
+      .from(tx)
+      .where(sql`${tx.auto_ignored} = 1 AND ${tx.ignored} = 1 AND ${assigned} = 0`)
+      .all()
+      .map(({ row, assignedCents }) => ({ ...row, assignedCents }))
   }
 
   /** The allocations of some bookings, with what they pay */
@@ -134,13 +164,14 @@ export class BankStatementRepository {
    * What can still be paid: issued or overdue invoices (not Stornorechnungen) and receipts with
    * an amount, each with what is still open
    */
-  openItems(): OpenItemRow[] {
+  openItems(withPaid = false): OpenItemRow[] {
     const invoices = db
       .select({
         id: invoice.id,
         number: invoice.invoice_number,
         partyName: snapshot.legal_name,
         partyIban: snapshot.iban,
+        status: invoice.status,
         openCents: sql<number>`${invoice.total_gross_cents} - ${invoicePaidCents}`
       })
       .from(invoice)
@@ -148,7 +179,7 @@ export class BankStatementRepository {
       .where(
         and(
           eq(invoice.kind, 'invoice'),
-          inArray(invoice.status, ['issued', 'overdue']),
+          inArray(invoice.status, withPaid ? ['issued', 'overdue', 'paid'] : ['issued', 'overdue']),
           sql`${invoice.total_gross_cents} - ${invoicePaidCents} > 0`
         )
       )
@@ -176,7 +207,8 @@ export class BankStatementRepository {
         reference: row.number === null ? '' : String(row.number),
         partyName: row.partyName ?? '',
         partyIban: row.partyIban ?? '',
-        openCents: row.openCents
+        openCents: row.openCents,
+        settled: row.status === 'paid'
       })),
       ...receipts.map((row) => ({
         kind: 'receipt' as const,
@@ -184,7 +216,8 @@ export class BankStatementRepository {
         reference: row.reference,
         partyName: row.partyName,
         partyIban: '',
-        openCents: row.openCents
+        openCents: row.openCents,
+        settled: false
       }))
     ]
   }

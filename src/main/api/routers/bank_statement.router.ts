@@ -29,16 +29,18 @@ export const bankStatementRouter = t.router({
     const { bytes, fileName } = await readSourceFile(
       { kind: 'file', path: input.path },
       STATEMENT_FILE_TYPES,
-      'Kontoauszüge können CAMT-Dateien (XML oder ZIP) oder CSV-Dateien sein.'
+      'Kontoauszüge können CAMT-Dateien (XML oder ZIP), CSV-Dateien oder das PDF „Bank Kontoumsätze“ aus DATEV sein.'
     )
     try {
-      return service.import(bytes, fileName, input.mapping)
+      return await service.import(bytes, fileName, input.mapping)
     } catch (error) {
       throw badRequest(error, 'Kontoauszug konnte nicht gelesen werden')
     }
   }),
 
-  list: adminProcedure.input(BankTransactionListInput).query(({ input }) => {
+  list: adminProcedure.input(BankTransactionListInput).query(async ({ input }) => {
+    // Invoices and receipts made since the import may fit bookings it hid
+    await service.recheckHidden()
     const result = service.list(input)
     return {
       ...result,

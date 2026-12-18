@@ -1,8 +1,9 @@
 // ========================================
 // Reading bank statements (Kontoauszüge)
 // ========================================
-// CAMT.053 (the XML statement every German bank offers) and the banks' CSV exports. Pure: the
-// file's text in, one entry per booking out; storing and matching happen elsewhere.
+// CAMT.053 (the XML statement every German bank offers), the banks' CSV exports and DATEV's
+// PDF of bank bookings. Pure: the file's text in, one entry per booking out; storing and
+// matching happen elsewhere.
 import { parseCsv } from '../csv/csv'
 import { parseShowDate } from '../import/agencyBookings'
 import { normalizeKey } from '../import/normalize'
@@ -94,7 +95,8 @@ export function parseCamt(xml: string): StatementEntry[] {
         if (cents === null) continue
         const party = credit ? 'Dbtr' : 'Cdtr'
         // camt.053.001.08 wraps the party in <Pty>
-        const name = text(part, 'RltdPties', party, 'Nm') || text(part, 'RltdPties', party, 'Pty', 'Nm')
+        const name =
+          text(part, 'RltdPties', party, 'Nm') || text(part, 'RltdPties', party, 'Pty', 'Nm')
         entries.push({
           bookingDate,
           amountCents: credit ? cents : -cents,
@@ -138,15 +140,21 @@ const HEADERS: Record<Exclude<keyof CsvMapping, 'currency'>, string[]> = {
     'account number',
     'partner iban'
   ],
-  purpose: ['verwendungszweck', 'buchungstext verwendungszweck', 'zahlungsreferenz', 'payment reference', 'reference']
+  purpose: [
+    'verwendungszweck',
+    'buchungstext verwendungszweck',
+    'zahlungsreferenz',
+    'payment reference',
+    'reference'
+  ]
 }
 const CURRENCY_HEADERS = ['waehrung', 'wahrung', 'currency']
 
 const key = (header: string): string =>
-  normalizeKey(header.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue')).replace(
-    /[()*/:]/g,
-    ' '
-  ).replace(/\s+/g, ' ').trim()
+  normalizeKey(header.replace(/ä/gi, 'ae').replace(/ö/gi, 'oe').replace(/ü/gi, 'ue'))
+    .replace(/[()*/:]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 
 function findColumn(headers: string[], names: string[]): number {
   const keys = headers.map(key)
@@ -198,7 +206,8 @@ export function csvTable(text: string): { headers: string[]; rows: string[][] } 
 /** The bookings of a CSV export; rows without a date or amount (totals, notes) are skipped */
 export function parseBankCsv(text: string, mapping: CsvMapping): StatementEntry[] {
   const { rows } = csvTable(text)
-  const cell = (row: string[], index: number): string => (index >= 0 ? (row[index] ?? '').trim() : '')
+  const cell = (row: string[], index: number): string =>
+    index >= 0 ? (row[index] ?? '').trim() : ''
   const entries: StatementEntry[] = []
   for (const row of rows) {
     const bookingDate = parseShowDate(cell(row, mapping.date))
@@ -213,6 +222,86 @@ export function parseBankCsv(text: string, mapping: CsvMapping): StatementEntry[
       purpose: cell(row, mapping.purpose).replace(/\s+/g, ' '),
       accountIban: '',
       bankReference: ''
+    })
+  }
+  return entries
+}
+
+// The "Bank Kontoumsätze" PDF of DATEV Unternehmen online: one row per booking, cells over
+// several lines. A row starts where a booking date and a value date stand side by side.
+const DATE = /^(\d{2})\.(\d{2})\.(\d{4})$/
+const MONEY = /^-?\d{1,3}(?:\.\d{3})*,\d{2}$/
+const IBAN = /^[A-Z]{2}\d{2}[A-Z0-9]{11,30}$/
+
+type PdfItem = { x: number; y: number; str: string }
+
+/** A cell's lines as one text; a word broken at a hyphen ("Musik-" "Produktions") is joined */
+const cellText = (lines: string[]): string =>
+  lines.reduce((text, line) => (/\p{L}-$/u.test(text) ? text + line : `${text} ${line}`).trim(), '')
+
+/** The German IBAN of a Bankleitzahl and account number */
+export function germanIban(blz: string, account: string): string {
+  const bban = blz + account.padStart(10, '0')
+  // 'DE00' moved to the end, D=13 E=14
+  const rest = [...`${bban}131400`].reduce((mod, digit) => (mod * 10 + Number(digit)) % 97, 0)
+  return `DE${String(98 - rest).padStart(2, '0')}${bban}`
+}
+
+/** The bookings of a DATEV "Bank Kontoumsätze" PDF, given as the text pieces of each page */
+export function parseDatevPdf(pages: PdfItem[][]): StatementEntry[] {
+  const all = pages.flat()
+  const account = all
+    .map((item) => item.str.match(/BLZ:\s*(\d{8})\s*-\s*Konto-Nr\.:\s*(\d+)/))
+    .find(Boolean)
+  const accountIban = account ? germanIban(account[1], account[2]) : ''
+  const entries: StatementEntry[] = []
+  for (const items of pages) {
+    const sameLine = (a: PdfItem, b: PdfItem): boolean => Math.abs(a.y - b.y) < 2
+    const starts = items
+      .filter((item) => DATE.test(item.str))
+      .filter((item) =>
+        items.some((o) => o !== item && o.x > item.x && DATE.test(o.str) && sameLine(o, item))
+      )
+      .filter((item) => !items.some((o) => o.x < item.x && DATE.test(o.str) && sameLine(o, item)))
+      .sort((a, b) => a.y - b.y)
+    const footer = Math.min(
+      ...items.filter((i) => /^Seite \d+ von \d+$/.test(i.str)).map((i) => i.y - 2),
+      Infinity
+    )
+    starts.forEach((start, index) => {
+      const end = Math.min(starts[index + 1]?.y ?? Infinity, footer)
+      const inRow = items.filter(
+        (item) => item.y >= start.y - 2 && item.y < end - 2 && item.x >= start.x - 2
+      )
+      // Cells: the pieces sharing a left edge, left to right, each top to bottom
+      const cells: string[][] = []
+      const edges: number[] = []
+      for (const item of [...inRow].sort((a, b) => a.x - b.x || a.y - b.y)) {
+        const at = edges.findIndex((x) => Math.abs(x - item.x) < 3)
+        if (at >= 0) cells[at].push(item.str)
+        else {
+          edges.push(item.x)
+          cells.push([item.str])
+        }
+      }
+      const date = cells[0]?.[0].match(DATE)
+      const amountAt = cells.findLastIndex((cell) => cell.length === 1 && MONEY.test(cell[0]))
+      if (!date || amountAt < 2) return
+      const middle = cells.slice(2, amountAt)
+      const bankAt = middle.findIndex((cell) => cell.some((line) => IBAN.test(line)))
+      const names =
+        bankAt >= 0 ? middle.slice(0, bankAt) : middle.length > 1 ? middle.slice(0, 1) : []
+      const purposes = bankAt >= 0 ? middle.slice(bankAt + 1) : middle.slice(names.length)
+      entries.push({
+        bookingDate: `${date[3]}-${date[2]}-${date[1]}`,
+        amountCents: parseAmountCents(cells[amountAt][0]) ?? 0,
+        currency: 'EUR',
+        counterpartyName: names.map(cellText).join(' '),
+        counterpartyIban: bankAt >= 0 ? (middle[bankAt].find((line) => IBAN.test(line)) ?? '') : '',
+        purpose: purposes.map(cellText).join(' '),
+        accountIban,
+        bankReference: ''
+      })
     })
   }
   return entries

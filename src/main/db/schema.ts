@@ -1002,6 +1002,8 @@ export const bank_transaction = sqliteTable(
     source_file_name: text('source_file_name').default('').notNull(),
     // Needs no invoice or receipt (fees, salaries, transfers between own accounts)
     ignored: integer('ignored', { mode: 'boolean' }).default(false).notNull(),
+    // Ignored by the import (fit nothing then); looked at again while it stays so
+    auto_ignored: integer('auto_ignored', { mode: 'boolean' }).default(false).notNull(),
     created_at: text('created_at')
       .default(sql`(datetime('now'))`)
       .notNull()

@@ -4,12 +4,15 @@
 export const bankStatementsEn: Record<string, string> = {
   Kontoauszüge: 'Bank statements',
   'Kontoauszüge importieren und Zahlungen zuordnen': 'Import bank statements and match payments',
-  'Zahlungseingänge den Rechnungen, Abbuchungen den Belegen zuordnen. CAMT (XML oder ZIP) oder CSV deiner Bank importieren.':
-    "Match incoming payments to invoices and debits to receipts. Import your bank's CAMT (XML or ZIP) or CSV.",
+  'Zahlungseingänge den Rechnungen, Abbuchungen den Belegen zuordnen. CAMT (XML oder ZIP) oder CSV deiner Bank oder das PDF „Bank Kontoumsätze“ aus DATEV importieren.':
+    "Match incoming payments to invoices and debits to receipts. Import your bank's CAMT (XML or ZIP) or CSV, or DATEV's “Bank Kontoumsätze” PDF.",
   'Kontoauszug importieren': 'Import bank statement',
   'Kontoauszug importiert': 'Bank statement imported',
   '{{added}} neue Buchungen, {{skipped}} schon vorhanden':
     '{{added}} new transactions, {{skipped}} already there',
+  '{{count}} schon bezahlten Rechnungen zugeordnet': '{{count}} linked to invoices already paid',
+  '{{count}} ohne Bezug zu Rechnungen oder Belegen ausgeblendet':
+    '{{count}} without an invoice or receipt hidden',
   'Kontoauszug konnte nicht importiert werden': 'Bank statement could not be imported',
   'Buchung konnte nicht zugeordnet werden': 'Transaction could not be matched',
   'Buchung konnte nicht geändert werden': 'Transaction could not be changed',
