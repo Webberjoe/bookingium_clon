@@ -35,20 +35,21 @@ for (const { edition, letter, mail, source } of CASES) {
       const recipient = (await page.locator('main h1').first().innerText()).trim()
 
       await page.getByRole('button', { name: letter, exact: true }).click()
-      // The paged document lays its pages out itself; its heading is a plain h1 there
+      // The paged document shows the printed pages as canvases; its sheet stays in the DOM
       await expect(
         page
           .locator('h1')
           .filter({ hasText: edition === 'rental' ? /^Buchungsbestätigung$/ : /^(Angebot|Offer)$/ })
           .first()
-      ).toBeVisible()
-      if (edition === 'rental') await expect(page.getByText(recipient).first()).toBeVisible()
+      ).toBeAttached()
+      if (edition === 'rental') await expect(page.getByText(recipient).first()).toBeAttached()
       await expect(page.getByRole('button', { name: 'Per E-Mail senden' })).toBeVisible()
 
       await page.evaluate(() => {
         location.hash = '#/contact-lists'
       })
-      await expect(page.getByRole('button', { name: source, exact: true })).toBeVisible()
+      await page.getByRole('button', { name: 'Filter', exact: true }).click()
+      await expect(page.getByText(source, { exact: true }).first()).toBeVisible()
       await expect(page.locator('main')).not.toContainText(/\bLoPro\b/)
     } finally {
       await h.close()

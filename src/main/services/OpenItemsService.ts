@@ -47,6 +47,20 @@ export const PAPERS_DAYS = 42
 /** shortcut: "abroad" means outside Germany; read the own company's country if agencies abroad use the app */
 const HOME_COUNTRY = 'DE'
 
+/**
+ * Branchenprofil (clone): the invoicing company's country, so a business in Austria is not
+ * reminded of papers for every job at home; HOME_COUNTRY without one
+ */
+function homeCountry(): string {
+  const row = db
+    .select({ code: schema.address.country_code })
+    .from(schema.company)
+    .innerJoin(schema.address, eq(schema.company.address_id, schema.address.id))
+    .where(eq(schema.company.is_default_for_invoicing, true))
+    .get()
+  return row?.code?.trim().toUpperCase() || HOME_COUNTRY
+}
+
 /** #235: a quota's sales report is old after this many days */
 export const TICKET_REPORT_DAYS = 14
 
@@ -218,7 +232,7 @@ export class OpenItemsService {
               gte(memo.date, today),
               lte(memo.date, papersHorizon),
               ne(schema.address.country_code, ''),
-              ne(schema.address.country_code, HOME_COUNTRY),
+              ne(schema.address.country_code, homeCountry()),
               sql`not (${memo.tour} <> '' and ${tourPapers('all')} and not ${tourPapers('open')})`
             )
           )

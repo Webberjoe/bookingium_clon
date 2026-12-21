@@ -133,6 +133,25 @@ what, when and where, the customer (`GuestSection`), the net price with invoices
 (`PaymentSection` with `job`), notes and documents.
 `tests/e2e/general-simple.spec.ts` covers it.
 
+## What goes to the guest or customer
+
+The music modules the editions hide have counterparts there (2026.12.9):
+
+| Music                         | Rental                                                   | General                           | Where                                                                                      |
+| ----------------------------- | -------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------ |
+| Concert contract, offer       | Buchungsbestätigung                                      | Angebot, Auftragsbestätigung      | `rental/letterText.ts` (texts, de/en), `rental/LetterService.ts`, `EditionLetterPrintPage` |
+| Advancing mail and its status | Anreiseinfos (the unit's `arrivalInfo`: way, keys, WLAN) | Vorabklärung                      | `preparationMail` in `letterText.ts`, status in `event_advancing`                          |
+| Verteiler of clubs            | guests (units are no source)                             | customers next to sites           | `customerSources` in `ContactListRepository`, kind `customer`                              |
+| Papers for shows abroad       | –                                                        | A1-Bescheinigung for a job abroad | `PapersSection`, open item `papers`; "abroad" from the invoicing company's country         |
+
+Both pages show them in `LetterSection`. The mails open in the compose window
+(`ipc/editionMail.ts`); a sent confirmation is noted in `deal_memo.contract_sent_at`, a sent
+Anreiseinfos / Vorabklärung sets the advancing status "angeschrieben". Without a stored address
+the send button stays off. `tests/edition_letters.test.ts`, `tests/e2e/edition-letters.spec.ts`.
+
+E2E windows open off screen and without focus (`present` in `app/windows.ts`), so a run never
+covers other windows; `BOOKINGIUM_E2E_FOREGROUND=1` shows them.
+
 ## Austria (open)
 
 Hosts in Austria (first case: Mittersill, Pinzgau) work differently from German ones. The rental

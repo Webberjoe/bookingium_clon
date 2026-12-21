@@ -2,6 +2,7 @@
 // contract and the advancing mail - the letters (Buchungsbestätigung, Angebot,
 // Auftragsbestätigung), the Anreiseinfos / Vorabklärung - and guests as a Verteiler source.
 import 'reflect-metadata'
+import { container } from 'tsyringe'
 import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { getTestDb, setupTestDb } from './helpers/setup'
 import { setEdition } from '../src/main/edition/edition'
@@ -25,6 +26,7 @@ import {
 import { ContactListRepository } from '../src/main/repositories/ContactListRepository'
 import { buildContactList } from '../src/main/services/ContactListService'
 import { ContactListFilters } from '../src/main/api/schemas/contactList.schema'
+import { OpenItemsService } from '../src/main/services/OpenItemsService'
 
 setupTestDb()
 
@@ -183,5 +185,47 @@ describe('Verteiler', () => {
     expect(
       new ContactListRepository().loadSources().some((source) => source.kind === 'customer')
     ).toBe(false)
+  })
+})
+
+describe('A1 papers (general)', () => {
+  it('reminds of a job abroad, seen from the own company’s country', async () => {
+    setEdition('general')
+    const { sqlite } = getTestDb()
+    const address = (code: string) =>
+      Number(
+        sqlite
+          .prepare(
+            "INSERT INTO address (street, zip_code, city, country_code) VALUES ('', '', '', ?)"
+          )
+          .run(code).lastInsertRowid
+      )
+    sqlite.prepare('UPDATE company SET is_default_for_invoicing = 0').run()
+    sqlite
+      .prepare(
+        "INSERT INTO company (name, is_default_for_invoicing, address_id) VALUES ('Muster Bau', 1, ?)"
+      )
+      .run(address('AT'))
+    const job = (code: string) => {
+      const venue = Number(
+        sqlite
+          .prepare('INSERT INTO venue (name, address_id) VALUES (?, ?)')
+          .run(`Baustelle ${code}`, address(code)).lastInsertRowid
+      )
+      const day = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      return Number(
+        sqlite
+          .prepare(
+            "INSERT INTO deal_memo (name, date, status, venue_id, band_id) VALUES (?, ?, 'confirmed', ?, (SELECT MIN(id) FROM band))"
+          )
+          .run(`Auftrag ${code}`, day, venue).lastInsertRowid
+      )
+    }
+    const atHome = job('AT')
+    const abroad = job('DE')
+    const items = await container.resolve(OpenItemsService).list()
+    const papers = items.filter((item) => item.kind === 'papers').map((item) => item.eventId)
+    expect(papers).toContain(abroad)
+    expect(papers).not.toContain(atHome)
   })
 })
