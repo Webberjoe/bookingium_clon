@@ -107,24 +107,29 @@ export default function MailWindowPage() {
 
   // C1: the prepared draft opens straight in the editor. The state is derived, not set
   // from an effect: the editor mounts with it on the first render that has a request.
+  // The account's signature goes under the template text like on any new mail; the editor
+  // only mounts once `canWrite`, i.e. once the account (and its signature) has loaded.
   const composeInitial = useMemo<ComposeState | null>(
     () =>
       composeRequest
-        ? {
-            ...emptyCompose(),
-            to: composeRequest.to ? [parseAddress(composeRequest.to)] : [],
-            cc: composeRequest.cc
-              ? composeRequest.cc
-                  .split(',')
-                  .map((address) => address.trim())
-                  .filter(Boolean)
-                  .map(parseAddress)
-              : [],
-            subject: composeRequest.subject,
-            bodyText: composeRequest.body
-          }
+        ? withSignature(
+            {
+              ...emptyCompose(),
+              to: composeRequest.to ? [parseAddress(composeRequest.to)] : [],
+              cc: composeRequest.cc
+                ? composeRequest.cc
+                    .split(',')
+                    .map((address) => address.trim())
+                    .filter(Boolean)
+                    .map(parseAddress)
+                : [],
+              subject: composeRequest.subject,
+              bodyText: composeRequest.body
+            },
+            account?.signature
+          )
         : null,
-    [composeRequest]
+    [composeRequest, account?.signature]
   )
   // A draft from Drafts opens straight in the editor
   const isSavedDraft = canWrite && Boolean(detail.data?.isDraft) && isDrafts(folder)
