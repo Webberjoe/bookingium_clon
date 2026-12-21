@@ -109,7 +109,9 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         zuletzt: 'Letzter Auftrag',
         namensBeispiel: 'z. B. Muster GmbH oder Anna Muster',
         notizBeispiel: 'z. B. Termine am liebsten vormittags',
-        listeHinweis: 'Alle Kunden mit Kontakt und Aufträgen.'
+        listeHinweis: 'Alle Kunden mit Kontakt und Aufträgen.',
+        verteilerQuellen: 'Kunden, Einsatzorten und Medien',
+        verteilerSpalte: 'Kunden, Einsatzorte, Medien'
       }
     },
     en: {
@@ -130,7 +132,9 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         last: 'Last job',
         nameExample: 'e.g. Muster Ltd or Anna Muster',
         noteExample: 'e.g. prefers morning appointments',
-        listHint: 'Every customer with contact details and jobs.'
+        listHint: 'Every customer with contact details and jobs.',
+        listSources: 'customers, sites and media',
+        listColumn: 'Customers, sites, media'
       }
     }
   },
@@ -155,7 +159,10 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         zuletzt: 'Zuletzt da',
         namensBeispiel: 'z. B. Familie Muster oder Anna Muster',
         notizBeispiel: 'z. B. Stammgast, mag die Wohnung im Erdgeschoss',
-        listeHinweis: 'Alle Gäste mit Kontakt und Aufenthalten.'
+        listeHinweis: 'Alle Gäste mit Kontakt und Aufenthalten.',
+        // A host's units are no Verteiler source (ContactListRepository)
+        verteilerQuellen: 'Gästen und Medien',
+        verteilerSpalte: 'Gäste, Medien'
       }
     },
     en: {
@@ -176,7 +183,9 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         last: 'Last stay',
         nameExample: 'e.g. Muster family or Anna Muster',
         noteExample: 'e.g. regular guest, likes the ground-floor apartment',
-        listHint: 'Every guest with contact details and stays.'
+        listHint: 'Every guest with contact details and stays.',
+        listSources: 'guests and media',
+        listColumn: 'Guests, media'
       }
     }
   }
@@ -280,7 +289,7 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     'Zuordnen: Firmen, Personen, [O.pl] …',
     'Assign: companies, people, [o.pl] …'
   ],
-  'Clubs, Festivals, Medien': ['[O.pl], Medien', '[o.Pl], media'],
+  'Clubs, Festivals, Medien': ['[W.verteilerSpalte]', '[w.listColumn]'],
   'Nur Clubs und Festivals.': ['Nur [O.pl].', '[o.Pl] only.'],
   'z. B. Clubs Süddeutschland': ['z. B. [K.pl] Süddeutschland', 'e.g. [k.Pl] southern Germany'],
   'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros sind die der Events dort.':
@@ -298,8 +307,8 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   ],
   'Empfänger für Rundmails aus Clubs, Festivals und Radio/Medien nach Region, Genre, Größe und Buchungen zusammenstellen.':
     [
-      'Empfänger für Rundmails aus [O.plDat] und Medien nach Region, Kategorie, Größe und [A.plDat] zusammenstellen.',
-      'Put together recipients for mailings from [o.pl] and media by region, category, size and [a.pl].'
+      'Empfänger für Rundmails aus [W.verteilerQuellen] nach Region, Größe und [A.plDat] zusammenstellen. Werbung nur mit Einwilligung.',
+      'Put together recipients for mailings from [w.listSources] by region, size and [a.pl]. Advertising only with consent.'
     ],
 
   // Loading, empty and not-found states
@@ -891,6 +900,8 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   'Shows & Gagen': ['[A.pl] & Umsatz', '[a.Pl] & revenue'],
   'Ø {{fee}} pro Show': ['Ø {{fee}} pro [A.sg]', 'Ø {{fee}} per [a.sg]'],
   'Je Band': ['Je [K.sg]', 'Per [k.sg]'],
+  // Verteiler source of the editions (contactList.schema.ts)
+  'Gäste und Kunden': ['[K.pl]', '[k.Pl]'],
   // Bank statements (main app 1.15): a bank „Buchung“ is a Kontoumsatz, not a job or a stay
   'Buchungen filtern…': ['Umsätze filtern…', 'Filter transactions…'],
   'Buchung konnte nicht geändert werden': [
@@ -914,6 +925,10 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
       'Rechnungen zu [A.einem] oder eigenständig erstellen, mit bearbeitbarem Status und Positionen.',
       'Create invoices for [a.a] or standalone, with editable status and line items.'
     ],
+  'Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen': [
+    '[A.Sg] im Ausland am {{formatShortDate}}: A1-Bescheinigung noch offen',
+    '[a.Sg] abroad on {{formatShortDate}}: A1 certificate still open'
+  ],
   'MwSt.-Satz der Gage (%)': ['MwSt.-Satz (%)', 'VAT rate (%)'],
   'z. B. Telefonat mit dem Veranstalter': [
     'z. B. Telefonat mit [K.dem]',
@@ -955,13 +970,12 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
  * archive, show folders, the map). The guard test accepts them without an entry.
  */
 export const KEPT_AS_IS: ReadonlySet<string> = new Set([
-  // Eigene Events (module production) and papers for shows abroad (module tours): hidden in
+  // Eigene Events (module production): hidden in
   // the general and rental editions
   'Eigenes Event',
   'Eigene Events',
   'Festivals und Konzerte, die ihr selbst veranstaltet',
   'Ihr veranstaltet selbst: Die Rechnung des Acts kommt zu euch, „Rechnung“ und „Gage bezahlt“ hakt ihr im Event unter „Acts & Advancing“ ab. Tickets meldet ihr dort einmal fürs ganze Event.',
-  'Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen',
   'Gage & Tickets',
   // Reads a concert contract: shown only with the contract module (DocumentTable)
   'Vertrag einlesen: Veranstalter, Ansprechpartner und Deal übernehmen',

@@ -23,12 +23,18 @@ import {
   type ContactListFilters
 } from '../../../../main/api/schemas/contactList.schema'
 import { t } from '../../../../main/i18n/translate'
-import { isFieldShown, isModuleShown } from '../../../../main/edition/edition'
+import { currentEdition, isFieldShown, isModuleShown } from '../../../../main/edition/edition'
 
 // Branchenprofil (clone): without the festivals module clubs and festivals are one list
 // (Einsatzorte; in rental Ferienwohnungen and Zimmer), so one toggle picks both kinds
-const SHOWN_KINDS = ListKind.options.filter(
-  (kind) => kind !== 'festival' || isModuleShown('festivals')
+// Guests or customers outside the music edition; the rental edition's units are its own, so
+// they are no source there
+const SHOWN_KINDS = ListKind.options.filter((kind) =>
+  kind === 'festival'
+    ? isModuleShown('festivals')
+    : kind === 'customer'
+      ? currentEdition() !== 'music'
+      : kind !== 'venue' || currentEdition() !== 'rental'
 )
 const venueKinds = (kinds: ListKind[]): ListKind[] =>
   isModuleShown('festivals')

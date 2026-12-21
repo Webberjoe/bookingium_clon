@@ -248,6 +248,22 @@ export function RentalUnitDialog({
             />
           </section>
 
+          <section className="space-y-1.5">
+            <Label htmlFor="unit-arrival-info">{t('Anreiseinfos')}</Label>
+            <Textarea
+              id="unit-arrival-info"
+              rows={4}
+              value={form.arrivalInfo}
+              placeholder={t(
+                'z. B. Anfahrt, Parkplatz, Schlüsselbox mit Code, WLAN-Name und Passwort, Hausregeln'
+              )}
+              onChange={(event) => set('arrivalInfo', event.target.value)}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t('Steht in der Mail mit den Anreiseinfos, die der Gast vor der Anreise bekommt.')}
+            </p>
+          </section>
+
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">{t('Adresse (optional)')}</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_6rem_1fr]">

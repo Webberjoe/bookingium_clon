@@ -164,6 +164,8 @@ export const RentalUnitDetails = z.object({
   checkInFrom: z.string().trim().max(50),
   checkOutUntil: z.string().trim().max(50),
   description: z.string().trim().max(4000),
+  /** Sent to the guest before arrival: how to get there, keys, WLAN, house rules */
+  arrivalInfo: z.string().trim().max(4000).default(''),
   /** The unit's colour (#RRGGBB) in the plan and lists; null: one from its id */
   color: z
     .string()
@@ -198,6 +200,7 @@ export const EMPTY_UNIT_DETAILS: RentalUnitDetails = {
   checkInFrom: '',
   checkOutUntil: '',
   description: '',
+  arrivalInfo: '',
   color: null
 }
 
@@ -534,7 +537,9 @@ CREATE TABLE IF NOT EXISTS rental_guest (
     check_out_until: "TEXT NOT NULL DEFAULT ''",
     description: "TEXT NOT NULL DEFAULT ''",
     // 2026.12.4: a colour the host picks
-    color: 'TEXT'
+    color: 'TEXT',
+    // 2026.12.9: Anreiseinfos sent to the guest
+    arrival_info: "TEXT NOT NULL DEFAULT ''"
   })
 }
 

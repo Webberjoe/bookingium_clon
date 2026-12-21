@@ -4,6 +4,7 @@ import { db } from '../db'
 import { schema } from '../db/schema'
 import { notArchived } from './archiveFilter'
 import { genresByOwner, genresSql } from './genres'
+import { currentEdition } from '../edition/edition'
 
 // Company kinds that are Verteiler sources of their own
 const SOURCE_COMPANY_KINDS = ['media', 'corporate']
@@ -254,7 +255,51 @@ export class ContactListRepository {
         bookings: []
       }))
 
-    return [...venueSources, ...mediaSources]
+    // Branchenprofil (clone): a host's units are its own, no Verteiler source
+    const ownUnits = currentEdition() === 'rental'
+    return [...(ownUnits ? [] : venueSources), ...mediaSources, ...this.customerSources()]
+  }
+
+  /**
+   * Branchenprofil (clone): the guests or customers of the rental and general editions - a band
+   * whose own company holds the address (rental/RentalGuestService.ts). Its bookings are its
+   * own, so "gebucht" finds the regulars. None in the music edition.
+   */
+  private customerSources(): ListSource[] {
+    if (currentEdition() === 'music') return []
+    const bookings = new Map<number, ListSource['bookings']>()
+    for (const row of db
+      .select({ bandId: schema.deal_memo.band_id })
+      .from(schema.deal_memo)
+      .where(and(notArchived(), sql`${schema.deal_memo.status} <> 'cancelled'`))
+      .all()) {
+      pushTo(bookings, row.bandId, { bandId: row.bandId, bandGenre: '' })
+    }
+    return db
+      .select()
+      .from(schema.band)
+      .innerJoin(schema.company, eq(schema.band.company_id, schema.company.id))
+      .leftJoin(schema.address, eq(schema.company.address_id, schema.address.id))
+      .leftJoin(schema.contact, eq(schema.company.contact_id, schema.contact.id))
+      .orderBy(schema.band.name)
+      .all()
+      .map(({ band, address, contact }) => ({
+        id: band.id,
+        name: band.name,
+        kind: 'customer',
+        capacity: null,
+        genres: '',
+        city: address?.city ?? '',
+        state: address?.state ?? '',
+        zipCode: address?.zip_code ?? '',
+        country: address?.country ?? '',
+        countryCode: address?.country_code ?? '',
+        email: contact?.email ?? '',
+        promoter: null,
+        members: [],
+        lopros: [],
+        bookings: bookings.get(band.id) ?? []
+      }))
   }
 
   /** Lower-case emails of every contact marked "Keine Werbung" */

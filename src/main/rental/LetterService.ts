@@ -1,0 +1,136 @@
+// Branchenprofil (clone): gathers what a letter or mail of a booking (rental) or a job (general)
+// says - host, guest or customer, unit or place, dates, price, deposits (letterText.ts).
+
+import { getSqlite } from '../db'
+import { currentEdition } from '../edition/edition'
+import { localIsoDate } from '../services/OpenItemsService'
+import { getGuest } from './RentalGuestService'
+import { getStay, getUnitDetails, lodgingVatRate, quoteOf } from './RentalStayService'
+import type { EditionLetter, LetterParty } from './letterText'
+
+type AddressRow = {
+  street: string | null
+  street_number: string | null
+  zip_code: string | null
+  city: string | null
+  country: string | null
+}
+
+function addressLines(row: AddressRow | undefined): string[] {
+  if (!row) return []
+  return [
+    [row.street, row.street_number].filter(Boolean).join(' '),
+    [row.zip_code, row.city].filter(Boolean).join(' '),
+    row.country ?? ''
+  ].filter((line) => line.trim() !== '')
+}
+
+/** The invoicing company: the host of the rental edition, the business of the general one */
+function host(): { party: LetterParty; logoPath: string | null } | null {
+  const row = getSqlite()
+    .prepare(
+      `SELECT c.name, c.vat_id, c.logo_path, a.street, a.street_number, a.zip_code, a.city,
+              a.country, k.email, k.phone
+       FROM company c LEFT JOIN address a ON a.id = c.address_id
+       LEFT JOIN contact k ON k.id = c.contact_id
+       WHERE c.is_default_for_invoicing = 1 LIMIT 1`
+    )
+    .get() as
+    | (AddressRow & {
+        name: string
+        vat_id: string
+        logo_path: string
+        email: string | null
+        phone: string | null
+      })
+    | undefined
+  if (!row) return null
+  return {
+    party: {
+      name: row.name,
+      lines: addressLines(row),
+      email: row.email ?? '',
+      phone: row.phone ?? '',
+      vatId: row.vat_id,
+      country: row.country ?? ''
+    },
+    logoPath: row.logo_path || null
+  }
+}
+
+/** A booking's or job's letter data; null when there is no such deal memo */
+export function letterOf(dealMemoId: number): EditionLetter | null {
+  const sqlite = getSqlite()
+  const memo = sqlite
+    .prepare(
+      `SELECT d.id, d.name, d.date, d.status, d.band_id, d.venue_id, d.guarantee_cents,
+              d.guarantee_vat_rate, v.name AS venue_name, a.street, a.street_number, a.zip_code,
+              a.city, a.country
+       FROM deal_memo d LEFT JOIN venue v ON v.id = d.venue_id
+       LEFT JOIN address a ON a.id = v.address_id WHERE d.id = ?`
+    )
+    .get(dealMemoId) as
+    | (AddressRow & {
+        id: number
+        name: string
+        date: string
+        status: string
+        band_id: number | null
+        venue_id: number | null
+        guarantee_cents: number | null
+        guarantee_vat_rate: number | null
+        venue_name: string | null
+      })
+    | undefined
+  if (!memo) return null
+  const edition = currentEdition() === 'rental' ? 'rental' : 'general'
+  const stay = edition === 'rental' ? getStay(dealMemoId) : null
+  const unit = edition === 'rental' && memo.venue_id ? getUnitDetails(memo.venue_id) : null
+  const guest = memo.band_id ? getGuest(memo.band_id) : null
+  const deposits = sqlite
+    .prepare(
+      `SELECT amount_cents, due_date FROM deal_memo_deposit
+       WHERE deal_memo_id = ? AND amount_cents > 0 ORDER BY position`
+    )
+    .all(dealMemoId) as Array<{ amount_cents: number; due_date: string | null }>
+  const own = host()
+  return {
+    edition,
+    dealMemoId,
+    name: memo.name,
+    status: memo.status,
+    date: memo.date,
+    departure: stay?.departure ?? null,
+    nights: stay?.nights ?? null,
+    place: memo.venue_name ? { name: memo.venue_name, lines: addressLines(memo) } : null,
+    checkInFrom: unit?.checkInFrom ?? '',
+    checkOutUntil: unit?.checkOutUntil ?? '',
+    adults: stay?.adults ?? 0,
+    children: stay?.childrenAges.length ?? 0,
+    pets: stay?.pets ?? 0,
+    channelRef: stay?.channelRef ?? '',
+    netCents: memo.guarantee_cents,
+    // Without a stored rate: lodging where the host is, 19 % for a job
+    vatRate: memo.guarantee_vat_rate ?? (edition === 'rental' ? lodgingVatRate() : 19),
+    touristTaxCents: edition === 'rental' ? (quoteOf(dealMemoId)?.taxCents ?? null) : null,
+    deposits: deposits.map((row) => ({ amountCents: row.amount_cents, dueDate: row.due_date })),
+    arrivalInfo: unit?.arrivalInfo ?? '',
+    host: own?.party ?? null,
+    recipient: guest
+      ? {
+          name: guest.name,
+          lines: [
+            guest.street,
+            [guest.zipCode, guest.city].filter(Boolean).join(' '),
+            guest.country
+          ].filter((line) => line.trim() !== ''),
+          email: guest.email,
+          phone: guest.phone,
+          vatId: '',
+          country: guest.country
+        }
+      : null,
+    logoPath: own?.logoPath ?? null,
+    today: localIsoDate()
+  }
+}

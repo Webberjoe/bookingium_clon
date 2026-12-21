@@ -32,8 +32,12 @@ const inBackground = process.env.BOOKINGIUM_E2E_BACKGROUND === '1'
 
 /** Shows a window; in the background (e2e) without activating it */
 function present(window: BrowserWindow): void {
-  if (inBackground) window.showInactive()
-  else window.show()
+  if (inBackground) {
+    // Branchenprofil (clone): off screen too, so a run never covers the user's windows; the
+    // page still renders and prints there
+    window.setPosition(-20000, -20000)
+    window.showInactive()
+  } else window.show()
 }
 
 /** Gives a window the focus, except in the background (e2e) */

@@ -20,6 +20,7 @@ import {
   type SavedContactListDto
 } from '../api/schemas/contactList.schema'
 import { toCsv } from '../csv/csv'
+import { isModuleShown } from '../edition/edition'
 
 // Mailing lists (Verteiler). Recipients come from venues, festivals and media
 // companies (radio stations, #80): the source's own address, its
@@ -155,7 +156,8 @@ function candidates(source: ListSource, types: RecipientType[]): Candidate[] {
       role: ''
     })
   }
-  if (wanted('lopro')) {
+  // Branchenprofil (clone): the LoPro is the concert contract's local promoter
+  if (wanted('lopro') && isModuleShown('contract')) {
     for (const loPro of source.lopros) {
       list.push({
         type: 'lopro',

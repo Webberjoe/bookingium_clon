@@ -26,7 +26,8 @@ export type InvoiceCompose = {
 
 /** #120: a compose window for a concert or management contract */
 export type ContractCompose = {
-  contract: 'concert' | 'management'
+  // Branchenprofil (clone): 'letter' is a Buchungs- or Auftragsbestätigung (ipc/editionMail.ts)
+  contract: 'concert' | 'management' | 'letter'
   accountId: string
   pdfPath: string
   fileName: string
