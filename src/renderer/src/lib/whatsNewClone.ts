@@ -4,6 +4,24 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.9': [
+    t(
+      'Vermietung: Buchungsbestätigung zum Drucken oder per Mail an den Gast. Vor der Anreise gehen die Anreiseinfos mit einem Klick raus – Anfahrt, Schlüssel und WLAN tragen Sie einmal bei der Unterkunft ein.'
+    ),
+    t(
+      'Allgemein: Angebot und Auftragsbestätigung zum Drucken oder per Mail, die Vorabklärung mit dem Kunden, und bei Aufträgen im Ausland eine Erinnerung an die A1-Bescheinigung.'
+    ),
+    t('Verteiler: Rundmails an Gäste oder Kunden, z. B. an alle, die schon einmal gebucht haben.'),
+    t(
+      'Kontoauszüge (Menü Finanzen): CAMT, CSV oder das DATEV-PDF importieren und Zahlungen den Rechnungen zuordnen. Die Auswertung zeigt, was bezahlt und was noch offen ist.'
+    ),
+    t(
+      'Belege vom iPhone (HEIC), PDF-Seiten drehen, löschen und zusammenfügen, Rechtsform und Kleinunternehmerregelung bei der eigenen Firma, Signatur unter Rechnungs- und Bestätigungsmails.'
+    ),
+    t(
+      'Musik: Eigene Events (Festival oder Konzert selbst veranstalten), Auslandspapiere je Tour und das Wetter zum Showtag.'
+    )
+  ],
   '2026.12.8': [
     t(
       'Vermietung: Eine Buchungsbestätigung (PDF) füllt die neue Buchung aus – Unterkunft, Zeitraum, Gäste, Preis und der Gast mit Adresse. Per Knopf im Buchungsfenster oder direkt am Mail-Anhang („Als Buchung übernehmen…“).'
