@@ -891,6 +891,10 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   'Shows & Gagen': ['[A.pl] & Umsatz', '[a.Pl] & revenue'],
   'Ø {{fee}} pro Show': ['Ø {{fee}} pro [A.sg]', 'Ø {{fee}} per [a.sg]'],
   'Je Band': ['Je [K.sg]', 'Per [k.sg]'],
+  'Gagen (netto)': ['Umsatz (netto)', 'Revenue (net)'],
+  'Gagen pro Monat (netto)': ['Umsatz pro Monat (netto)', 'Revenue per month (net)'],
+  // Company kind and Verteiler source (main app 1.14.5)
+  'Corporate/Galas': ['Firmenkunden', 'Business clients'],
   'Shows, Gagen und Rechnungen eines Jahres je Band': [
     '[A.pl], Umsatz und Rechnungen eines Jahres je [K.sg]',
     '[a.Pl], revenue and invoices of a year per [k.sg]'
