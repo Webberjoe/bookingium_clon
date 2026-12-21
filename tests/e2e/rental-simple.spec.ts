@@ -6,7 +6,8 @@ import { writeFileSync } from 'fs'
 import { join } from 'path'
 import { createTestUserData, launchApp } from './helpers/launch'
 
-const MUSIC_WORDS = /\b(LoPro|Band|Bands|Show|Shows|Event|Events|Deal|Club|Festival|Tour)\b/
+const MUSIC_WORDS =
+  /\b(LoPro|Band|Bands|Show|Shows|Event|Events|Deal|Club|Festival|Tour|Gagen?|Acts?|Veranstalter)\b/
 
 async function expectNoMusicWords(page: Page): Promise<void> {
   const text = await page.locator('main').innerText()

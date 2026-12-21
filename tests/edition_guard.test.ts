@@ -14,7 +14,7 @@ import { TERMS } from '../src/main/api/terms'
 const ROOT = join(__dirname, '..')
 
 const MUSIC_WORD =
-  /\b(Bands?|Events?|Clubs?|Festivals?|Mitglied(er)?|Technische[rn]? Leiter|TL|Shows?|Show-\w+|Konzert\w*|Auftrittsvertr\w*|Tour(?!ismus)\w*|Booking(?!ium)\w*|Eventname|Bandname)\b/
+  /\b(Bands?|Events?|Clubs?|Festivals?|Mitglied(er)?|Technische[rn]? Leiter|TL|Shows?|Show-\w+|Konzert\w*|Auftrittsvertr\w*|Tour(?!ismus)\w*|Booking(?!ium)\w*|Eventname|Bandname|Gagen?\w*|Acts?|Veranstalter\w*)\b/
 
 /** Source files of modules the general edition hides as a whole (edition/edition.ts) */
 const MUSIC_ONLY_FILES = [
@@ -42,7 +42,11 @@ const MUSIC_ONLY_FILES = [
   /PrintPage/,
   /AvailabilityPage/,
   /components\/production\//,
-  /pages\/Production/
+  /pages\/Production/,
+  /production\.schema/,
+  // modules settlement and advancing, hidden in the general and rental editions
+  /SettlementTab/,
+  /AdvancingTab/
 ]
 
 function sourceFiles(dir: string, out: string[] = []): string[] {

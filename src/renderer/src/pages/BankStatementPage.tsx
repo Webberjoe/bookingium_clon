@@ -253,7 +253,8 @@ export default function BankStatementPage() {
       <DataTable
         columns={columns}
         data={listRows(bookings.data)}
-        itemLabel={{ singular: t('Buchung'), plural: t('Buchungen') }}
+        // Branchenprofil (clone): not „Buchungen“, which the editions read as their jobs/bookings
+        itemLabel={{ singular: t('Kontoumsatz'), plural: t('Kontoumsätze') }}
         hasMore={bookings.hasNextPage ?? false}
         isLoadingMore={bookings.isFetchingNextPage}
         onLoadMore={() => void bookings.fetchNextPage()}

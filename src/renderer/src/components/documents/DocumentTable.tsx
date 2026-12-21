@@ -51,6 +51,7 @@ import {
   type DocumentSortKey
 } from './documentSort'
 import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 import { StaffShareButton } from '@/components/staff/StaffShareButton'
 
 /**
@@ -326,7 +327,8 @@ export function DocumentTable({
               <td className="px-3 py-2 whitespace-nowrap">{formatShortDate(doc.uploadedAt)}</td>
               <td className="px-3 py-2">
                 <div className="flex items-center justify-end gap-1">
-                  {!readOnly && isReadableContract(doc) && (
+                  {/* Branchenprofil (clone): reads a concert contract */}
+                  {!readOnly && isModuleShown('contract') && isReadableContract(doc) && (
                     <Button
                       variant="ghost"
                       size="sm"

@@ -3,6 +3,9 @@
 
 export const bankStatementsEn: Record<string, string> = {
   Kontoauszüge: 'Bank statements',
+  // Branchenprofil (clone)
+  Kontoumsatz: 'Transaction',
+  Kontoumsätze: 'Transactions',
   'Kontoauszüge importieren und Zahlungen zuordnen': 'Import bank statements and match payments',
   'Zahlungseingänge den Rechnungen, Abbuchungen den Belegen zuordnen. CAMT (XML oder ZIP) oder CSV deiner Bank oder das PDF „Bank Kontoumsätze“ aus DATEV importieren.':
     "Match incoming payments to invoices and debits to receipts. Import your bank's CAMT (XML or ZIP) or CSV, or DATEV's “Bank Kontoumsätze” PDF.",
@@ -22,7 +25,6 @@ export const bankStatementsEn: Record<string, string> = {
   'Sicherer Treffer': 'Sure match',
   'Möglicher Treffer': 'Possible match',
   'Auch zugeordnete und ignorierte': 'Include matched and ignored',
-  Buchung: 'Transaction',
   'Buchungen filtern…': 'Filter transactions…',
   Gegenseite: 'Counterparty',
   Verwendungszweck: 'Payment reference',
