@@ -7,6 +7,7 @@ import { setEdition } from '../src/main/edition/edition'
 import { editionText } from '../src/main/edition/dictionary'
 import { getStay, getUnit, getUnitDetails, saveUnit } from '../src/main/rental/RentalStayService'
 import { createGuest, getGuest, listGuests, saveGuest } from '../src/main/rental/RentalGuestService'
+import { CompanyRepository } from '../src/main/repositories/CompanyRepository'
 import {
   createUnit,
   deleteUnit,
@@ -85,6 +86,21 @@ describe('guests', () => {
       city: 'München',
       bookings: 0
     })
+  })
+
+  it('lists a guest under Gäste, not under Firmen, in the rental edition only', async () => {
+    await createGuest({ ...EMPTY_GUEST, name: 'Gast Firmenliste' })
+    const names = async () =>
+      (await new CompanyRepository().getAllPaginated({ page: 1, pageSize: 500 })).items.map(
+        (row) => row.name
+      )
+    setEdition('rental')
+    try {
+      expect(await names()).not.toContain('Gast Firmenliste')
+    } finally {
+      setEdition('music')
+    }
+    expect(await names()).toContain('Gast Firmenliste')
   })
 
   it('gives a guest whose company others share a company of its own', async () => {

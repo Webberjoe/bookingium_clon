@@ -519,6 +519,69 @@
       "when": 1796295214829,
       "tag": "0073_agency_options",
       "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "6",
+      "when": 1796315571824,
+      "tag": "0074_company_legal_form",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "6",
+      "when": 1796316429879,
+      "tag": "0075_production",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "6",
+      "when": 1796318623882,
+      "tag": "0076_production_passes_shifts_tickets",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "6",
+      "when": 1796320996746,
+      "tag": "0077_production_ticket_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "6",
+      "when": 1796817721576,
+      "tag": "0078_company_kind_corporate",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "6",
+      "when": 1796917695166,
+      "tag": "0079_trip_report_fields",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "6",
+      "when": 1797000155234,
+      "tag": "0080_bank_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "6",
+      "when": 1797341247901,
+      "tag": "0081_tour_papers",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "6",
+      "when": 1797587226051,
+      "tag": "0082_bank_auto_ignored",
+      "breakpoints": true
     }
   ]
 }

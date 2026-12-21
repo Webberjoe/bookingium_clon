@@ -14,10 +14,12 @@ import {
   House,
   Inbox,
   Landmark,
+  ArrowLeftRight,
   LayoutDashboard,
   Luggage,
   Mails,
   Map as MapIcon,
+  PartyPopper,
   MapPin,
   Music2,
   Plane,
@@ -108,6 +110,13 @@ export const ROUTES = {
     icon: ClipboardList,
     shortcut: '4'
   },
+  // Own events (festivals, shows) we promote: line-up, timetable, advancing, duties, budget
+  productions: {
+    path: '/productions',
+    title: t('Eigene Events'),
+    group: t('Planung'),
+    icon: PartyPopper
+  },
   // Bands by day: shows, options, other agencies' bookings and Sperrtermine
   availability: {
     path: '/availability',
@@ -128,6 +137,12 @@ export const ROUTES = {
   },
   // #225
   receipts: { path: '/receipts', title: t('Belege'), group: t('Finanzen'), icon: Receipt },
+  bankStatements: {
+    path: '/bank-statements',
+    title: t('Kontoauszüge'),
+    group: t('Finanzen'),
+    icon: ArrowLeftRight
+  },
   trips: { path: '/trips', title: t('Reisekosten'), group: t('Finanzen'), icon: Plane },
   // Shows, fees and invoices of a year; closed in staff access
   reports: { path: '/reports', title: t('Auswertung'), group: t('Finanzen'), icon: ChartColumn },
@@ -188,7 +203,8 @@ const ROUTE_MODULES: Partial<Record<string, EditionModule>> = {
   [ROUTES.tours.path]: 'tours',
   [ROUTES.releases.path]: 'releases',
   [ROUTES.occupancy.path]: 'occupancy',
-  [ROUTES.availability.path]: 'availability'
+  [ROUTES.availability.path]: 'availability',
+  [ROUTES.productions.path]: 'production'
 }
 
 /** Whether a page is part of the current edition; fixed per page load, so fine at module scope */

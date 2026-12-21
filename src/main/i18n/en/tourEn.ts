@@ -27,5 +27,22 @@ export const tourEn: Record<string, string> = {
   '{{count}} Shows in der Tour': '{{count}} shows in the tour',
   ' · 1 wechselt aus einer anderen Tour': ' · 1 moves from another tour',
   ' · {{count}} wechseln aus einer anderen Tour': ' · {{count}} move from another tour',
-  ' · ohne Shows verschwindet die Tour': ' · without shows the tour disappears'
+  ' · ohne Shows verschwindet die Tour': ' · without shows the tour disappears',
+  'A1-Bescheinigung': 'A1 certificate',
+  'Alle erledigt.': 'All done.',
+  Arbeitserlaubnis: 'Work permit',
+  'Art des Papiers': 'Kind of paper',
+  Auslandspapiere: 'Papers abroad',
+  'Carnet ATA': 'ATA carnet',
+  'Fällig bis': 'Due by',
+  'Für Shows im Ausland: A1, Visum, Carnet, Arbeitserlaubnis. Sind alle erledigt, entfällt der offene Punkt bei jeder Show der Tour.':
+    'For shows abroad: A1, visa, carnet, work permit. Once all are done, the open point goes for every show of the tour.',
+  'Papier konnte nicht gespeichert werden': 'Paper could not be saved',
+  'Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen':
+    'Show abroad on {{formatShortDate}}: papers (A1, visa, carnet …) still open',
+  Visum: 'Visa',
+  'Wofür, z. B. „Schweiz, alle Musiker“': 'What for, e.g. “Switzerland, all musicians”',
+  '{{label}} entfernen': 'Remove {{label}}',
+  '{{label}} erledigt': '{{label}} done',
+  '{{open}} von {{total}} offen': '{{open}} of {{total}} open'
 }

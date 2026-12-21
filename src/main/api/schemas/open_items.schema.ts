@@ -17,6 +17,8 @@ export const OpenItemKind = z.enum([
   'registration',
   'block',
   'arrival',
+  // a confirmed show abroad soon whose papers (A1, visa, carnet …) are not done
+  'papers',
   // a held date (Option) runs out within OPTION_WARN_DAYS or has run out
   'option'
 ])

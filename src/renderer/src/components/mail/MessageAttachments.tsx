@@ -27,8 +27,8 @@ const mayBeEInvoice = (a: Attachments[number]): boolean =>
 /** #225: what can become a receipt: PDF, e-invoice XML, or a photo */
 const mayBeReceipt = (a: Attachments[number]): boolean =>
   mayBeEInvoice(a) ||
-  /\.(jpe?g|png)$/i.test(a.filename ?? '') ||
-  /image\/(jpeg|png)/i.test(a.contentType)
+  /\.(jpe?g|png|heic|heif)$/i.test(a.filename ?? '') ||
+  /image\/(jpeg|png|heic|heif)/i.test(a.contentType)
 
 /** #289: what can be a label copy: an Excel workbook or a PDF report */
 const mayBeLabelCopy = (a: { filename: string | null }): boolean =>

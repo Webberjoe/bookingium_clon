@@ -52,3 +52,29 @@ export type SetManyEventStepsInput = z.infer<typeof SetManyEventStepsInput>
 /** The steps that changed: undoing them puts back exactly what was before */
 export const SetManyEventStepsResult = z.object({ changed: z.array(EventStepRef) })
 export type SetManyEventStepsResult = z.infer<typeof SetManyEventStepsResult>
+
+/** What a paper of a tour abroad is */
+export const TourPaperKind = z.enum(['a1', 'visa', 'carnet', 'work_permit', 'other'])
+export type TourPaperKind = z.infer<typeof TourPaperKind>
+
+export const TourPaperDto = z.object({
+  id: z.number(),
+  tour: z.string(),
+  kind: TourPaperKind,
+  note: z.string(),
+  dueDate: z.string().nullable(),
+  /** When it was ticked done (UTC timestamp), null = open */
+  doneAt: z.string().nullable()
+})
+export type TourPaperDto = z.infer<typeof TourPaperDto>
+
+export const AddTourPaperInput = z.object({
+  tour: z.string().trim().min(1),
+  kind: TourPaperKind,
+  note: z.string().trim().default(''),
+  dueDate: z.string().date().nullable().default(null)
+})
+export type AddTourPaperInput = z.infer<typeof AddTourPaperInput>
+
+export const SetTourPaperDoneInput = z.object({ id: z.number(), done: z.boolean() })
+export type SetTourPaperDoneInput = z.infer<typeof SetTourPaperDoneInput>

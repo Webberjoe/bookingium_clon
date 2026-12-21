@@ -23,7 +23,23 @@ import {
   type ContactListFilters
 } from '../../../../main/api/schemas/contactList.schema'
 import { t } from '../../../../main/i18n/translate'
-import { isFieldShown } from '../../../../main/edition/edition'
+import { isFieldShown, isModuleShown } from '../../../../main/edition/edition'
+
+// Branchenprofil (clone): without the festivals module clubs and festivals are one list
+// (Einsatzorte; in rental Ferienwohnungen and Zimmer), so one toggle picks both kinds
+const SHOWN_KINDS = ListKind.options.filter(
+  (kind) => kind !== 'festival' || isModuleShown('festivals')
+)
+const venueKinds = (kinds: ListKind[]): ListKind[] =>
+  isModuleShown('festivals')
+    ? kinds
+    : kinds.includes('venue')
+      ? [...new Set<ListKind>([...kinds, 'festival'])]
+      : kinds.filter((kind) => kind !== 'festival')
+// The LoPro is the local promoter named in the concert contract
+const SHOWN_RECIPIENT_TYPES = RecipientType.options.filter(
+  (type) => type !== 'lopro' || isModuleShown('contract')
+)
 
 /** The filters of a filter-based mailing list, beside the table */
 export function ContactListFilterPanel({
@@ -56,9 +72,9 @@ export function ContactListFilterPanel({
           size="sm"
           className="flex-wrap justify-start"
           value={filters.kinds}
-          onValueChange={(value) => onChange({ kinds: value as ListKind[] })}
+          onValueChange={(value) => onChange({ kinds: venueKinds(value as ListKind[]) })}
         >
-          {ListKind.options.map((kind) => (
+          {SHOWN_KINDS.map((kind) => (
             <ToggleGroupItem key={kind} value={kind}>
               {LIST_KIND_LABELS[kind]}
             </ToggleGroupItem>
@@ -79,7 +95,7 @@ export function ContactListFilterPanel({
           value={filters.recipientTypes}
           onValueChange={(value) => onChange({ recipientTypes: value as RecipientType[] })}
         >
-          {RecipientType.options.map((type) => (
+          {SHOWN_RECIPIENT_TYPES.map((type) => (
             <ToggleGroupItem key={type} value={type}>
               {RECIPIENT_TYPE_LABELS[type]}
             </ToggleGroupItem>

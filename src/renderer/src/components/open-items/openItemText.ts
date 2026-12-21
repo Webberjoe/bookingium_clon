@@ -15,6 +15,7 @@ export function openItemTab(
   if (item.kind === 'registration' || item.kind === 'block' || item.kind === 'arrival')
     return 'overview'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
+  if (item.kind === 'papers') return 'advancing'
   return 'financials'
 }
 
@@ -93,6 +94,10 @@ export function openItemText(item: OpenItemDto, today: string): string {
     case 'block':
       return t('Anreise am {{date}}: in den anderen Kanälen noch nicht gesperrt', {
         date: formatShortDate(item.eventDate)
+      })
+    case 'papers':
+      return t('Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen', {
+        formatShortDate: formatShortDate(item.eventDate)
       })
     case 'option': {
       const what = item.optionRank ? t('{{rank}}. Option', { rank: item.optionRank }) : t('Option')

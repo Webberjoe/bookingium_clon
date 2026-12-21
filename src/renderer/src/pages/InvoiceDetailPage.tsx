@@ -12,6 +12,8 @@ import { InvoiceDatevCreatedCard } from '@/components/invoice/InvoiceDatevCreate
 import { DatevCancellationDialog } from '@/components/invoice/DatevCancellationDialog'
 import { useStaffAccess } from '@/hooks/useStaffAccess'
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge'
+import { PaymentBadge } from '@/components/PaymentBadge'
+import { toCents } from '../../../main/einvoice/amounts'
 import { EInvoiceStatus } from '@/components/invoice/EInvoiceStatus'
 import { InvoiceMailsCard } from '@/components/invoice/InvoiceMailsCard'
 import { FollowUpButton, RecordFollowUps } from '@/components/follow-ups/RecordFollowUps'
@@ -133,6 +135,13 @@ export default function InvoiceDetailPage() {
                 kind={invoice.kind}
                 cancelsInvoiceNumber={invoice.cancelsInvoiceNumber}
               />
+              {invoice.status !== 'paid' && (
+                <PaymentBadge
+                  paidCents={toCents(invoice.paidAmount)}
+                  totalCents={toCents(invoice.totalGrossAmount)}
+                  currency={invoice.currency}
+                />
+              )}
             </div>
             <p className="mt-1 text-sm text-muted-foreground">
               {[

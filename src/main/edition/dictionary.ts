@@ -285,7 +285,7 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   'z. B. Clubs Süddeutschland': ['z. B. [K.pl] Süddeutschland', 'e.g. [k.Pl] southern Germany'],
   'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros sind die der Events dort.':
     [
-      'Keine Auswahl: alle. Hauptadresse ist die E-Mail [O.des] oder Senders.',
+      'Keine Auswahl: alle. Hauptadresse ist die E-Mail [O.des] oder des Senders.',
       'No selection: all. The main address is the email of the [o.sg] or station.'
     ],
   'Keine Genres. Bei Clubs, Festivals, Radio/Medien und Bands eintragen.': [
@@ -887,6 +887,47 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     ],
 
   // Auswertung (main app 1.13)
+  // Auswertung around payments (main app 1.16)
+  'Shows & Gagen': ['[A.pl] & Umsatz', '[a.Pl] & revenue'],
+  'Ø {{fee}} pro Show': ['Ø {{fee}} pro [A.sg]', 'Ø {{fee}} per [a.sg]'],
+  'Je Band': ['Je [K.sg]', 'Per [k.sg]'],
+  // Bank statements (main app 1.15): a bank „Buchung“ is a Kontoumsatz, not a job or a stay
+  'Buchungen filtern…': ['Umsätze filtern…', 'Filter transactions…'],
+  'Buchung konnte nicht geändert werden': [
+    'Umsatz konnte nicht geändert werden',
+    'Could not change the transaction'
+  ],
+  'Buchung konnte nicht zugeordnet werden': [
+    'Umsatz konnte nicht zugeordnet werden',
+    'Could not match the transaction'
+  ],
+  '{{added}} neue Buchungen, {{skipped}} schon vorhanden': [
+    '{{added}} neue Umsätze, {{skipped}} schon vorhanden',
+    '{{added}} new transactions, {{skipped}} already there'
+  ],
+  '{{count}} Buchungen zugeordnet': [
+    '{{count}} Umsätze zugeordnet',
+    '{{count}} transactions matched'
+  ],
+  'Eventbezogene oder eigenständige Rechnungen mit bearbeitbarem Status und Positionen erstellen.':
+    [
+      'Rechnungen zu [A.einem] oder eigenständig erstellen, mit bearbeitbarem Status und Positionen.',
+      'Create invoices for [a.a] or standalone, with editable status and line items.'
+    ],
+  'MwSt.-Satz der Gage (%)': ['MwSt.-Satz (%)', 'VAT rate (%)'],
+  'z. B. Telefonat mit dem Veranstalter': [
+    'z. B. Telefonat mit [K.dem]',
+    'e.g. phone call with [k.the]'
+  ],
+  'Bis wann der Veranstalter den Termin hält. Drei Tage vorher steht die Option unter „Offene Punkte“.':
+    [
+      'Bis wann der Termin vorgemerkt bleibt. Drei Tage vorher steht die Option unter „Offene Punkte“.',
+      'Until when the date stays reserved. Three days before, the option shows under “Open items”.'
+    ],
+  'Gagen (netto)': ['Umsatz (netto)', 'Revenue (net)'],
+  'Gagen pro Monat (netto)': ['Umsatz pro Monat (netto)', 'Revenue per month (net)'],
+  // Company kind and Verteiler source (main app 1.14.5)
+  'Corporate/Galas': ['Firmenkunden', 'Business clients'],
   'Shows, Gagen und Rechnungen eines Jahres je Band': [
     '[A.pl], Umsatz und Rechnungen eines Jahres je [K.sg]',
     '[a.Pl], revenue and invoices of a year per [k.sg]'
@@ -914,6 +955,16 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
  * archive, show folders, the map). The guard test accepts them without an entry.
  */
 export const KEPT_AS_IS: ReadonlySet<string> = new Set([
+  // Eigene Events (module production) and papers for shows abroad (module tours): hidden in
+  // the general and rental editions
+  'Eigenes Event',
+  'Eigene Events',
+  'Festivals und Konzerte, die ihr selbst veranstaltet',
+  'Ihr veranstaltet selbst: Die Rechnung des Acts kommt zu euch, „Rechnung“ und „Gage bezahlt“ hakt ihr im Event unter „Acts & Advancing“ ab. Tickets meldet ihr dort einmal fürs ganze Event.',
+  'Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen',
+  'Gage & Tickets',
+  // Reads a concert contract: shown only with the contract module (DocumentTable)
+  'Vertrag einlesen: Veranstalter, Ansprechpartner und Deal übernehmen',
   // The rental edition's channel names (Booking.com) - no music noun
   'Provision Booking.com / Airbnb (%)',
   '{{percent}} % bei Booking.com und Airbnb',

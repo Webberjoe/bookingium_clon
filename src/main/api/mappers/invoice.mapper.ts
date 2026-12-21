@@ -49,6 +49,9 @@ const EMPTY_SNAPSHOT: InvoicePartySnapshotEntity = {
   tax_number: '',
   commercial_register_no: '',
   register_court: '',
+  legal_form: '',
+  vat_regime: 'regular',
+  representatives: '',
   website: '',
   account_holder: '',
   bank_name: '',
@@ -64,6 +67,9 @@ const EMPTY_SNAPSHOT: InvoicePartySnapshotEntity = {
 }
 
 type InvoiceWithRelations = InvoiceEntity & {
+  paid_cents?: number
+  datev_sent_at?: string | null
+  datev_any?: number
   cancelsInvoice?: { id: number; invoice_number: number | null; issue_date: string } | null
   cancelledBy?: { id: number; invoice_number: number | null } | null
   company?: CompanyEntity | null
@@ -119,6 +125,14 @@ export class InvoiceMapper {
       subtotalTaxAmount: fromCents(entity.subtotal_tax_cents),
       totalGrossAmount: fromCents(entity.total_gross_cents),
       totalAmount: fromCents(entity.total_gross_cents),
+      paidAmount: fromCents(entity.paid_cents ?? 0),
+      datev: entity.datev_sent_at
+        ? 'sent'
+        : entity.datev_any
+          ? 'pending'
+          : entity.created_in_datev
+            ? 'external'
+            : 'none',
       emailedAt: entity.emailed_at,
       emailedTo: entity.emailed_to
     }
@@ -205,6 +219,9 @@ export class InvoiceMapper {
       taxNumber: entity.tax_number,
       commercialRegisterNo: entity.commercial_register_no,
       registerCourt: entity.register_court,
+      legalForm: entity.legal_form,
+      vatRegime: entity.vat_regime,
+      representatives: entity.representatives,
       website: entity.website,
       accountHolder: entity.account_holder,
       bankName: entity.bank_name,

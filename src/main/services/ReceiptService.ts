@@ -24,8 +24,8 @@ import {
 } from '../api/schemas/receipt.schema'
 
 export const UNSUPPORTED_RECEIPT_FILE =
-  'Belege können PDF-, XML-, JPG- oder PNG-Dateien sein. Andere Bilder (z. B. HEIC vom iPhone) ' +
-  'bitte vorher als JPG speichern.'
+  'Belege können PDF-, XML-, JPG-, PNG- oder HEIC-Dateien sein. Andere Bilder bitte vorher als ' +
+  'JPG speichern.'
 
 /** Where a receipt's file came from, kept with it */
 export type ReceiptOrigin = { messageId: string | null; mailAccountId: string } | null
@@ -36,7 +36,7 @@ export async function receiptBytes(
 ): Promise<{ bytes: Uint8Array; extension: 'pdf' | 'xml' }> {
   const kind = receiptFileKind(bytes)
   if (kind === 'pdf' || kind === 'xml') return { bytes, extension: kind }
-  if (kind === 'jpeg' || kind === 'png') {
+  if (kind === 'jpeg' || kind === 'png' || kind === 'heic') {
     try {
       return { bytes: await imageToPdf(bytes, kind), extension: 'pdf' }
     } catch {
@@ -96,7 +96,7 @@ export class ReceiptService {
     return {
       sourceName,
       isEInvoice: invoice !== null,
-      isImage: kind === 'jpeg' || kind === 'png',
+      isImage: kind === 'jpeg' || kind === 'png' || kind === 'heic',
       readFromText: guess !== null,
       supplierVatId: invoice?.vatId || guess?.supplierVatId || '',
       fields,

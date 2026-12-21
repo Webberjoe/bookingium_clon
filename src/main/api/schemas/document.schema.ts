@@ -113,6 +113,29 @@ export const UpdateDocumentInput = z.object({
 
 export type UpdateDocumentInput = z.infer<typeof UpdateDocumentInput>
 
+/** The pages a PDF document keeps, in order, each with its added quarter turns */
+export const EditPdfPagesInput = z.object({
+  id: z.number(),
+  pages: z
+    .array(
+      z.object({
+        index: z.number().int().min(0),
+        rotate: z.union([z.literal(0), z.literal(90), z.literal(180), z.literal(270)])
+      })
+    )
+    .min(1)
+})
+
+export type EditPdfPagesInput = z.infer<typeof EditPdfPagesInput>
+
+/** Several PDF documents put into one new document of the owner, in the given order */
+export const MergePdfsInput = DocumentOwnerInput.extend({
+  documentIds: z.array(z.number()).min(2),
+  fileName: z.string().trim().min(1)
+})
+
+export type MergePdfsInput = z.infer<typeof MergePdfsInput>
+
 /** Longest display name the lists can show without cutting the extension off */
 export const DOCUMENT_DISPLAY_NAME_MAX = 120
 

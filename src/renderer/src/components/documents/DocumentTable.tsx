@@ -7,6 +7,7 @@ import {
   FolderOpen,
   Link2,
   Pencil,
+  RotateCw,
   ScanText,
   Trash2
 } from 'lucide-react'
@@ -36,6 +37,8 @@ import { openDocument, revealDocument } from './documentFiles'
 import { DocumentLinksDialog } from './DocumentLinksDialog'
 import { isReadableContract, LINK_KIND_LABELS, linkLabel } from './documentLinks'
 import { RecordLink } from './RecordLink'
+import { PdfPagesDialog } from './PdfPagesDialog'
+import { isPdfName } from './pdfTools'
 import { ShowFolderDialog } from '@/components/show-folder/ShowFolderDialog'
 import {
   DEFAULT_DOCUMENT_SORT,
@@ -48,6 +51,7 @@ import {
   type DocumentSortKey
 } from './documentSort'
 import { t } from '../../../../main/i18n/translate'
+import { isModuleShown } from '../../../../main/edition/edition'
 import { StaffShareButton } from '@/components/staff/StaffShareButton'
 
 /**
@@ -109,6 +113,8 @@ export function DocumentTable({
   const [linking, setLinking] = useState<DocumentDto | null>(null)
   // the event contract being read ("Vertrag einlesen")
   const [reading, setReading] = useState<DocumentDto | null>(null)
+  // the PDF whose pages are being turned or taken out ("Seiten bearbeiten")
+  const [editingPages, setEditingPages] = useState<DocumentDto | EventDocumentDto | null>(null)
 
   const sorted = useMemo(() => sortDocuments(rows, sort, DOCUMENT_TYPE_LABELS), [rows, sort])
 
@@ -321,7 +327,8 @@ export function DocumentTable({
               <td className="px-3 py-2 whitespace-nowrap">{formatShortDate(doc.uploadedAt)}</td>
               <td className="px-3 py-2">
                 <div className="flex items-center justify-end gap-1">
-                  {!readOnly && isReadableContract(doc) && (
+                  {/* Branchenprofil (clone): reads a concert contract */}
+                  {!readOnly && isModuleShown('contract') && isReadableContract(doc) && (
                     <Button
                       variant="ghost"
                       size="sm"
@@ -332,6 +339,19 @@ export function DocumentTable({
                       onClick={() => setReading(doc)}
                     >
                       <ScanText className="h-4 w-4" />
+                    </Button>
+                  )}
+                  {!readOnly && isPdfName(doc.fileName) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title={t('Seiten bearbeiten: drehen oder herausnehmen')}
+                      aria-label={t('Seiten von {{shownName}} bearbeiten', {
+                        shownName: shownName(doc)
+                      })}
+                      onClick={() => setEditingPages(doc)}
+                    >
+                      <RotateCw className="h-4 w-4" />
                     </Button>
                   )}
                   <Button
@@ -394,6 +414,13 @@ export function DocumentTable({
           onOpenChange={(open) => {
             if (!open) setReading(null)
           }}
+        />
+      )}
+      {editingPages && (
+        <PdfPagesDialog
+          document={editingPages}
+          onClose={() => setEditingPages(null)}
+          onSaved={() => onChanged?.()}
         />
       )}
       {linking && (

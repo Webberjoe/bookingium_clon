@@ -108,6 +108,24 @@ export interface DocumentAPI {
      */
     setup?: true | 'datev'
   }>
+  /** The same from the invoice list: the print page is rendered in a hidden window */
+  sendInvoiceToDatevInBackground: (
+    invoiceId: number,
+    category?: DatevCategory
+  ) => Promise<{
+    success: boolean
+    /** The DATEV address it went to */
+    to?: string
+    category?: DatevCategory
+    messageId?: string
+    eInvoice?: EInvoiceCheckDto
+    error?: string
+    /**
+     * Where the error is fixed: true for Einstellungen › E-Mail (no sending account), 'datev'
+     * for Einstellungen › Rechnungen (no DATEV address for the issuing company)
+     */
+    setup?: true | 'datev'
+  }>
   /**
    * #120: email a concert contract (by its deal memo id) or a management contract (by its
    * id) as the PDF of this window, from the "Vertrag" template
@@ -157,6 +175,8 @@ export interface DocumentAPI {
   pickSettlementFile: () => Promise<string | null>
   /** #225: open dialog for receipts (PDF, XML, JPG, PNG), several at once; [] if canceled */
   pickReceiptFiles: () => Promise<string[]>
+  /** Open dialog for a bank statement (CAMT .xml/.zip or CSV); its path, null if canceled */
+  pickBankStatementFile: () => Promise<string | null>
   /** Show-Ordner: the folder of a show, or single files of it ([] when cancelled) */
   pickShowFolder: (mode: 'folder' | 'files') => Promise<string[]>
   /** An error nothing caught, for the local error log (main scrubs it) */

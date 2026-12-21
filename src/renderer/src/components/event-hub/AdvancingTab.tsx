@@ -23,6 +23,7 @@ import {
   type ShowAdvancingDto
 } from '../../../../main/api/schemas/advancing.schema'
 import { ExternalDoneToggle } from './ExternalDoneToggle'
+import { useEventSteps } from '@/hooks/useEventSteps'
 import { t } from '../../../../main/i18n/translate'
 import { localIsoDate } from '../../../../main/utils/localDate'
 
@@ -108,6 +109,7 @@ export function AdvancingTab({ eventId }: { eventId: number }) {
       <section className="space-y-4 rounded-lg border p-4" aria-label={t('Stand')}>
         <h3 className="font-semibold">{t('Stand')}</h3>
         <ExternalDoneToggle eventId={eventId} step="advancing" />
+        <PapersToggle eventId={eventId} />
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor="advancing-status">{t('Status')}</Label>
@@ -251,4 +253,12 @@ export function AdvancingTab({ eventId }: { eventId: number }) {
       )}
     </div>
   )
+}
+
+/** Papers for a show abroad: offered while the point is open, or once it was ticked */
+function PapersToggle({ eventId }: { eventId: number }) {
+  const open = trpcReact.dashboard.openItems.useQuery({ eventId })
+  const { done } = useEventSteps(eventId)
+  const due = open.data?.some((item) => item.kind === 'papers') ?? false
+  return due || done.has('papers') ? <ExternalDoneToggle eventId={eventId} step="papers" /> : null
 }

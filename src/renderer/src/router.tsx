@@ -16,8 +16,12 @@ import PersonPage from '@/pages/PersonPage'
 import CompanyPage from '@/pages/CompanyPage'
 import BankPage from '@/pages/BankPage'
 import ReceiptPage from '@/pages/ReceiptPage'
+import BankStatementPage from '@/pages/BankStatementPage'
 import TripPage from '@/pages/TripPage'
 import TourPage from '@/pages/TourPage'
+import ProductionPage from '@/pages/ProductionPage'
+import ProductionDetailPage from '@/pages/ProductionDetailPage'
+import { isProductionTab, type ProductionTab } from '@/components/production/productionFormat'
 import AvailabilityPage from '@/pages/AvailabilityPage'
 import ReportPage from '@/pages/ReportPage'
 import EventPage from '@/pages/EventPage'
@@ -154,6 +158,13 @@ const receiptRoute = createRoute({
   component: ReceiptPage
 })
 
+const bankStatementRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.bankStatements.path,
+  validateSearch: validateListSearch,
+  component: BankStatementPage
+})
+
 const tripRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.trips.path,
@@ -167,6 +178,22 @@ const tourRoute = createRoute({
     tour: typeof search.tour === 'string' && search.tour ? search.tour : undefined
   }),
   component: TourPage
+})
+
+const productionRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.productions.path,
+  validateSearch: validateListSearch,
+  component: ProductionPage
+})
+
+const productionDetailRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/productions/$productionId',
+  validateSearch: (search: Record<string, unknown>): { tab?: ProductionTab } => ({
+    tab: isProductionTab(search.tab) ? search.tab : undefined
+  }),
+  component: ProductionDetailPage
 })
 
 const availabilityRoute = createRoute({
@@ -400,8 +427,11 @@ const routeTree = rootRoute.addChildren([
     companyRoute,
     bankRoute,
     receiptRoute,
+    bankStatementRoute,
     tripRoute,
     tourRoute,
+    productionRoute,
+    productionDetailRoute,
     availabilityRoute,
     reportRoute,
     clubRoute,

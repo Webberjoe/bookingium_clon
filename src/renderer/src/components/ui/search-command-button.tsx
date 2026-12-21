@@ -105,6 +105,18 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     description: t('Advancing und Ticketverkäufe aller Shows einer Tour'),
     aliases: ['tour', 'advancing', 'tickets', 'kontingent', 'vorverkauf', 'ticketkontingent']
   },
+  '/productions': {
+    description: t('Festivals und Konzerte, die ihr selbst veranstaltet'),
+    aliases: [
+      'festival',
+      'eigenveranstaltung',
+      'veranstalter',
+      'timetable',
+      'line-up',
+      'gema',
+      'akm'
+    ]
+  },
   '/availability': {
     description: t('Welche Band wann gebucht, angefragt oder verhindert ist'),
     aliases: ['belegung', 'verfügbarkeit', 'sperrtermin', 'option', 'doppelbuchung', 'auslastung']
@@ -116,6 +128,10 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
   '/trips': {
     description: t('Dienstreisen, Verpflegungspauschalen und Kilometergeld'),
     aliases: ['reise', 'reisekosten', 'dienstreise', 'spesen', 'verpflegung', 'kilometer']
+  },
+  '/bank-statements': {
+    description: t('Kontoauszüge importieren und Zahlungen zuordnen'),
+    aliases: ['kontoauszug', 'bank', 'zahlung', 'bezahlt', 'camt', 'umsatz', 'abgleich']
   },
   '/receipts': {
     description: t('Eingangsrechnungen, Kreditkarten- und Kassenbelege für DATEV'),
@@ -228,7 +244,8 @@ const SearchButton = () => {
 
   const grouped = search.data?.results ?? []
 
-  const events = grouped.filter((r) => r.type === 'event')
+  // Own events sit with the events: to the user both are events
+  const events = grouped.filter((r) => r.type === 'event' || r.type === 'production')
   const bands = grouped.filter((r) => r.type === 'band')
   const companies = grouped.filter((r) => r.type === 'company')
   const persons = grouped.filter((r) => r.type === 'person')
@@ -539,7 +556,7 @@ const SearchButton = () => {
               <CommandGroup heading={t('Einträge: Events')}>
                 {eventsQuickList.map((event) => (
                   <CommandItem
-                    key={`event-${event.id}`}
+                    key={`${event.type}-${event.id}`}
                     value={`${event.label} event gig show`}
                     keywords={['event', 'gig', 'show']}
                     onSelect={() =>

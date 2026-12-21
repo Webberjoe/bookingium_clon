@@ -1,0 +1,1 @@
+ALTER TABLE `bank_transaction` ADD `auto_ignored` integer DEFAULT false NOT NULL;

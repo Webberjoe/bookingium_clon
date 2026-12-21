@@ -1,6 +1,7 @@
 import { inject, injectable } from 'tsyringe'
 import { and, desc, eq, sql } from 'drizzle-orm'
 import { db } from '../db'
+import { invoicePaidCents } from './BankStatementRepository'
 import { schema } from '../db/schema'
 import { InvoiceRepository } from './InvoiceRepository'
 import { fromCents } from '../einvoice/amounts'
@@ -86,7 +87,10 @@ export class SettlementRepository {
         .select({
           id: schema.invoice.id,
           invoiceNumber: schema.invoice.invoice_number,
-          status: schema.invoice.status
+          status: schema.invoice.status,
+          totalCents: schema.invoice.total_gross_cents,
+          // Has the band paid it: the bank bookings assigned to it
+          paidCents: invoicePaidCents
         })
         .from(schema.invoice)
         .where(eq(schema.invoice.id, invoiceId))
