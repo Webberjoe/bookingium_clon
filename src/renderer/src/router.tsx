@@ -44,6 +44,7 @@ import InvoiceDetailPage from '@/pages/InvoiceDetailPage'
 import InvoicePrintPage from '@/pages/InvoicePrintPage'
 import ContractPrintPage from '@/pages/ContractPrintPage'
 import OfferPrintPage from '@/pages/OfferPrintPage'
+import EditionLetterPrintPage from '@/pages/EditionLetterPrintPage'
 import ManagementContractPrintPage from '@/pages/ManagementContractPrintPage'
 import BandAgreementPrintPage from '@/pages/BandAgreementPrintPage'
 import { ROUTES } from '@/lib/routing'
@@ -392,6 +393,13 @@ const contractPrintRoute = createRoute({
   component: ContractPrintPage
 })
 
+// Branchenprofil (clone): Buchungsbestätigung, Angebot, Auftragsbestätigung
+const letterPrintRoute = createRoute({
+  getParentRoute: () => printLayoutRoute,
+  path: '/events/$eventId/letter/$kind/print',
+  component: EditionLetterPrintPage
+})
+
 const offerPrintRoute = createRoute({
   getParentRoute: () => printLayoutRoute,
   path: '/events/$eventId/offer/print',
@@ -459,6 +467,7 @@ const routeTree = rootRoute.addChildren([
     invoicePrintRoute,
     contractPrintRoute,
     offerPrintRoute,
+    letterPrintRoute,
     managementContractPrintRoute,
     bandAgreementPrintRoute
   ]),

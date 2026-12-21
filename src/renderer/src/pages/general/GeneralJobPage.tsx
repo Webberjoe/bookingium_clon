@@ -19,6 +19,8 @@ import {
   Section
 } from '@/components/rental/BookingSections'
 import { STATUS_LABELS, STATUS_STYLES } from '@/components/event-hub/constants'
+import { LetterSection } from '@/components/letters/LetterSection'
+import { PapersSection } from '@/components/general/PapersSection'
 import { useHasMailAccount } from '@/hooks/useHasMailAccount'
 import { useRecentRecordVisit } from '@/hooks/useRecentRecords'
 import { confirmAction, confirmDelete } from '@/lib/confirm'
@@ -186,6 +188,8 @@ export default function GeneralJobPage() {
           <PaymentSection booking={data} stay={null} job />
         </div>
         <div className="space-y-6">
+          {data.status !== 'cancelled' && <LetterSection booking={data} rental={false} />}
+          <PapersSection eventId={data.id} />
           <Section
             title={t('Notizen')}
             action={

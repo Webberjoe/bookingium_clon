@@ -30,6 +30,7 @@ import { nextDay } from '../../../../main/rental/stay'
 import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 import { UnitName } from '@/components/rental/UnitDot'
+import { LetterSection } from '@/components/letters/LetterSection'
 
 /** "Sa 28.11. bis Do 3.12.2026" */
 function stayRange(arrival: string, departure: string): string {
@@ -227,6 +228,7 @@ export default function RentalBookingPage() {
               />
             </Section>
           )}
+          {!cancelled && <LetterSection booking={data} rental />}
           <Section
             title={t('Notizen')}
             action={

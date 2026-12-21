@@ -7,14 +7,17 @@ import { t } from '../../i18n/translate'
 // See ContactListService.
 
 // What a recipient is reached through: venue.kind values plus company.kind media/corporate
-export const ListKind = z.enum(['venue', 'festival', 'media', 'corporate'])
+// Branchenprofil (clone): 'customer' - the guests (rental) or customers (general), from their
+// own company's address; not offered in the music edition, where they are the bands
+export const ListKind = z.enum(['venue', 'festival', 'media', 'corporate', 'customer'])
 export type ListKind = z.infer<typeof ListKind>
 
 export const LIST_KIND_LABELS: Record<ListKind, string> = {
   venue: t('Clubs'),
   festival: t('Festivals'),
   media: t('Radio/Medien'),
-  corporate: t('Corporate/Galas')
+  corporate: t('Corporate/Galas'),
+  customer: t('Gäste und Kunden')
 }
 
 // Whose address it is, seen from the source. 'venue' is the source's own

@@ -556,5 +556,32 @@ export const rentalEn: Record<string, string> = {
   'Meldeschein macht die Verwaltung': 'A property manager handles the registration form',
   'Dann erinnert Bookingium bei dieser Unterkunft nicht an den Meldeschein.':
     'Bookingium then does not remind you of the registration form for this property.',
-  'macht die Verwaltung': 'done by the property manager'
+  'macht die Verwaltung': 'done by the property manager',
+  // Letters, Anreiseinfos, Vorabklärung, A1 papers, Verteiler source (2026.12.9)
+  'Gäste und Kunden': 'Guests and customers',
+  'Auftrag im Ausland': 'Job abroad',
+  'Wer zum Arbeiten ins Ausland geschickt wird, braucht eine A1-Bescheinigung (bei der Krankenkasse oder der Rentenversicherung beantragen). Manche Länder verlangen zusätzlich eine Meldung vor Arbeitsbeginn.':
+    'Anyone sent abroad to work needs an A1 certificate (apply at the health insurance or pension insurance). Some countries also require a notification before work starts.',
+  'A1-Bescheinigung liegt vor ({{date}})': 'A1 certificate available ({{date}})',
+  'A1-Bescheinigung liegt vor': 'A1 certificate available',
+  Buchungsbestätigung: 'Booking confirmation',
+  Auftragsbestätigung: 'Order confirmation',
+  Anreiseinfos: 'Arrival information',
+  Vorabklärung: 'Preparation',
+  'Bestätigung und Anreise': 'Confirmation and arrival',
+  'Angebot und Vorabklärung': 'Offer and preparation',
+  '{{what}} verschickt am {{date}}': '{{what}} sent on {{date}}',
+  '{{what}} noch nicht verschickt': '{{what}} not sent yet',
+  'Keine E-Mail-Adresse hinterlegt': 'No e-mail address entered',
+  '{{what}} senden': 'Send {{what}}',
+  '{{what}}: erledigt {{date}}': '{{what}}: done {{date}}',
+  '{{what}}: noch nicht verschickt': '{{what}}: not sent yet',
+  '{{what}}: verschickt {{date}}': '{{what}}: sent {{date}}',
+  'Tipp: Anfahrt, Schlüssel und WLAN bei der Unterkunft unter „Anreiseinfos“ eintragen, dann stehen sie in der Mail.':
+    'Tip: enter directions, keys and Wi-Fi under “Arrival information” of the property; the mail then includes them.',
+  'z. B. Anfahrt, Parkplatz, Schlüsselbox mit Code, WLAN-Name und Passwort, Hausregeln':
+    'e.g. directions, parking, key box code, Wi-Fi name and password, house rules',
+  'Steht in der Mail mit den Anreiseinfos, die der Gast vor der Anreise bekommt.':
+    'Goes into the arrival information mail the guest gets before arrival.',
+  'Nicht gefunden.': 'Not found.'
 }

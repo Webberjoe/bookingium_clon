@@ -126,6 +126,11 @@ function hostCountry(): RegistrationCountry {
 /** VAT on Beherbergung where the house is; a rate set on the booking wins */
 const LODGING_VAT_RATE: Record<RegistrationCountry, number> = { DE: 7, AT: 10 }
 
+/** The VAT rate of lodging where the host is */
+export function lodgingVatRate(): number {
+  return LODGING_VAT_RATE[hostCountry()]
+}
+
 /**
  * What a booking's stay still lacks for the Meldeschein; null without a stay, none where a
  * Verwaltung does the registration
@@ -331,6 +336,7 @@ type UnitRow = {
   check_in_from: string
   check_out_until: string
   description: string
+  arrival_info: string
   color: string | null
 }
 
@@ -391,6 +397,7 @@ export function getUnitDetails(venueId: number): RentalUnitDetails {
     checkInFrom: row.check_in_from,
     checkOutUntil: row.check_out_until,
     description: row.description,
+    arrivalInfo: row.arrival_info ?? '',
     color: row.color ?? null
   }
 }
@@ -406,7 +413,7 @@ export function saveUnitDetails(venueId: number, details: RentalUnitDetails): Re
          max_children = @max_children, rooms = @rooms, bedrooms = @bedrooms, beds = @beds,
          bathrooms = @bathrooms, floor = @floor, amenities = @amenities,
          check_in_from = @check_in_from, check_out_until = @check_out_until,
-         description = @description, color = @color WHERE venue_id = @venue_id`
+         description = @description, arrival_info = @arrival_info, color = @color WHERE venue_id = @venue_id`
       )
       .run({
         venue_id: venueId,
@@ -422,6 +429,7 @@ export function saveUnitDetails(venueId: number, details: RentalUnitDetails): Re
         check_in_from: details.checkInFrom,
         check_out_until: details.checkOutUntil,
         description: details.description,
+        arrival_info: details.arrivalInfo,
         color: details.color
       })
     sqlite

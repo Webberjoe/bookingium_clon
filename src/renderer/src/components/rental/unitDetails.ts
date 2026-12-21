@@ -92,6 +92,7 @@ export function unitDetailsOf(
       checkInFrom: form.checkInFrom.trim(),
       checkOutUntil: form.checkOutUntil.trim(),
       description: form.description.trim(),
+      arrivalInfo: form.arrivalInfo.trim(),
       color: form.color
     }
   }

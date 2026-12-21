@@ -3,6 +3,7 @@ import { readSourceFile } from '../sourceFiles'
 import { ReceiptSource } from '../schemas/receipt.schema'
 import { pdfText } from '../../einvoice/pdfText'
 import { z } from 'zod'
+import { letterOf } from '../../rental/LetterService'
 import {
   quoteStay,
   nightsBetween,
@@ -183,6 +184,8 @@ export const rentalRouter = t.router({
 
   guests: t.procedure.query(() => listGuests()),
   getGuest: t.procedure.input(Id).query(({ input }) => getGuest(input)),
+  /** A booking's or job's letter: Buchungsbestätigung, Angebot, Auftragsbestätigung */
+  letter: t.procedure.input(Id).query(({ input }) => letterOf(input)),
   createGuest: t.procedure.input(RentalGuestInput).mutation(({ input }) => createGuest(input)),
   saveGuest: t.procedure
     .input(z.object({ id: Id, guest: RentalGuestInput, notes: z.string().max(4000).optional() }))

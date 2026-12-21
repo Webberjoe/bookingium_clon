@@ -72,6 +72,13 @@ const api = {
     lang: 'de' | 'en'
   ) => ipcRenderer.invoke('contract:email', { contract, id, fileName, lang }),
 
+  /** Branchenprofil (clone): a Buchungs-/Auftragsbestätigung or Angebot, printed from this page */
+  sendLetterEmail: (eventId: number, kind: 'confirmation' | 'offer' | 'order', lang: 'de' | 'en') =>
+    ipcRenderer.invoke('edition:letterEmail', { eventId, kind, lang }),
+  /** Branchenprofil (clone): the Anreiseinfos (rental) or Vorabklärung (general) */
+  sendPreparationEmail: (eventId: number, lang: 'de' | 'en') =>
+    ipcRenderer.invoke('edition:preparationEmail', { eventId, lang }),
+
   /** #235: the advancing mail of a show in the compose window */
   sendAdvancingEmail: (eventId: number) => ipcRenderer.invoke('advancing:email', { eventId }),
 

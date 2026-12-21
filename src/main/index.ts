@@ -23,6 +23,7 @@ import { cleanAttachmentTemp } from './api/routers/mail.router'
 import { seedDatabase } from './db/seed'
 import { registerDocumentMailIpc } from './ipc/documentMail'
 import { registerAdvancingMailIpc } from './ipc/advancingMail'
+import { registerEditionMailIpc } from './ipc/editionMail'
 import { registerDocumentIpc } from './ipc/documents'
 import { registerImportIpc } from './ipc/import'
 import { registerMailIpc } from './ipc/mail'
@@ -67,6 +68,8 @@ registerDocumentIpc()
 registerPrintIpc()
 registerDocumentMailIpc()
 registerAdvancingMailIpc()
+// Branchenprofil (clone)
+registerEditionMailIpc()
 registerImportIpc()
 
 // #65: closing the main window may only hide it in the tray

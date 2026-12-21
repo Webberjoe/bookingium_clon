@@ -283,8 +283,9 @@ export class OpenItemsService {
         (open.kind !== 'contract' || isModuleShown('contract')) &&
         (open.kind !== 'hotel' || isModuleShown('hotels')) &&
         (open.kind !== 'advancing' || isModuleShown('advancing')) &&
-        // papers for shows abroad are kept on the tour (TourPapers) or the show
-        (open.kind !== 'papers' || isModuleShown('tours')) &&
+        // papers for shows abroad are kept on the tour (TourPapers) or the show; a job abroad
+        // of the general edition needs an A1-Bescheinigung (PapersSection)
+        (open.kind !== 'papers' || isModuleShown('tours') || currentEdition() === 'general') &&
         (open.kind !== 'tickets' || isFieldShown('ticketPrices'))
     )
 
