@@ -285,7 +285,7 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   'z. B. Clubs Süddeutschland': ['z. B. [K.pl] Süddeutschland', 'e.g. [k.Pl] southern Germany'],
   'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros sind die der Events dort.':
     [
-      'Keine Auswahl: alle. Hauptadresse ist die E-Mail [O.des] oder Senders.',
+      'Keine Auswahl: alle. Hauptadresse ist die E-Mail [O.des] oder des Senders.',
       'No selection: all. The main address is the email of the [o.sg] or station.'
     ],
   'Keine Genres. Bei Clubs, Festivals, Radio/Medien und Bands eintragen.': [
