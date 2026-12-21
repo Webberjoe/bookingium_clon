@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { ExternalDoneToggle } from './ExternalDoneToggle'
 import { DropOverlay } from '@/components/ui/drop-overlay'
+import { PaymentBadge } from '@/components/PaymentBadge'
 import {
   Select,
   SelectContent,
@@ -176,7 +177,14 @@ function LastTicketReport({ eventId, settled }: { eventId: number; settled: numb
   )
 }
 
-export function SettlementTab({ eventId }: { eventId: number }) {
+export function SettlementTab({
+  eventId,
+  ownEvent = false
+}: {
+  eventId: number
+  /** An act of our own event: we are the promoter, the settlement is ours with the act */
+  ownEvent?: boolean
+}) {
   const utils = trpcReact.useUtils()
   const navigate = useNavigate()
   const query = trpcReact.settlement.get.useQuery({ eventId })
@@ -286,11 +294,17 @@ export function SettlementTab({ eventId }: { eventId: number }) {
       <DropOverlay
         show={dragging}
         title={t('Abrechnung hier ablegen')}
-        hint={t('Die Excel-Datei des Veranstalters (.xlsx) wird eingelesen.')}
+        hint={
+          ownEvent
+            ? t('Die Excel-Abrechnung mit dem Act (.xlsx) wird eingelesen.')
+            : t('Die Excel-Datei des Veranstalters (.xlsx) wird eingelesen.')
+        }
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold">{t('Abrechnung des Veranstalters')}</h2>
+          <h2 className="text-lg font-semibold">
+            {ownEvent ? t('Abrechnung mit dem Act') : t('Abrechnung des Veranstalters')}
+          </h2>
           <p className="text-sm text-muted-foreground">
             {sourceFileName
               ? t('Aus „{{sourceFileName}}“', { sourceFileName })
@@ -842,6 +856,22 @@ export function SettlementTab({ eventId }: { eventId: number }) {
                         {t('Managementbeteiligung erstellen')}
                       </Button>
                     )}
+                    {query.data?.feeInvoice &&
+                      query.data.feeInvoice.status !== 'cancelled' &&
+                      query.data.feeInvoice.invoiceNumber !== null && (
+                        <div className="flex justify-center">
+                          {query.data.feeInvoice.status === 'paid' ? (
+                            <Badge variant="secondary">{t('Band hat bezahlt')}</Badge>
+                          ) : query.data.feeInvoice.paidCents > 0 ? (
+                            <PaymentBadge
+                              paidCents={query.data.feeInvoice.paidCents}
+                              totalCents={query.data.feeInvoice.totalCents}
+                            />
+                          ) : (
+                            <Badge variant="outline">{t('Band hat noch nicht bezahlt')}</Badge>
+                          )}
+                        </div>
+                      )}
                     {query.data?.feeInvoice?.status === 'cancelled' && (
                       <Badge variant="outline">{t('Die letzte Rechnung ist storniert')}</Badge>
                     )}

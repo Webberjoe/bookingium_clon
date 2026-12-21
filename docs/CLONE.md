@@ -8,7 +8,7 @@ This repository is the main app (`bennischober/bookingium-app`) plus one layer: 
 - **Vermietung** (Ferienwohnungen, Unterkünfte): Gäste, Buchungen and Unterkünfte.
 
 Allgemein and Vermietung hide hotels, map, tours, releases, marketing, agency bookings,
-management, the concert contract, the Tagesablauf, ticket prices and posters, and give the
+management, own events (Eigene Events), the concert contract, the Tagesablauf, ticket prices and posters, and give the
 renamed pages their own menu icons.
 
 The data model is the same in both; switching back shows everything again. Auto-updates come

@@ -11,7 +11,8 @@ export const EXTERNAL_STEP_LABELS: Record<EventStep, string> = {
   hotel: t('Hotel'),
   advancing: t('Advancing'),
   tickets: t('Ticketmeldung'),
-  settlement: t('Abrechnung')
+  settlement: t('Abrechnung'),
+  papers: t('Auslandspapiere')
 }
 
 /** The value of a status tile for a step ticked as done outside the program */

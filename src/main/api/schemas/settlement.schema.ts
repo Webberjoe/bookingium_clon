@@ -76,7 +76,13 @@ export const SettlementDto = z.object({
     })
     .nullable(),
   feeInvoice: z
-    .object({ id: z.number(), invoiceNumber: z.number().nullable(), status: z.string() })
+    .object({
+      id: z.number(),
+      invoiceNumber: z.number().nullable(),
+      status: z.string(),
+      totalCents: z.number(),
+      paidCents: z.number()
+    })
     .nullable()
 })
 export type SettlementDto = z.infer<typeof SettlementDto>

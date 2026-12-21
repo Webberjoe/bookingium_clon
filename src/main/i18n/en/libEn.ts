@@ -157,5 +157,31 @@ export const libEn: Record<string, string> = {
   'Karte: „Alle Kreise hervorheben“ füllt jeden Gebietsschutz halb durchsichtig, Überlappungen werden dunkler.':
     'Map: “Highlight all circles” fills every radius clause semi-transparently; overlaps get darker.',
   'Tipps erklären an vielen Stellen, was eine Funktion macht. Weggeklickte Tipps holt Einstellungen › Allgemein zurück.':
-    'Tips explain in many places what a feature does. Settings › General brings back dismissed tips.'
+    'Tips explain in many places what a feature does. Settings › General brings back dismissed tips.',
+  'Kontoauszüge (Menü Finanzen): CAMT- oder CSV-Kontoauszug deiner Bank importieren. Zahlungseingänge werden Rechnungen zugeordnet, Abbuchungen Belegen – sichere Treffer mit einem Klick, der Rest von Hand. Teilzahlungen gehen auch.':
+    "Bank statements (Finance menu): import your bank's CAMT or CSV statement. Incoming payments are matched to invoices, debits to receipts – sure matches in one click, the rest by hand. Partial payments work too.",
+  'Bezahlt oder offen: Voll bezahlte Rechnungen wechseln von selbst auf „bezahlt“, teilweise bezahlte Rechnungen und Belege zeigen, wie viel schon da ist. Die Tourabrechnung zeigt, ob die Band ihre Rechnung bezahlt hat.':
+    'Paid or open: invoices paid in full switch to “paid” by themselves; partly paid invoices and receipts show how much has come in. The tour settlement shows whether the band has paid its invoice.',
+  'Die Rechnungsliste zeigt jetzt wie die Belege, ob eine Rechnung schon an DATEV übergeben wurde.':
+    'Like receipts, the invoice list now shows whether an invoice has been handed over to DATEV.',
+  'Aufgeräumtes Menü: „Eigene Events“ und „Releases“ erscheinen erst, wenn es dort etwas gibt. Ein eigenes Event und ein Release legst du jederzeit über „+ Neu“ an.':
+    'Tidier menu: “Eigene Events” and “Releases” only appear once they hold something. Create an own event or a release any time from “+ Neu”.',
+  'Eigene Events im Alltag: Fällige Pflichten (z. B. GEMA/AKM-Anmeldung) stehen eine Woche vorher auf dem Dashboard, und die Suche (Ctrl+K) findet eigene Events.':
+    'Own events day to day: duties coming due (e.g. GEMA/AKM registration) show on the dashboard a week ahead, and search (Ctrl+K) finds own events.',
+  'Zusammenführen: Telefon, Handy und Website wählst du einzeln – so bleibt z. B. die Handynummer des einen Eintrags im anderen erhalten. Die Vorschau zeigt, welche Nummern und E-Mails übernommen werden.':
+    'Merging: phone, mobile and website are chosen one by one – so, e.g., one record’s mobile number stays in the other. The preview shows which numbers and e-mails carry over.',
+  'Eigene Events (über „+ Neu“ › Eigenes Event): ein Festival oder Konzert selbst veranstalten – Timetable mit Bühnen, Acts mit Advancing-Checkliste aus Veranstaltersicht, Pässe & Gästeliste, Helferschichten, Ticketmeldungen und Budget mit Plan und Ist.':
+    'Own events (via “+ Neu” › Eigenes Event): promote a festival or concert yourselves – timetable with stages, acts with a promoter’s advancing checklist, passes & guest list, helper shifts, ticket sales reports and a budget with plan and actual.',
+  'Pflichten eines eigenen Events mit Fristen je Land: in Deutschland GEMA, KSK und § 50a, in Österreich AKM und § 99 EStG. Die Abzugsteuer für Acts aus dem Ausland wird je Act ausgerechnet.':
+    'Duties of an own event with deadlines per country: GEMA, KSK and § 50a in Germany, AKM and § 99 EStG in Austria. The withholding tax for acts from abroad is worked out per act.',
+  'Eigene Firma: Rechtsform (z. B. GmbH, e. V., Einzelunternehmen), Vertretungsberechtigte und Kleinunternehmerregelung lassen sich einstellen – Rechnungsfuß und Steuerhinweis passen sich an, auch für Österreich (UID, Firmenbuch, ZVR).':
+    'Your company: legal form (e.g. GmbH, registered association, sole trader), authorised representatives and the small business rule can be set – the invoice footer and tax note adapt, Austria included (UID, company register, ZVR).',
+  'Belege vom iPhone: HEIC-Fotos werden jetzt angenommen, und große Handyfotos werden vor dem Speichern verkleinert – so bleiben die PDFs für DATEV klein.':
+    'Receipts from an iPhone: HEIC photos are now accepted, and large phone photos are shrunk before saving – so the PDFs for DATEV stay small.',
+  'PDF-Dokumente: Mit „Seiten bearbeiten“ drehst du schiefe Seiten oder nimmst leere heraus (die alte Datei kommt in den Papierkorb). „PDFs zusammenfügen“ macht aus mehreren PDFs eines Eintrags eines, z. B. Vertrag und Rider für den Veranstalter.':
+    'PDF documents: “Edit pages” turns crooked pages or takes out blank ones (the old file goes to the trash). “Merge PDFs” makes one PDF from several of an entry, e.g. contract and rider for the promoter.',
+  'Auslandspapiere: Eine bestätigte Show im Ausland erinnert sechs Wochen vorher an A1, Visum und Carnet. Auf der Tour-Seite hakst du die Papiere einmal für die ganze Tour ab statt bei jeder Show.':
+    'Papers abroad: a confirmed show abroad reminds you of A1, visa and carnet six weeks ahead. On the tour page you tick the papers once for the whole tour instead of show by show.',
+  'Wetter: Etwa neun Tage vor einer Show zeigt die Übersicht des Events die Vorhersage für den Showtag (Daten: Deutscher Wetterdienst).':
+    'Weather: about nine days before a show, the event overview shows the forecast for the show day (data: Deutscher Wetterdienst).'
 }

@@ -118,6 +118,9 @@ export const TABLE_RULES: ReadonlyArray<[string, Rule]> = [
   // company-internal
   ['company_invoice_settings', { kind: 'never' }],
   ['datev_transfer', { kind: 'never' }],
+  // the company's bank account and what its bookings paid
+  ['bank_transaction', { kind: 'never' }],
+  ['payment_allocation', { kind: 'never' }],
   ['employee', { kind: 'never' }],
   ['staff_grant', { kind: 'never' }],
   // events: the booking work of a shared band
@@ -129,6 +132,19 @@ export const TABLE_RULES: ReadonlyArray<[string, Rule]> = [
   ['itinerary', child('deal_memo', 'deal_memo_id')],
   ['event_advancing', child('deal_memo', 'deal_memo_id')],
   ['event_step_done', child('deal_memo', 'deal_memo_id')],
+  // shortcut: a tour's papers are keyed by its name, not a row an employee's view can follow;
+  // give them the tour's visibility once a tour is a record of its own
+  ['tour_paper', { kind: 'never' }],
+  // own events: the event, stages and duties are shared work; the budget is company-internal
+  ['production', { kind: 'all' }],
+  ['production_stage', child('production', 'production_id')],
+  ['production_task', child('production', 'production_id')],
+  ['production_act_check', child('deal_memo', 'deal_memo_id')],
+  ['production_budget_line', { kind: 'never' }],
+  ['production_pass', child('production', 'production_id')],
+  ['production_shift', child('production', 'production_id')],
+  // ticket revenue is company-internal like the budget
+  ['production_ticket_report', { kind: 'never' }],
   ['event_ticket_quota', child('deal_memo', 'deal_memo_id')],
   ['ticket_report', child('deal_memo', 'deal_memo_id')],
   ['external_booking', bandWork],

@@ -64,6 +64,40 @@ describe('year report', () => {
     expect(container.resolve(ReportService).years()).toContain(2031)
   })
 
+  it('counts partial bank payments as paid and lists open invoices, overdue first', () => {
+    const row = (id: number, status: string, dueDate: string | null, paidGross: number) => ({
+      id,
+      number: 2031000 + id,
+      recipient: 'Muster Band GbR',
+      issueDate: '2031-04-01',
+      dueDate,
+      bandId: 1,
+      bandName: 'Report Band A',
+      status,
+      currency: 'EUR',
+      netCents: 100000,
+      grossCents: 119000,
+      paidGrossCents: paidGross
+    })
+    const report = yearReport(
+      2031,
+      [],
+      [
+        row(1, 'paid', '2031-04-15', 0),
+        row(2, 'issued', '2031-05-01', 59500),
+        row(3, 'issued', '2031-03-01', 0),
+        row(4, 'issued', null, 119000)
+      ],
+      '2031-04-10'
+    )
+    expect(report).toMatchObject({ invoiced: 4000, paid: 2500, open: 1500, overdue: 1000 })
+    expect(report.bands[0]).toMatchObject({ paid: 2500, open: 1500 })
+    expect(report.openInvoices.map((i) => [i.id, i.overdue, i.openGross])).toEqual([
+      [3, true, 1190],
+      [2, false, 595]
+    ])
+  })
+
   it('is empty for a year without anything', () => {
     const report = yearReport(1999, [], [])
     expect(report.shows).toBe(0)

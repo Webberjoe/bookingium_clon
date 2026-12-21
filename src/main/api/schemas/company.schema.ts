@@ -31,15 +31,39 @@ export const CompanyBankInput = z.object({
 })
 export type CompanyBankInput = z.infer<typeof CompanyBankInput>
 
-// Radio stations and other media are companies of their own kind: the
-// Verteiler lists them as a source next to clubs and festivals (#80)
-export const CompanyKind = z.enum(['company', 'media'])
+// Radio stations and other media, and corporate/gala clients, are companies of
+// their own kind: the Verteiler lists them as a source next to clubs and festivals (#80)
+export const CompanyKind = z.enum(['company', 'media', 'corporate'])
 export type CompanyKind = z.infer<typeof CompanyKind>
 
 export const COMPANY_KIND_LABELS: Record<CompanyKind, string> = {
   company: TERMS.company.singular,
-  media: t('Radio/Medien')
+  media: t('Radio/Medien'),
+  corporate: t('Corporate/Galas')
 }
+
+/**
+ * Legal form of an own company, '' = not given. Country-neutral keys: ohg is the Austrian OG,
+ * gbr the GesbR, sole_trader covers e. K. and e. U.; labels per country in einvoice/legal.ts
+ */
+export const LegalForm = z.enum([
+  '',
+  'gmbh',
+  'ug',
+  'ag',
+  'gmbh_co_kg',
+  'kg',
+  'ohg',
+  'gbr',
+  'ev',
+  'sole_trader',
+  'other'
+])
+export type LegalForm = z.infer<typeof LegalForm>
+
+/** regular VAT, or small business (Kleinunternehmer, DE § 19 UStG, AT § 6 Abs. 1 Z 27 UStG) */
+export const VatRegime = z.enum(['regular', 'small_business'])
+export type VatRegime = z.infer<typeof VatRegime>
 
 // Output DTO - what the frontend receives (with embedded relations)
 export const CompanyDto = z
@@ -56,6 +80,9 @@ export const CompanyDto = z
     logoPath: z.string(),
     signaturePath: z.string(),
     kskNumber: z.string(),
+    legalForm: LegalForm,
+    vatRegime: VatRegime,
+    representatives: z.string(),
     /** Kundennummer (given with the first issued invoice, or entered), null for none */
     customerNumber: z.number().nullable(),
     isDefaultForInvoicing: z.boolean(),
@@ -97,6 +124,9 @@ export const CreateCompanyInput = z.object({
   logoPath: z.string().optional().default(''),
   signaturePath: z.string().optional().default(''),
   kskNumber: z.string().optional().default(''),
+  legalForm: LegalForm.optional().default(''),
+  vatRegime: VatRegime.optional().default('regular'),
+  representatives: z.string().trim().optional().default(''),
   customerNumber: CustomerNumberInput.optional(),
   isDefaultForInvoicing: z.boolean().optional().default(false),
   invoiceContactPersonId: z.number().nullable().optional(),
@@ -121,6 +151,9 @@ export const UpdateCompanyInput = z.object({
   logoPath: z.string().optional(),
   signaturePath: z.string().optional(),
   kskNumber: z.string().optional(),
+  legalForm: LegalForm.optional(),
+  vatRegime: VatRegime.optional(),
+  representatives: z.string().trim().optional(),
   customerNumber: CustomerNumberInput.optional(),
   isDefaultForInvoicing: z.boolean().optional(),
   invoiceContactPersonId: z.number().nullable().optional(),

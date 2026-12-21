@@ -4,6 +4,51 @@ import { WHATS_NEW_CLONE } from './whatsNewClone'
 
 /** Highlights per minor version ("1.6"); a patch release shows its minor's list */
 export const WHATS_NEW: Record<string, string[]> = {
+  '1.16': [
+    t(
+      'Belege vom iPhone: HEIC-Fotos werden jetzt angenommen, und große Handyfotos werden vor dem Speichern verkleinert – so bleiben die PDFs für DATEV klein.'
+    ),
+    t(
+      'PDF-Dokumente: Mit „Seiten bearbeiten“ drehst du schiefe Seiten oder nimmst leere heraus (die alte Datei kommt in den Papierkorb). „PDFs zusammenfügen“ macht aus mehreren PDFs eines Eintrags eines, z. B. Vertrag und Rider für den Veranstalter.'
+    ),
+    t(
+      'Auslandspapiere: Eine bestätigte Show im Ausland erinnert sechs Wochen vorher an A1, Visum und Carnet. Auf der Tour-Seite hakst du die Papiere einmal für die ganze Tour ab statt bei jeder Show.'
+    ),
+    t(
+      'Wetter: Etwa neun Tage vor einer Show zeigt die Übersicht des Events die Vorhersage für den Showtag (Daten: Deutscher Wetterdienst).'
+    )
+  ],
+  '1.15': [
+    t(
+      'Kontoauszüge (Menü Finanzen): CAMT- oder CSV-Kontoauszug deiner Bank importieren. Zahlungseingänge werden Rechnungen zugeordnet, Abbuchungen Belegen – sichere Treffer mit einem Klick, der Rest von Hand. Teilzahlungen gehen auch.'
+    ),
+    t(
+      'Bezahlt oder offen: Voll bezahlte Rechnungen wechseln von selbst auf „bezahlt“, teilweise bezahlte Rechnungen und Belege zeigen, wie viel schon da ist. Die Tourabrechnung zeigt, ob die Band ihre Rechnung bezahlt hat.'
+    ),
+    t(
+      'Die Rechnungsliste zeigt jetzt wie die Belege, ob eine Rechnung schon an DATEV übergeben wurde.'
+    )
+  ],
+  '1.14': [
+    t(
+      'Eigene Events (über „+ Neu“ › Eigenes Event): ein Festival oder Konzert selbst veranstalten – Timetable mit Bühnen, Acts mit Advancing-Checkliste aus Veranstaltersicht, Pässe & Gästeliste, Helferschichten, Ticketmeldungen und Budget mit Plan und Ist.'
+    ),
+    t(
+      'Pflichten eines eigenen Events mit Fristen je Land: in Deutschland GEMA, KSK und § 50a, in Österreich AKM und § 99 EStG. Die Abzugsteuer für Acts aus dem Ausland wird je Act ausgerechnet.'
+    ),
+    t(
+      'Eigene Firma: Rechtsform (z. B. GmbH, e. V., Einzelunternehmen), Vertretungsberechtigte und Kleinunternehmerregelung lassen sich einstellen – Rechnungsfuß und Steuerhinweis passen sich an, auch für Österreich (UID, Firmenbuch, ZVR).'
+    ),
+    t(
+      'Aufgeräumtes Menü: „Eigene Events“ und „Releases“ erscheinen erst, wenn es dort etwas gibt. Ein eigenes Event und ein Release legst du jederzeit über „+ Neu“ an.'
+    ),
+    t(
+      'Eigene Events im Alltag: Fällige Pflichten (z. B. GEMA/AKM-Anmeldung) stehen eine Woche vorher auf dem Dashboard, und die Suche (Ctrl+K) findet eigene Events.'
+    ),
+    t(
+      'Zusammenführen: Telefon, Handy und Website wählst du einzeln – so bleibt z. B. die Handynummer des einen Eintrags im anderen erhalten. Die Vorschau zeigt, welche Nummern und E-Mails übernommen werden.'
+    )
+  ],
   '1.13': [
     t(
       'Optionen: Ein ausstehendes Event bekommt „Option bis“ und einen Rang (1. Option, 2. Option). Drei Tage vor Ablauf erinnert „Offene Punkte“ daran. Liegt an dem Tag schon eine Show oder ein Sperrtermin der Band, warnt Bookingium beim Anlegen.'

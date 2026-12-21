@@ -15,6 +15,7 @@ beforeAll(() => {
     insert into venue_member (venue_id, person_id) values (1, 1);
     insert into deal_memo (id, name, date, band_id) values (1, 'Konzert', '2026-11-01', 1);
     insert into invoice (id, company_id) values (1, 1);
+    insert into bank_transaction (id, booking_date, amount_cents, fingerprint) values (1, '2026-12-01', 100, 'k1');
   `)
 })
 
@@ -149,6 +150,14 @@ describe('rules that used to be comments', () => {
     [
       "insert into mail_template (name, kind) values ('X', 'invoice')",
       'mail_template_kind_lang_check'
+    ],
+    [
+      'insert into payment_allocation (transaction_id, amount_cents) values (1, 100)',
+      'payment_allocation_target_check'
+    ],
+    [
+      'insert into payment_allocation (transaction_id, invoice_id, amount_cents) values (1, 1, 0)',
+      'payment_allocation_amount_check'
     ]
   ])('%s', (sql, constraint) => {
     expect(run(sql)).toThrow(CHECK)

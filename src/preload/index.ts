@@ -60,6 +60,11 @@ const api = {
     category: 'outgoing' | 'incoming' | 'cash' | 'other' | 'credit_card' = 'outgoing'
   ) => ipcRenderer.invoke('invoice:datev', { invoiceId, fileName, category }),
 
+  sendInvoiceToDatevInBackground: (
+    invoiceId: number,
+    category: 'outgoing' | 'incoming' | 'cash' | 'other' | 'credit_card' = 'outgoing'
+  ) => ipcRenderer.invoke('invoice:datevInBackground', { invoiceId, category }),
+
   sendContractEmail: (
     contract: 'concert' | 'management',
     id: number,
@@ -93,6 +98,7 @@ const api = {
   pickLabelCopyFile: () => ipcRenderer.invoke('release:pickLabelCopy'),
   pickSettlementFile: () => ipcRenderer.invoke('settlement:pickFile'),
   pickReceiptFiles: () => ipcRenderer.invoke('receipt:pickFiles'),
+  pickBankStatementFile: () => ipcRenderer.invoke('bankStatement:pickFile'),
   pickShowFolder: (mode: 'folder' | 'files') => ipcRenderer.invoke('showFolder:pick', mode),
 
   /** An error nothing caught, for the local error log */

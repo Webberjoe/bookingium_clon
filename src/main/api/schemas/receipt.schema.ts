@@ -25,7 +25,7 @@ export const RECEIPT_CATEGORIES: readonly ReceiptCategory[] = [
 ]
 
 /** File types a receipt can come from; images become a PDF on the way in */
-export const RECEIPT_FILE_TYPES = ['pdf', 'xml', 'jpg', 'jpeg', 'png'] as const
+export const RECEIPT_FILE_TYPES = ['pdf', 'xml', 'jpg', 'jpeg', 'png', 'heic', 'heif'] as const
 
 /** Where the file comes from: a dropped or picked path, or a mail attachment */
 export const ReceiptSource = z.discriminatedUnion('kind', [
@@ -70,6 +70,8 @@ export const ReceiptDto = z.object({
   datev: ReceiptDatevState,
   /** When it went to DATEV (UTC timestamp), null if not yet */
   datevSentAt: z.string().nullable(),
+  /** Paid by the bank bookings assigned to it (cents, without sign) */
+  paidCents: z.number(),
   createdAt: z.string()
 })
 export type ReceiptDto = z.infer<typeof ReceiptDto>

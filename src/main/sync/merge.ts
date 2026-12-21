@@ -43,7 +43,16 @@ export const MERGE_ORDER: readonly string[] = [
   'venue_genre',
   'company_genre',
   'band_genre',
+  // own events before their acts (deal_memo.production_id / stage_id)
+  'production',
+  'production_stage',
   'deal_memo',
+  'production_act_check',
+  'production_task',
+  'production_budget_line',
+  'production_pass',
+  'production_shift',
+  'production_ticket_report',
   'deal_memo_deposit',
   'itinerary',
   'company_invoice_settings',
@@ -55,6 +64,9 @@ export const MERGE_ORDER: readonly string[] = [
   'trip',
   'receipt',
   'datev_transfer',
+  // imported bank bookings, then what they pay (invoices and receipts come first)
+  'bank_transaction',
+  'payment_allocation',
   'invoice_status_change',
   'management_contract',
   'management_contract_member',
@@ -73,6 +85,8 @@ export const MERGE_ORDER: readonly string[] = [
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")
   'event_step_done',
+  // papers of a tour abroad, by the tour's name
+  'tour_paper',
   // #289: releases with their tracks, products, tracklists, credits and work shares (before the
   // measures that name a release)
   'release',
@@ -190,6 +204,12 @@ export function keyOf(table: string, row: Row): string | null {
       return key(row.deal_memo_id)
     case 'event_step_done':
       return key(row.deal_memo_id, row.step)
+    case 'tour_paper':
+      return key(row.tour, row.kind, row.note)
+    case 'production_act_check':
+      return key(row.deal_memo_id, row.item)
+    case 'production_ticket_report':
+      return key(row.production_id, row.report_date)
     case 'company_invoice_settings':
       return key(row.company_id)
     case 'invoice':
@@ -212,6 +232,11 @@ export function keyOf(table: string, row: Row): string | null {
     case 'datev_transfer':
       // the send key is unique per upload
       return key(row.send_key)
+    case 'bank_transaction':
+      // the same booking imported on two computers
+      return key(row.fingerprint)
+    case 'payment_allocation':
+      return key(row.transaction_id, row.invoice_id, row.receipt_id)
     case 'employee':
       return key(row.id_prefix)
     case 'staff_grant':

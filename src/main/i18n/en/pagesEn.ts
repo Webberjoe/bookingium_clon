@@ -343,7 +343,7 @@ export const pagesEn: Record<string, string> = {
   'direkt in DATEV': 'directly in DATEV',
   'mit der Reise': 'with the trip',
   'Belege hier ablegen': 'Drop receipts here',
-  'PDF, E-Rechnung (XML), JPG oder PNG': 'PDF, e-invoice (XML), JPG or PNG',
+  'PDF, E-Rechnung (XML), JPG, PNG oder HEIC': 'PDF, e-invoice (XML), JPG, PNG or HEIC',
   'Eingangsrechnungen, Kreditkarten- und Kassenbelege für DATEV. Dateien hierher ziehen oder hinzufügen.':
     'Incoming invoices, credit card and cash receipts for DATEV. Drag files here or add them.',
   'Alle Belegarten': 'All receipt types',
@@ -489,6 +489,22 @@ export const pagesEn: Record<string, string> = {
   Bezahlt: 'Paid',
   '{{count}} Rechnungen in anderer Währung nicht mitgerechnet':
     '{{count}} invoices in another currency not included',
+  'Stärkster Monat: {{month}} mit {{fees}}': 'Best month: {{month}} with {{fees}}',
+  'Noch nicht fällig': 'Not yet due',
+  '{{percent}} bezahlt': '{{percent}} paid',
+  'Noch offen (brutto)': 'Still open (gross)',
+  'Alle Rechnungen dieses Jahres sind bezahlt.': 'All invoices of this year are paid.',
+  'überfällig seit {{date}}': 'overdue since {{date}}',
+  'fällig am {{date}}': 'due on {{date}}',
+  'von {{total}}': 'of {{total}}',
+  'Weniger anzeigen': 'Show less',
+  'Alle {{count}} offenen Rechnungen anzeigen': 'Show all {{count}} open invoices',
+  'Shows & Gagen': 'Shows & fees',
+  'Ø {{fee}} pro Show': 'Avg. {{fee}} per show',
+  'Rechnungen & Zahlungen': 'Invoices & payments',
+  'Bezahlt zählt auch Teilzahlungen, die im Kontoauszug einer Rechnung zugeordnet sind.':
+    'Paid includes partial payments matched to an invoice in the bank statements.',
+  'Je Band': 'Per band',
   'Ohne Band': 'Without band',
   'In diesem Jahr gibt es noch keine Shows und Rechnungen.':
     'No shows or invoices in this year yet.',

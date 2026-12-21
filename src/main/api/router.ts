@@ -45,15 +45,18 @@ import { mapRouter } from './routers/map.router'
 import { settlementRouter } from './routers/settlement.router'
 import { showFolderRouter } from './routers/show_folder.router'
 import { advancingRouter } from './routers/advancing.router'
+import { productionRouter } from './routers/production.router'
 import { eventStepRouter } from './routers/event_step.router'
 import { companyEnrichmentRouter } from './routers/company_enrichment.router'
 import { einvoicePartyRouter } from './routers/einvoice_party.router'
 import { receiptRouter } from './routers/receipt.router'
+import { bankStatementRouter } from './routers/bank_statement.router'
 import { tripRouter } from './routers/trip.router'
 import { accessRouter } from './routers/access.router'
 import { staffRouter } from './routers/staff.router'
 import { archiveRouter } from './routers/archive.router'
 import { releaseRouter } from './routers/release.router'
+import { weatherRouter } from './routers/weather.router'
 
 const ee = new EventEmitter()
 
@@ -87,6 +90,7 @@ export const router = t.router({
   contract: contractRouter,
   search: searchRouter,
   dashboard: dashboardRouter,
+  weather: weatherRouter,
   managementContract: managementContractRouter,
   bandAgreement: bandAgreementRouter,
   dataImport: importRouter,
@@ -116,10 +120,12 @@ export const router = t.router({
   companyEnrichment: companyEnrichmentRouter,
   einvoiceParty: einvoicePartyRouter,
   receipt: receiptRouter,
+  bankStatement: bankStatementRouter,
   trip: tripRouter,
   access: accessRouter,
   staff: staffRouter,
-  archive: archiveRouter
+  archive: archiveRouter,
+  production: productionRouter
 })
 
 export type AppRouter = typeof router

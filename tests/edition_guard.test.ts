@@ -40,7 +40,9 @@ const MUSIC_ONLY_FILES = [
   /HotelForm/,
   /components\/archive\//,
   /PrintPage/,
-  /AvailabilityPage/
+  /AvailabilityPage/,
+  /components\/production\//,
+  /pages\/Production/
 ]
 
 function sourceFiles(dir: string, out: string[] = []): string[] {

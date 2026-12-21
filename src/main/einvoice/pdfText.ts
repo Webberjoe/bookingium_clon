@@ -31,3 +31,36 @@ export async function pdfText(bytes: Uint8Array, maxPages = 5): Promise<string> 
     return ''
   }
 }
+
+export type PdfTextItem = { x: number; y: number; str: string }
+
+/** Every page's text pieces with their place on the page (top left = 0,0, rotation applied) */
+export async function pdfTextItems(bytes: Uint8Array): Promise<PdfTextItem[][]> {
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const task = pdfjs.getDocument({
+    data: new Uint8Array(bytes),
+    isEvalSupported: false,
+    useSystemFonts: false,
+    verbosity: 0
+  })
+  try {
+    const pdf = await task.promise
+    const pages: PdfTextItem[][] = []
+    for (let number = 1; number <= pdf.numPages; number++) {
+      const page = await pdf.getPage(number)
+      const viewport = page.getViewport({ scale: 1 })
+      const content = await page.getTextContent()
+      pages.push(
+        (content.items as Array<TextItem & { transform?: number[] }>)
+          .filter((item) => item.str?.trim() && item.transform)
+          .map((item) => {
+            const [, , , , x, y] = pdfjs.Util.transform(viewport.transform, item.transform!)
+            return { x, y, str: item.str!.trim() }
+          })
+      )
+    }
+    return pages
+  } finally {
+    await task.destroy()
+  }
+}

@@ -26,7 +26,7 @@ const t = initTRPC.create()
 const service = container.resolve(ReceiptService)
 const datev = container.resolve(DatevService)
 
-const WRONG_TYPE = 'Belege können PDF-, XML-, JPG- oder PNG-Dateien sein.'
+const WRONG_TYPE = 'Belege können PDF-, XML-, JPG-, PNG- oder HEIC-Dateien sein.'
 
 const badRequest = (error: unknown, fallback: string): TRPCError =>
   new TRPCError({

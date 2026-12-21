@@ -1,6 +1,7 @@
-import { and, eq, inArray, isNotNull, lt, or, type SQL } from 'drizzle-orm'
+import { and, eq, inArray, isNotNull, lt, or, sql, type SQL } from 'drizzle-orm'
 import { schema } from '../../db/schema'
 import type { Reader } from '../tx'
+import { invoicePaidCents } from '../BankStatementRepository'
 
 /** Read-side building blocks shared by the invoice lists and detail loads */
 
@@ -37,7 +38,18 @@ export function overdueInvoiceWhere(today: string): SQL | undefined {
  */
 export function invoicesWithParties(reader: Reader) {
   return reader
-    .select()
+    .select({
+      invoice: schema.invoice,
+      company: schema.company,
+      deal_memo: schema.deal_memo,
+      invoice_party_snapshot: schema.invoice_party_snapshot,
+      paid_cents: invoicePaidCents,
+      // The DATEV state from the invoice's hand-overs: a sent one wins over one still pending
+      datev_sent_at: sql<string | null>`(SELECT max("dt"."sent_at") FROM "datev_transfer" "dt"
+        WHERE "dt"."invoice_id" = "invoice"."id" AND "dt"."status" = 'sent')`,
+      datev_any: sql<number>`EXISTS (SELECT 1 FROM "datev_transfer" "dt"
+        WHERE "dt"."invoice_id" = "invoice"."id")`
+    })
     .from(schema.invoice)
     .leftJoin(schema.company, eq(schema.invoice.company_id, schema.company.id))
     .leftJoin(schema.deal_memo, eq(schema.invoice.deal_memo_id, schema.deal_memo.id))
@@ -56,6 +68,10 @@ export function invoiceEntity<L extends unknown[] = never[]>(
 ) {
   return {
     ...row.invoice,
+    // What bank bookings assigned to it paid
+    paid_cents: row.paid_cents,
+    datev_sent_at: row.datev_sent_at,
+    datev_any: row.datev_any,
     company: row.company,
     dealMemo: row.deal_memo,
     recipientSnapshot: row.invoice_party_snapshot,

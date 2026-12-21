@@ -2,12 +2,15 @@ import { inject, injectable } from 'tsyringe'
 import { EventStepRepository } from '../repositories/EventStepRepository'
 import { AdvancingService } from './AdvancingService'
 import type {
+  AddTourPaperInput,
   EventStepDoneDto,
+  SetTourPaperDoneInput,
+  TourPaperDto,
   SetEventStepInput,
   SetManyEventStepsInput,
   SetManyEventStepsResult
 } from '../api/schemas/event_step.schema'
-import { EventStep } from '../api/schemas/event_step.schema'
+import { EventStep, TourPaperKind } from '../api/schemas/event_step.schema'
 
 /** Steps of a show ticked as done outside the program ("extern erledigt") */
 @injectable()
@@ -57,5 +60,33 @@ export class EventStepService {
       }
     }
     return { changed }
+  }
+
+  /** The papers a tour abroad needs; when all are done its shows have no "papers" point */
+  tourPapers(tour: string): TourPaperDto[] {
+    return this.repository.listTourPapers(tour).map((row) => ({
+      id: row.id,
+      tour: row.tour,
+      kind: TourPaperKind.parse(row.kind),
+      note: row.note,
+      dueDate: row.due_date,
+      doneAt: row.done_at
+    }))
+  }
+
+  addTourPaper(input: AddTourPaperInput): TourPaperDto[] {
+    this.repository.addTourPaper(input)
+    return this.tourPapers(input.tour)
+  }
+
+  setTourPaperDone(input: SetTourPaperDoneInput): TourPaperDto[] {
+    const tour = this.repository.setTourPaperDone(input.id, input.done)
+    if (tour === null) throw new Error('Papier nicht gefunden')
+    return this.tourPapers(tour)
+  }
+
+  deleteTourPaper(id: number): TourPaperDto[] {
+    const tour = this.repository.deleteTourPaper(id)
+    return tour === null ? [] : this.tourPapers(tour)
   }
 }

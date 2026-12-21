@@ -887,6 +887,10 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     ],
 
   // Auswertung (main app 1.13)
+  // Auswertung around payments (main app 1.16)
+  'Shows & Gagen': ['[A.pl] & Umsatz', '[a.Pl] & revenue'],
+  'Ø {{fee}} pro Show': ['Ø {{fee}} pro [A.sg]', 'Ø {{fee}} per [a.sg]'],
+  'Je Band': ['Je [K.sg]', 'Per [k.sg]'],
   'Shows, Gagen und Rechnungen eines Jahres je Band': [
     '[A.pl], Umsatz und Rechnungen eines Jahres je [K.sg]',
     '[a.Pl], revenue and invoices of a year per [k.sg]'
@@ -914,6 +918,16 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
  * archive, show folders, the map). The guard test accepts them without an entry.
  */
 export const KEPT_AS_IS: ReadonlySet<string> = new Set([
+  // Eigene Events (module production) and papers for shows abroad (module tours): hidden in
+  // the general and rental editions
+  'Eigenes Event',
+  'Eigene Events',
+  'Festivals und Konzerte, die ihr selbst veranstaltet',
+  'Ihr veranstaltet selbst: Die Rechnung des Acts kommt zu euch, „Rechnung“ und „Gage bezahlt“ hakt ihr im Event unter „Acts & Advancing“ ab. Tickets meldet ihr dort einmal fürs ganze Event.',
+  'Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen',
+  // The promoter's settlement (module settlement), hidden in the general and rental editions
+  'Band hat bezahlt',
+  'Band hat noch nicht bezahlt',
   // The rental edition's channel names (Booking.com) - no music noun
   'Provision Booking.com / Airbnb (%)',
   '{{percent}} % bei Booking.com und Airbnb',

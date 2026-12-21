@@ -8,6 +8,7 @@ import {
   Hourglass,
   IdCard,
   Receipt,
+  Stamp,
   Ticket,
   Wallet
 } from 'lucide-react'
@@ -62,6 +63,7 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   hotel: BedDouble,
   advancing: ClipboardList,
   tickets: Ticket,
+  papers: Stamp,
   option: Hourglass,
   // Branchenprofil (clone), rental edition
   registration: IdCard,

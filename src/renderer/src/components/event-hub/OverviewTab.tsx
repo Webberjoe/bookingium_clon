@@ -33,6 +33,7 @@ import { Tip } from '@/components/Tip'
 import { ReadOnlyField } from './ReadOnlyField'
 import { optionLabel } from './constants'
 import { BandDayConflicts } from './BandDayConflicts'
+import { ShowWeatherLine } from './ShowWeatherLine'
 import { formatCapacity } from '../../../../main/api/schemas/capacity'
 import { MarketingActions } from '@/components/band/marketing/MarketingActions'
 import { t } from '../../../../main/i18n/translate'
@@ -202,6 +203,7 @@ export function OverviewTab({
     <div className="space-y-6">
       <Tip id="eventOverview" />
       <EventStatusLine event={event} />
+      <ShowWeatherLine eventId={event.id} />
 
       {/* ── Who takes part: one row each, changed in place ── */}
       <div>

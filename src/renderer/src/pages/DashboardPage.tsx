@@ -2,6 +2,7 @@ import { useNavigate } from '@tanstack/react-router'
 import { trpcReact } from '@/lib/trpc'
 import { useOpenInvoice } from '@/hooks/useOpenInvoice'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { ProductionDueCard } from '@/components/production/ProductionDueCard'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -21,6 +22,7 @@ import { useStaffAccess } from '@/hooks/useStaffAccess'
 import { ReceiptPendingCard } from '@/components/receipts/ReceiptPendingCard'
 import { OpenItemsCard } from '@/components/open-items/OpenItemsCard'
 import { t } from '../../../main/i18n/translate'
+import { isModuleShown } from '../../../main/edition/edition'
 
 function formatDate(iso: string): string {
   const [year, month, day] = iso.split('-')
@@ -89,6 +91,7 @@ export default function DashboardPage() {
       {/* What is to do: open items, follow-ups, unpaid and not yet filed invoices */}
       <OpenItemsCard />
       <FollowUpsCard />
+      {isModuleShown('production') && <ProductionDueCard />}
       <OverdueInvoicesCard />
       {/* #262: DATEV is company-internal */}
       {!staffLocked && <DatevPendingCard />}

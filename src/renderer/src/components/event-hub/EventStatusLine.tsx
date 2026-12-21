@@ -29,6 +29,7 @@ export function EventStatusLine({ event }: { event: DealMemoDetailDto }) {
     // Branchenprofil (clone): the advancing and tickets tiles only where advancing is part of it
     advancing: isModuleShown('advancing') ? advancing.data : undefined,
     externalDone: new Set(steps.done.keys()),
+    ownEvent: event.productionId !== null,
     labels: {
       money: (value) => formatMoney(value, 'EUR'),
       date: formatShortDate,
