@@ -97,6 +97,18 @@ export const rentalEn: Record<string, string> = {
   'noch keine Angaben': 'no details yet',
   'Vermietung: Eine Buchungsbestätigung (PDF) füllt die neue Buchung aus – Unterkunft, Zeitraum, Gäste, Preis und der Gast mit Adresse. Per Knopf im Buchungsfenster oder direkt am Mail-Anhang („Als Buchung übernehmen…“).':
     'Rental: a booking confirmation (PDF) fills in the new booking: property, dates, guests, price and the guest with address. Via a button in the booking window or straight from the mail attachment ("Take over as a booking…").',
+  'Vermietung: Buchungsbestätigung zum Drucken oder per Mail an den Gast. Vor der Anreise gehen die Anreiseinfos mit einem Klick raus – Anfahrt, Schlüssel und WLAN tragen Sie einmal bei der Unterkunft ein.':
+    'Rental: booking confirmation to print or mail to the guest. Before arrival the arrival information goes out with one click – enter directions, keys and Wi-Fi once on the property.',
+  'Allgemein: Angebot und Auftragsbestätigung zum Drucken oder per Mail, die Vorabklärung mit dem Kunden, und bei Aufträgen im Ausland eine Erinnerung an die A1-Bescheinigung.':
+    'General: offer and order confirmation to print or mail, the preparation mail to the customer, and for jobs abroad a reminder of the A1 certificate.',
+  'Verteiler: Rundmails an Gäste oder Kunden, z. B. an alle, die schon einmal gebucht haben.':
+    'Mailing lists: mailings to guests or customers, e.g. to everyone who has booked before.',
+  'Kontoauszüge (Menü Finanzen): CAMT, CSV oder das DATEV-PDF importieren und Zahlungen den Rechnungen zuordnen. Die Auswertung zeigt, was bezahlt und was noch offen ist.':
+    'Bank statements (Finance menu): import CAMT, CSV or the DATEV PDF and match payments to invoices. The report shows what is paid and what is still open.',
+  'Belege vom iPhone (HEIC), PDF-Seiten drehen, löschen und zusammenfügen, Rechtsform und Kleinunternehmerregelung bei der eigenen Firma, Signatur unter Rechnungs- und Bestätigungsmails.':
+    'Receipts from the iPhone (HEIC), turn, remove and merge PDF pages, legal form and small-business rule for your own company, signature under invoice and confirmation mails.',
+  'Musik: Eigene Events (Festival oder Konzert selbst veranstalten), Auslandspapiere je Tour und das Wetter zum Showtag.':
+    'Music: own events (run a festival or concert yourself), papers for shows abroad per tour and the weather for the show day.',
   'Vermietung: Macht eine Verwaltung den Meldeschein, lässt sich das pro Unterkunft einstellen – Bookingium erinnert dann nicht mehr daran.':
     'Rental: if a property manager handles the registration form, set it per property and Bookingium no longer reminds you of it.',
   'E-Mail: Gesendete Mails zeigen ihre Empfänger, und ein wieder geöffneter Entwurf behält seine Formatierung.':
