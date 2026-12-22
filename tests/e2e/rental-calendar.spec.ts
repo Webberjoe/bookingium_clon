@@ -16,17 +16,22 @@ const inDays = (days: number): string => {
 test('a portal’s nights and a blocked period', async () => {
   test.setTimeout(120_000)
   const [from, until] = [inDays(200), inDays(203)]
+  let booked = true
   const server = createServer((_request, response) =>
     response.end(
       [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'BEGIN:VEVENT',
-        'UID:1@portal.example.test',
-        `DTSTART;VALUE=DATE:${from.replaceAll('-', '')}`,
-        `DTEND;VALUE=DATE:${until.replaceAll('-', '')}`,
-        'SUMMARY:CLOSED - Not available',
-        'END:VEVENT',
+        ...(booked
+          ? [
+              'BEGIN:VEVENT',
+              'UID:1@portal.example.test',
+              `DTSTART;VALUE=DATE:${from.replaceAll('-', '')}`,
+              `DTEND;VALUE=DATE:${until.replaceAll('-', '')}`,
+              'SUMMARY:CLOSED - Not available',
+              'END:VEVENT'
+            ]
+          : []),
         'END:VCALENDAR'
       ].join('\r\n')
     )
@@ -93,6 +98,25 @@ test('a portal’s nights and a blocked period', async () => {
     await nav.getByRole('link', { name: 'Heute' }).click()
     await expect(page.getByRole('heading', { name: 'Heute im Haus' })).toBeVisible()
     await expect(gaps).toHaveCount(0)
+
+    // The portal lists it no more: reported, and nothing is cancelled by itself
+    const unitPage = async (): Promise<void> => {
+      await nav.getByRole('link', { name: 'Unterkünfte' }).click()
+      await page.getByRole('main').getByText('Bergblick').first().click()
+      await section.getByRole('button', { name: 'Jetzt abgleichen' }).click()
+      await page.waitForTimeout(1000)
+    }
+    await unitPage()
+    booked = false
+    await unitPage()
+    await nav.getByRole('link', { name: 'Heute' }).click()
+    const losses = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Auf dem Portal nicht mehr belegt' })
+    })
+    await expect(losses.getByText(/Anna Beispiel/)).toBeVisible()
+    await losses.screenshot({ path: 'test-results/rental-losses.png' })
+    await losses.getByRole('button', { name: 'Buchung gilt weiter' }).click()
+    await expect(losses).toHaveCount(0)
 
     // Who leaves when, to tick and to pass on; and the year in numbers
     await nav.getByRole('link', { name: 'Belegungsplan' }).click()

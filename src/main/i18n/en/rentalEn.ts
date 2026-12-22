@@ -755,5 +755,12 @@ export const rentalEn: Record<string, string> = {
   'Höchstens {{count}} Termine auf einmal.': 'At most {{count}} dates at once.',
   '1 Auftrag anlegen': 'Create 1 job',
   '{{count}} Aufträge anlegen': 'Create {{count}} jobs',
-  'Wiederholen…': 'Repeat…'
+  'Wiederholen…': 'Repeat…',
+  'Auf dem Portal nicht mehr belegt': 'No longer taken on the portal',
+  'Vielleicht wurde dort storniert oder umgebucht. Bitte im Portal nachsehen; hier ändert sich nichts von selbst.':
+    'It may have been cancelled or moved there. Please check on the portal; nothing changes here by itself.',
+  'Buchung öffnen': 'Open booking',
+  'Buchung gilt weiter': 'Booking still stands',
+  'Die Rechnung lautet wegen der gerundeten MwSt. auf {{amount}}. Mit {{amount}} als Preis stimmen Bestätigung und Rechnung überein.':
+    'Because of rounded VAT the invoice comes to {{amount}}. With {{amount}} as the price, confirmation and invoice agree.'
 }

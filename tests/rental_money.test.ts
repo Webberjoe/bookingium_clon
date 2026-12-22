@@ -43,6 +43,7 @@ import {
   DEFAULT_RENTAL_UNIT,
   EMPTY_GUEST,
   ensureRentalTables,
+  invoicedGross,
   type RentalStayInput
 } from '../src/main/rental/stay'
 
@@ -483,4 +484,14 @@ describe('transfer on the confirmation', () => {
     }
     expect(letterContent(letter, 'confirmation', 'de').payment).toBeNull()
   })
+})
+
+it('knows the gross prices an invoice cannot meet', () => {
+  expect(invoicedGross(99900, 7)).toBe(99899)
+  // The price it names instead is always met
+  for (let gross = 1; gross < 3000; gross++) {
+    for (const rate of [0, 7, 10, 19]) {
+      expect(invoicedGross(invoicedGross(gross, rate), rate)).toBe(invoicedGross(gross, rate))
+    }
+  }
 })

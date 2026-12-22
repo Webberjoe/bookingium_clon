@@ -489,6 +489,14 @@ export function netOf(grossCents: number, rate: number): number {
   return Math.round((grossCents * 100) / (100 + rate))
 }
 
+/**
+ * What an invoice over a gross price comes to: it adds the VAT to the net price in whole cents, so
+ * some gross prices cannot be met (999.00 at 7 % becomes 998.99).
+ */
+export function invoicedGross(grossCents: number, rate: number): number {
+  return Math.round((netOf(grossCents, rate) * (100 + rate)) / 100)
+}
+
 /** Creates the clone's rental tables if they are missing; safe to run on every start */
 export function ensureRentalTables(sqlite: Database.Database): void {
   sqlite.exec(`
@@ -578,6 +586,11 @@ CREATE TABLE IF NOT EXISTS rental_feed_cache (
     releases: "TEXT NOT NULL DEFAULT '[]'",
     // the departure the unit was cleaned after; another departure is to be cleaned again
     cleaned_for: 'TEXT'
+  })
+  // Bookings of the portal its calendar had, and those that went missing from it (JSON, keys)
+  addMissingColumns(sqlite, 'rental_feed_cache', {
+    seen: "TEXT NOT NULL DEFAULT '[]'",
+    gone: "TEXT NOT NULL DEFAULT '[]'"
   })
   addMissingColumns(sqlite, 'rental_unit', {
     pets_allowed: 'INTEGER NOT NULL DEFAULT 1',

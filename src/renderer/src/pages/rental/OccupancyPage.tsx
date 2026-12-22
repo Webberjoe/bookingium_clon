@@ -7,6 +7,7 @@ import { YearReport } from '@/components/rental/YearReport'
 import { BlockDialog } from '@/components/rental/BlockDialog'
 import { EMPTY_BLOCK, type BlockForm } from '@/components/rental/blockForm'
 import { PortalGaps } from '@/components/rental/PortalGaps'
+import { PortalLosses } from '@/components/rental/PortalLosses'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
 import {
   RentalBookingDialog,
@@ -40,6 +41,7 @@ export default function OccupancyPage() {
           </Button>
         </div>
       </div>
+      <PortalLosses />
       <PortalGaps onBook={setPrefill} />
       <Tabs defaultValue="plan" className="gap-6">
         <TabsList>

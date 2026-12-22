@@ -8,6 +8,7 @@ import { container } from 'tsyringe'
 import { TRPCError } from '@trpc/server'
 import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
+import { localIsoDate } from '../utils/localDate'
 import { currentEdition } from '../edition/edition'
 import { escapeText } from '../calendar/ics'
 import { parseFeed, type ParsedFeed } from '../calendar/subscribed'
@@ -16,7 +17,10 @@ import { FeedFetcher } from '../services/FeedFetcher'
 import { SettingsService } from '../services/SettingsService'
 import {
   busyCalendar,
+  isListed,
   unknownPeriods,
+  type Period,
+  type PortalLoss,
   type PortalPeriod,
   type RentalBlock,
   type RentalBlockInput,
@@ -148,6 +152,11 @@ export async function saveFeed(input: RentalFeedInput): Promise<void> {
     )
     .get({ ...input, id: nextRowId() }) as { id: number }
   storeFetched(id, ics, '')
+  // Another address: what the old one listed says nothing about it
+  getSqlite()
+    .prepare("UPDATE rental_feed_cache SET seen = '[]', gone = '[]' WHERE feed_id = ?")
+    .run(id)
+  noteLosses({ id, ...input }, ics)
 }
 
 export function deleteFeed(id: number): void {
@@ -164,11 +173,84 @@ export async function refreshFeeds(all = true): Promise<void> {
         const ics = await container.resolve(FeedFetcher).text(feed.url)
         parseFeed(ics)
         storeFetched(feed.id, ics, '')
+        noteLosses(feed, ics)
       } catch (error) {
         storeFetched(feed.id, null, error instanceof Error ? error.message : String(error))
       }
     })
   )
+}
+
+// --- Bookings a portal does not list any more (cancelled or moved there) ---
+
+type PortalFeed = Pick<FeedRow, 'id' | 'venueId' | 'channel'>
+type PortalBooking = { dealMemoId: number; name: string } & Period
+
+/** With its nights, so a booking moved here is a new one to look for */
+const lossKey = (booking: PortalBooking): string =>
+  `${booking.dealMemoId} ${booking.from} ${booking.until}`
+
+/** The unit's bookings from this portal that are still to come */
+function portalBookings(feed: PortalFeed, today: string): PortalBooking[] {
+  return getSqlite()
+    .prepare(
+      `SELECT d.id AS dealMemoId, d.name, d.date AS "from", s.departure AS until
+       FROM deal_memo d JOIN rental_stay s ON s.deal_memo_id = d.id
+       WHERE d.venue_id = ? AND s.channel = ? AND d.date > ? AND d.status != 'cancelled'
+         AND d.archived_at IS NULL`
+    )
+    .all(feed.venueId, feed.channel, today) as PortalBooking[]
+}
+
+function keysOf(feedId: number, column: 'seen' | 'gone'): string[] {
+  const row = getSqlite()
+    .prepare(`SELECT ${column} AS keys FROM rental_feed_cache WHERE feed_id = ?`)
+    .get(feedId) as { keys: string } | undefined
+  return row ? (JSON.parse(row.keys) as string[]) : []
+}
+
+function storeKeys(feedId: number, seen: string[], gone: string[]): void {
+  getSqlite()
+    .prepare('UPDATE rental_feed_cache SET seen = ?, gone = ? WHERE feed_id = ?')
+    .run(JSON.stringify(seen), JSON.stringify(gone), feedId)
+}
+
+/**
+ * Compares a calendar just read with the bookings it listed before. A loss stays noted until the
+ * host answers it: our own calendar soon puts the nights back into the portal's.
+ */
+function noteLosses(feed: PortalFeed, ics: string): void {
+  const today = localIsoDate()
+  const calendar = parseFeed(ics)
+  const before = keysOf(feed.id, 'seen')
+  const gone = new Set(keysOf(feed.id, 'gone'))
+  const seen: string[] = []
+  for (const booking of portalBookings(feed, today)) {
+    const key = lossKey(booking)
+    if (isListed(calendar, feed.channel, booking, today)) seen.push(key)
+    else if (before.includes(key)) gone.add(key)
+  }
+  storeKeys(feed.id, seen, [...gone])
+}
+
+/** Bookings a portal listed once and does not any more; one cancelled or moved here is settled */
+export function portalLosses(today: string): PortalLoss[] {
+  return feedRows().flatMap((feed) => {
+    const gone = keysOf(feed.id, 'gone')
+    if (gone.length === 0) return []
+    return portalBookings(feed, today)
+      .filter((booking) => gone.includes(lossKey(booking)))
+      .map((booking) => ({ ...booking, venueId: feed.venueId, channel: feed.channel }))
+  })
+}
+
+/** The host looked: the booking stands. It is looked for again once the portal lists it */
+export function keepPortalBooking(dealMemoId: number): void {
+  const others = (keys: string[]): string[] =>
+    keys.filter((key) => !key.startsWith(`${dealMemoId} `))
+  for (const { id } of feedRows()) {
+    storeKeys(id, others(keysOf(id, 'seen')), others(keysOf(id, 'gone')))
+  }
 }
 
 const parsed = new Map<number, { ics: string; feed: ParsedFeed }>()

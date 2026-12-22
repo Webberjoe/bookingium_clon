@@ -155,8 +155,9 @@ a booking by itself.
 | Putzplan and Auswertung, tabs of the Belegungsplan; "geputzt" is kept with the departure (`cleaned_for`), so a moved one opens again                                             | `RentalReportService.ts`, `CleaningPlan.tsx`, `YearReport.tsx`        |
 
 Known limits: Booking.com names every taken night "CLOSED - Not available", so its booking on
-exactly the nights of a direct one looks like our own block; a cancellation on a portal is not
-noticed; portals read the file only every few hours, and it is written only while the app runs.
+exactly the nights of a direct one looks like our own block. A
+portal booking that vanished from the portal's calendar is reported (`portalLosses`) only once that
+computer has seen it there; it is never cancelled by itself. Portals read the file only every few hours, and it is written only while the app runs.
 
 ## What goes to the guest or customer
 

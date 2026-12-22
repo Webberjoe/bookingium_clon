@@ -23,7 +23,9 @@ import {
   deleteBlock,
   listBlocks,
   listFeeds,
+  keepPortalBooking,
   portalGaps,
+  portalLosses,
   refreshFeeds,
   saveBlock,
   saveFeed,
@@ -31,7 +33,7 @@ import {
   exportCalendars
 } from '../src/main/rental/RentalCalendarService'
 import { findConflicts, occupancy } from '../src/main/rental/RentalStayService'
-import { createBooking, setup } from '../src/main/rental/RentalBookingService'
+import { cancelBooking, createBooking, setup } from '../src/main/rental/RentalBookingService'
 import { createGuest } from '../src/main/rental/RentalGuestService'
 
 setupTestDb()
@@ -216,6 +218,38 @@ describe('stored', () => {
     await book('2030-05-01', '2030-05-04', 'booking_com')
     expect(portalGaps(TODAY)).toEqual([])
     expect(before).toEqual({ n: 1 })
+  })
+
+  it('notes a portal booking that vanished until the host answers', async () => {
+    const losses = () => portalLosses(TODAY).map((loss) => loss.from)
+    const nights = ['2030-07-01', '2030-07-04'] as [string, string]
+    const { id } = await book(...nights, 'booking_com')
+    // Entered here first: not listed yet is no loss
+    served = { [url]: calendar(['2030-05-01', '2030-05-04']) }
+    await refreshFeeds()
+    expect(losses()).toEqual([])
+    served = { [url]: calendar(['2030-05-01', '2030-05-04'], nights) }
+    await refreshFeeds()
+    // An unreadable calendar says nothing
+    served = {}
+    await refreshFeeds()
+    expect(losses()).toEqual([])
+    served = { [url]: calendar(['2030-05-01', '2030-05-04']) }
+    await refreshFeeds()
+    expect(losses()).toEqual(['2030-07-01'])
+    // Our own calendar brings the nights back: still to be answered
+    served = { [url]: calendar(['2030-05-01', '2030-05-04'], nights) }
+    await refreshFeeds()
+    expect(losses()).toEqual(['2030-07-01'])
+    keepPortalBooking(id)
+    expect(losses()).toEqual([])
+
+    await refreshFeeds()
+    served = { [url]: calendar(['2030-05-01', '2030-05-04']) }
+    await refreshFeeds()
+    expect(losses()).toEqual(['2030-07-01'])
+    await cancelBooking(id, null)
+    expect(losses()).toEqual([])
   })
 
   it('refuses addresses that are no calendar, our own, or another unit’s', async () => {

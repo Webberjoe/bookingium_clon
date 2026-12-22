@@ -91,7 +91,8 @@ test('prints a contract in English and German', async () => {
   const { page } = h
   await page.getByRole('button', { name: 'Zurück' }).click()
   await page.getByRole('link', { name: 'Events' }).first().click()
-  await page.locator('table tbody tr').first().click()
+  // Until a show is confirmed its page offers the Angebot instead
+  await page.locator('table tbody tr', { hasText: 'Bestätigt' }).first().click()
   await page.getByRole('button', { name: 'Vertrag', exact: true }).click()
   await page.waitForURL(/contract\/print/)
   await page.waitForSelector('canvas[data-page="1"]', { timeout: 30_000 })

@@ -81,7 +81,8 @@ test('the fixed texts are edited and reset in the E-Mail-Vorlagen card', async (
 test('without a mail account, a concert contract says so as well (#120)', async () => {
   const { page } = h
   await page.getByRole('link', { name: 'Events' }).first().click()
-  await page.locator('table tbody tr').first().click()
+  // Until a show is confirmed its page offers the Angebot instead
+  await page.locator('table tbody tr', { hasText: 'Bestätigt' }).first().click()
   await page.getByRole('button', { name: 'Vertrag', exact: true }).click()
   await page.waitForURL(/contract\/print/)
   await page.waitForSelector('canvas[data-page="1"]', { timeout: 30_000 })

@@ -14,7 +14,9 @@ import {
   deleteFeed,
   listBlocks,
   listFeeds,
+  keepPortalBooking,
   portalGaps,
+  portalLosses,
   refreshFeeds,
   saveBlock,
   saveFeed,
@@ -283,6 +285,10 @@ export const rentalRouter = t.router({
   deleteFeed: t.procedure.input(Id).mutation(({ input }) => deleteFeed(input)),
   refreshFeeds: t.procedure.mutation(() => refreshFeeds()),
   portalGaps: t.procedure.query(() => portalGaps(localIsoDate())),
+
+  /** Bookings a portal does not list any more, and the answer that one stands */
+  portalLosses: t.procedure.query(() => portalLosses(localIsoDate())),
+  keepPortalBooking: t.procedure.input(Id).mutation(({ input }) => keepPortalBooking(input)),
 
   /** The calendars for the portals, written: the folder, and the address behind a share link */
   calendarExport: t.procedure.query(() => calendarExport()),

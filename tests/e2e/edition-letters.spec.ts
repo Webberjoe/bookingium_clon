@@ -32,7 +32,9 @@ for (const { edition, letter, mail, source } of CASES) {
       })
       await page.locator('main tbody tr').first().click()
       await expect(page.getByRole('button', { name: mail })).toBeVisible()
-      const recipient = (await page.locator('main h1').first().innerText()).trim()
+      // The heading reads 'Gast · Unterkunft' until the guest is loaded
+      const heading = await page.locator('main h1').first().innerText()
+      const recipient = heading.split(' · ')[0].trim()
 
       await page.getByRole('button', { name: letter, exact: true }).click()
       // The paged document shows the printed pages as canvases; its sheet stays in the DOM

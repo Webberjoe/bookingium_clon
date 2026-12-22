@@ -109,6 +109,34 @@ export function unknownPeriods(
     .map(({ from, until }) => ({ from, until }))
 }
 
+/** Whether a booking of the portal is in its calendar with every night still to come */
+export function isListed(
+  feed: ParsedFeed,
+  channel: RentalChannel,
+  booking: Period,
+  today: string
+): boolean {
+  const periods = portalPeriods(feed, today).filter(
+    // On Airbnb "Not available" may be the echo of our own calendar
+    (period) => channel !== 'airbnb' || period.reservation
+  )
+  let day = booking.from < today ? today : booking.from
+  while (day < booking.until) {
+    const next = periods.find((period) => period.from <= day && period.until > day)
+    if (!next) return false
+    day = next.until
+  }
+  return true
+}
+
+/** A booking of a portal that its calendar listed once and does not any more */
+export type PortalLoss = Period & {
+  dealMemoId: number
+  name: string
+  venueId: number
+  channel: RentalChannel
+}
+
 const compact = (day: string): string => day.replaceAll('-', '')
 
 /**

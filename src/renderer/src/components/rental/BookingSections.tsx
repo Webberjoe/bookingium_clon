@@ -41,6 +41,7 @@ import {
   type BookingFormValues
 } from './bookingForm'
 import {
+  invoicedGross,
   channelsToBlock,
   COMMISSION_CHANNELS,
   guestAddressLine,
@@ -617,6 +618,10 @@ export function PaymentSection({
     job && booking.guaranteeAmount !== null
       ? Math.round(booking.guaranteeAmount * 100)
       : (stay?.grossCents ?? grossCentsOf(booking))
+  const billed =
+    job || gross === null || booking.guaranteeVatRate === null
+      ? null
+      : invoicedGross(gross, booking.guaranteeVatRate)
   const jobVatRate = trpcReact.rental.jobVatRate.useQuery(undefined, { enabled: job }).data
   const priceSaved = {
     onSuccess: () => {
@@ -752,6 +757,15 @@ export function PaymentSection({
               />
             )}
           </div>
+        )}
+
+        {price === null && billed !== null && billed !== gross && (
+          <p className="text-sm text-amber-700 dark:text-amber-400">
+            {t(
+              'Die Rechnung lautet wegen der gerundeten MwSt. auf {{amount}}. Mit {{amount}} als Preis stimmen Bestätigung und Rechnung überein.',
+              { amount: money(billed) }
+            )}
+          </p>
         )}
 
         <div className="space-y-2 border-t pt-4">
