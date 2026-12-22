@@ -1,3 +1,4 @@
+import { cleaningPlan, markCleaned, yearReport } from '../../rental/RentalReportService'
 import { initTRPC, TRPCError } from '@trpc/server'
 import { readSourceFile } from '../sourceFiles'
 import { ReceiptSource } from '../schemas/receipt.schema'
@@ -116,6 +117,19 @@ export const rentalRouter = t.router({
       })
     )
     .mutation(({ input }) => markStay(input.dealMemoId, input.what, input.day)),
+
+  /** Which unit is to be cleaned when, by departure day */
+  cleaning: t.procedure
+    .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
+    .query(({ input }) => cleaningPlan(input.from, input.to)),
+  markCleaned: t.procedure
+    .input(z.object({ dealMemoId: Id, done: z.boolean() }))
+    .mutation(({ input }) => markCleaned(input.dealMemoId, input.done)),
+
+  /** Nights, revenue and Kurbeitrag of a year per unit */
+  yearReport: t.procedure
+    .input(z.number().int().min(2000).max(2100))
+    .query(({ input }) => yearReport(input)),
 
   /** The price of a booking's stay by its unit's price list */
   quote: t.procedure.input(Id).query(({ input }) => quoteOf(input)),

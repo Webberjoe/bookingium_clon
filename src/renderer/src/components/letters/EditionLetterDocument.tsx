@@ -48,7 +48,7 @@ export function EditionLetterDocument({
             {[host.name, ...host.lines.slice(0, 2)].join(' · ')}
           </p>
         )}
-        <div className="mb-8 min-h-[25mm]">
+        <div className="mb-4 min-h-[25mm]">
           {letter.recipient && (
             <>
               <p>{letter.recipient.name}</p>
@@ -117,21 +117,24 @@ export function EditionLetterDocument({
             {note}
           </p>
         ))}
-        <p className="mb-8">{content.closing}</p>
+        {/* The end of the letter stays together: no page with a lone footer */}
+        <div className="break-inside-avoid">
+          <p className="mb-5">{content.closing}</p>
 
-        <p>{lang === 'de' ? 'Mit freundlichen Grüßen' : 'Kind regards'}</p>
-        <p className="mt-6">{host?.name ?? ''}</p>
-        {host && (host.email || host.phone || host.vatId) && (
-          <p className="mt-10 border-t border-neutral-300 pt-2 text-[8pt] text-neutral-600">
-            {[
-              host.phone,
-              host.email,
-              host.vatId && (lang === 'de' ? `USt-IdNr. ${host.vatId}` : `VAT ID ${host.vatId}`)
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
+          <p>{lang === 'de' ? 'Mit freundlichen Grüßen' : 'Kind regards'}</p>
+          <p className="mt-4">{host?.name ?? ''}</p>
+          {host && (host.email || host.phone || host.vatId) && (
+            <p className="mt-6 border-t border-neutral-300 pt-2 text-[8pt] text-neutral-600">
+              {[
+                host.phone,
+                host.email,
+                host.vatId && (lang === 'de' ? `USt-IdNr. ${host.vatId}` : `VAT ID ${host.vatId}`)
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+        </div>
       </div>
     </PagedDocument>
   )

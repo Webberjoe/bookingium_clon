@@ -93,6 +93,17 @@ test('a portal’s nights and a blocked period', async () => {
     await nav.getByRole('link', { name: 'Heute' }).click()
     await expect(page.getByRole('heading', { name: 'Heute im Haus' })).toBeVisible()
     await expect(gaps).toHaveCount(0)
+
+    // Who leaves when, to tick and to pass on; and the year in numbers
+    await nav.getByRole('link', { name: 'Belegungsplan' }).click()
+    await page.getByRole('tab', { name: 'Putzplan' }).click()
+    const cleaned = page.getByRole('main').getByRole('checkbox').first()
+    await cleaned.click()
+    await expect(cleaned).toBeChecked()
+    await page.screenshot({ path: 'test-results/rental-cleaning.png', fullPage: true })
+    await page.getByRole('tab', { name: 'Auswertung' }).click()
+    await expect(page.getByRole('heading', { name: 'Kurbeitrag je Monat' })).toBeVisible()
+    await page.screenshot({ path: 'test-results/rental-report.png', fullPage: true })
   } finally {
     await h.close()
     server.close()

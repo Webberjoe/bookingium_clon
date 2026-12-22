@@ -566,7 +566,9 @@ CREATE TABLE IF NOT EXISTS rental_feed_cache (
     // 2026.12.10: the price as typed (the net price alone loses a cent now and then), and the
     // nights to free again in the other channels (JSON, RentalRelease[])
     price_gross_cents: 'INTEGER',
-    releases: "TEXT NOT NULL DEFAULT '[]'"
+    releases: "TEXT NOT NULL DEFAULT '[]'",
+    // the departure the unit was cleaned after; another departure is to be cleaned again
+    cleaned_for: 'TEXT'
   })
   addMissingColumns(sqlite, 'rental_unit', {
     pets_allowed: 'INTEGER NOT NULL DEFAULT 1',

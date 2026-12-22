@@ -682,5 +682,39 @@ export const rentalEn: Record<string, string> = {
   'Stornogebühr {{amount}} noch nicht in Rechnung gestellt':
     'Cancellation fee {{amount}} not invoiced yet',
   'Der Gast erfährt noch nicht, wohin er zahlen soll: Bei der eigenen Firma fehlt eine gültige IBAN.':
-    'The guest cannot see yet where to pay: your own company has no valid IBAN.'
+    'The guest cannot see yet where to pay: your own company has no valid IBAN.',
+  'Putzplan kopiert': 'Cleaning plan copied',
+  'Zum Einfügen in WhatsApp oder eine E-Mail, ohne Namen der Gäste.':
+    'To paste into WhatsApp or an e-mail, without the guests’ names.',
+  'Abreisen der nächsten 14 Tage. Nicht abgehakte bleiben eine Woche stehen.':
+    'Departures of the next 14 days. Those not ticked stay for a week.',
+  'Als Text kopieren': 'Copy as text',
+  'In den nächsten 14 Tagen reist niemand ab.': 'Nobody leaves in the next 14 days.',
+  'Heute, {{day}}': 'Today, {{day}}',
+  'Keine nächste Anreise eingetragen': 'No next arrival entered',
+  'Gästewechsel: nächste Anreise am selben Tag': 'Change of guests: next arrival the same day',
+  'Nächste Anreise: {{day}}': 'Next arrival: {{day}}',
+  'mit Haustier': 'with a pet',
+  'Nächte Erwachsene': 'Adult nights',
+  'Nächte Kinder': 'Child nights',
+  'Nächte frei': 'Free nights',
+  'Tabelle kopiert, zum Einfügen in Excel': 'Table copied, to paste into Excel',
+  'Voriges Jahr': 'Previous year',
+  'Nächstes Jahr': 'Next year',
+  'Belegung und Umsatz': 'Occupancy and revenue',
+  Nächte: 'Nights',
+  Umsatz: 'Revenue',
+  Stornogebühren: 'Cancellation fees',
+  Bleibt: 'Remains',
+  '{{count}} Aufenthalte ohne Preis: Der Umsatz ist nicht vollständig.':
+    '{{count}} stays without a price: the revenue is not complete.',
+  'Fest gebuchte Aufenthalte. Beträge inkl. MwSt. und ohne Kurbeitrag, im Jahr der Abreise. Gesperrte Nächte zählen nicht zur Auslastung.':
+    'Confirmed stays. Amounts incl. VAT and without tourist tax, in the year of departure. Blocked nights do not count for the occupancy.',
+  'Kurbeitrag je Monat': 'Tourist tax per month',
+  'Für Excel kopieren': 'Copy for Excel',
+  'Nichts zu melden. Der Kurbeitrag je Nacht steht bei der Unterkunft unter „Preise“.':
+    'Nothing to report. The tourist tax per night is set on the accommodation under “Prices”.',
+  'Jede Nacht zählt in ihrem Monat, mit dem heute eingetragenen Kurbeitrag. Nach einer Änderung des Satzes bitte ältere Monate mit den Rechnungen vergleichen.':
+    'Each night counts in its month, with the tourist tax entered today. After a change of the rate please compare older months with the invoices.',
+  Putzplan: 'Cleaning plan'
 }

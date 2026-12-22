@@ -76,7 +76,8 @@ test('a rental booking keeps its stay and warns about an overlap', async () => {
     await h.page.getByRole('button', { name: 'Buchungsbestätigung' }).click()
     await expect(h.page.getByTestId('letter-payment')).toContainText('IBAN')
     await expect(h.page.getByTestId('payment-qr')).toHaveCount(1)
-    // The screen shows the real print pages
+    // The screen shows the real print pages: one of them
+    await expect(h.page.getByText(/A4 · 1 Seite /)).toBeVisible({ timeout: 15_000 })
     await expect(h.page.locator('[data-testid="print-pages"] canvas').first()).toBeVisible({
       timeout: 15_000
     })
