@@ -762,5 +762,15 @@ export const rentalEn: Record<string, string> = {
   'Buchung öffnen': 'Open booking',
   'Buchung gilt weiter': 'Booking still stands',
   'Die Rechnung lautet wegen der gerundeten MwSt. auf {{amount}}. Mit {{amount}} als Preis stimmen Bestätigung und Rechnung überein.':
-    'Because of rounded VAT the invoice comes to {{amount}}. With {{amount}} as the price, confirmation and invoice agree.'
+    'Because of rounded VAT the invoice comes to {{amount}}. With {{amount}} as the price, confirmation and invoice agree.',
+  'Vermietung: Sperrzeiten je Unterkunft, und die Kalender von Booking.com, Airbnb und Co. werden gelesen. Bookingium meldet, was dort belegt ist und hier fehlt oder dort verschwunden ist – geändert wird nichts von selbst.':
+    'Rental: blocked periods per property, and the calendars of Booking.com, Airbnb and others are read. Bookingium reports what is taken there and missing here, or has vanished there – nothing changes by itself.',
+  'Vermietung: Die Buchungsbestätigung nennt Zahlbetrag und Konto mit QR-Code. Beim Stornieren fragt Bookingium nach der Gebühr und erinnert, bis sie berechnet ist.':
+    'Rental: the booking confirmation shows the amount to pay and the account with a QR code. When you cancel, Bookingium asks for the fee and reminds you until it is billed.',
+  'Vermietung: Putzplan und Jahresauswertung als Reiter im Belegungsplan, mit dem Kurbeitrag je Monat.':
+    'Rental: cleaning plan and yearly report as tabs of the occupancy plan, with the visitor tax per month.',
+  'Allgemein: Positionen einmal eintragen – Angebot, Auftragsbestätigung, Preis und Rechnung übernehmen sie. Aufträge haben Uhrzeiten, können mehrere Tage dauern und sich wiederholen.':
+    'General: enter the items once – offer, order confirmation, price and invoice take them over. Jobs have times, can last several days and repeat.',
+  'Behoben: Fehler bei Preisen, Steuern und beim Umbuchen, und die Rechnungsnummer aus DATEV wird wieder angenommen.':
+    'Fixed: errors in prices, taxes and rebooking, and the invoice number from DATEV is accepted again.'
 }
