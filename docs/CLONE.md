@@ -133,6 +133,31 @@ what, when and where, the customer (`GuestSection`), the net price with invoices
 (`PaymentSection` with `job`), notes and documents.
 `tests/e2e/general-simple.spec.ts` covers it.
 
+A job's last day, times and offer lines live in `rental_job` (`rental/job.ts` rules,
+`JobService.ts` writes, `jobDetails.ts` reads). With lines the price (`guarantee_cents`) is their
+sum and cannot be typed apart; lines that no longer add up to it are neither printed nor billed.
+`repeatJob` copies a job to other days and leaves out a day that has it already.
+
+## Prices, blocked periods, cleaning, report (rental)
+
+Rule for all of it: the program points something out and asks; it never changes a price, a date or
+a booking by itself.
+
+| What                                                                                                                                                                             | Where                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Price as typed (gross, `price_gross_cents`); after a rebooking the new list price comes back as a question                                                                       | `bookingPrice`, `updateBooking`                                       |
+| Blocked periods (`rental_block`): refused over a booking; a booking over one asks                                                                                                | `RentalCalendarService.ts`, `components/rental/BlockDialog.tsx`       |
+| Portal calendars per unit (`rental_feed`, read every 30 minutes, cached per computer in `rental_feed_cache`): nights taken there and unknown here are reported                   | `rental/availability.ts`, `PortalGaps.tsx`, `UnitCalendarSection.tsx` |
+| One calendar file per unit for the portals, in a shared cloud folder (`rentalCalendarFolder`, per computer): own bookings and blocks only, no names, no prices, no portal nights | `busyCalendar`                                                        |
+| Nights to free in other channels after a move or cancellation (`rental_stay.releases`)                                                                                           | open item `release`                                                   |
+| Cancellation with its fee; an unbilled fee is the open item `cancellation`                                                                                                       | `CancelBookingDialog.tsx`, `cancelBooking`                            |
+| Account, amount incl. Kurbeitrag and EPC QR code on the Buchungsbestätigung, only for a valid IBAN and an unpaid stay the house collects itself                                  | `paymentOf` in `letterText.ts`                                        |
+| Putzplan and Auswertung, tabs of the Belegungsplan; "geputzt" is kept with the departure (`cleaned_for`), so a moved one opens again                                             | `RentalReportService.ts`, `CleaningPlan.tsx`, `YearReport.tsx`        |
+
+Known limits: Booking.com names every taken night "CLOSED - Not available", so its booking on
+exactly the nights of a direct one looks like our own block; a cancellation on a portal is not
+noticed; portals read the file only every few hours, and it is written only while the app runs.
+
 ## What goes to the guest or customer
 
 The music modules the editions hide have counterparts there (2026.12.9):

@@ -459,7 +459,7 @@ describe('transfer on the confirmation', () => {
     const letter = {
       ...letterOf(id)!,
       touristTaxCents: 1600,
-      bank: { accountHolder: 'Haus Muster', iban: 'DE89 3704 0044 0532 0130 00', bic: '' }
+      bank: { accountHolder: 'Haus Muster', iban: 'de89370400440532013000', bic: '' }
     }
     const payment = (changes = {}) =>
       letterContent({ ...letter, ...changes }, 'confirmation', 'de').payment
