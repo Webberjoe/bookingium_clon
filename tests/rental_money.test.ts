@@ -29,6 +29,7 @@ import { createBooking, setup, updateBooking } from '../src/main/rental/RentalBo
 import { letterOf } from '../src/main/rental/LetterService'
 import { letterContent } from '../src/main/rental/letterText'
 import { guestInputOf } from '../src/renderer/src/components/rental/bookingForm'
+import { quickIssueDates } from '../src/renderer/src/components/invoice/invoiceFormState'
 import { MERGE_ORDER } from '../src/main/sync/merge'
 import { ALIAS_KEYS } from '../src/main/sync/tables'
 import { OpenItemsService } from '../src/main/services/OpenItemsService'
@@ -409,4 +410,12 @@ it('hands every rental table to the sync', () => {
 
 it('quotes nothing for a booking without a stay', () => {
   expect(quoteOf(-1)).toBeNull()
+})
+
+it('issues a draft today and gives the guest time to pay', () => {
+  const dates = (dueDate: string | null) =>
+    quickIssueDates({ issueDate: '2028-01-01', dueDate }, '2028-02-20')
+  expect(dates(null)).toEqual({ issueDate: '2028-02-20', dueDate: '2028-03-05' })
+  expect(dates('2028-01-15').dueDate).toBe('2028-03-05')
+  expect(dates('2028-02-28').dueDate).toBe('2028-02-28')
 })

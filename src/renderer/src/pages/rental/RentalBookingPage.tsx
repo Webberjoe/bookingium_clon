@@ -205,8 +205,9 @@ export default function RentalBookingPage() {
 
       <RecordFollowUps record={record} />
 
+      {/* One column on narrow windows: what is to do, the stay, then letters and notes */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
-        <div className="space-y-6">
+        <div className="contents xl:block xl:space-y-6">
           <StaySection booking={data} stay={stay.data ?? null} />
           {guest.data && <GuestSection guest={guest.data} />}
           <PaymentSection booking={data} stay={stay.data ?? null} />
@@ -220,16 +221,17 @@ export default function RentalBookingPage() {
             </Section>
           )}
         </div>
-        {/* What is to do comes first on narrow windows, at the side on wide ones */}
-        <div className="order-first space-y-6 xl:order-none">
+        <div className="contents xl:block xl:space-y-6">
           {!cancelled && (
-            <Section title={t('Zu erledigen')}>
-              <BookingChecklist
-                booking={data}
-                stay={stay.data ?? null}
-                hasIssuedInvoice={hasIssuedInvoice}
-              />
-            </Section>
+            <div className="order-first xl:order-none">
+              <Section title={t('Zu erledigen')}>
+                <BookingChecklist
+                  booking={data}
+                  stay={stay.data ?? null}
+                  hasIssuedInvoice={hasIssuedInvoice}
+                />
+              </Section>
+            </div>
           )}
           {!cancelled && <LetterSection booking={data} rental />}
           <Section

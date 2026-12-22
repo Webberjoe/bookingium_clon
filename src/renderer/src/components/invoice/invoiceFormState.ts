@@ -13,6 +13,7 @@ import {
   vatCents
 } from '../../../../main/einvoice/amounts'
 import { t } from '../../../../main/i18n/translate'
+import { addDaysIso } from '../../../../main/rental/stay'
 import { countryCodeOf } from '../../../../main/einvoice/codes'
 import { defaultVatRate, isSmallBusiness } from '../../../../main/einvoice/legal'
 import type { CompanyDto } from '../../../../main/api/schemas/company.schema'
@@ -227,4 +228,16 @@ export function saveLine(
 export function removeLine(lines: InvoiceLineDraft[], index: number): InvoiceLineDraft[] {
   if (lines.length === 1) return [{ ...EMPTY_LINE }]
   return lines.filter((_, i) => i !== index)
+}
+
+/**
+ * Branchenprofil (clone): the dates a draft is issued with - today, and the time to pay it was
+ * given; a draft without one gets 14 days.
+ */
+export function quickIssueDates(
+  draft: { issueDate: string; dueDate: string | null },
+  today: string
+): { issueDate: string; dueDate: string } {
+  const fresh = !draft.dueDate || draft.dueDate < today
+  return { issueDate: today, dueDate: fresh ? addDaysIso(today, 14) : draft.dueDate! }
 }

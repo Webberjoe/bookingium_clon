@@ -49,6 +49,7 @@ import {
   type RentalGuestInput,
   type RentalStayDto
 } from '../../../../main/rental/stay'
+import { currentEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 const money = (cents: number): string => formatMoney(cents / 100, 'EUR')
@@ -549,11 +550,13 @@ export function GuestSection({ guest }: { guest: RentalGuestDto }) {
           value={address}
           missing={t('keine Adresse')}
         />
-        <ContactLine
-          icon={<IdCard className="h-4 w-4" />}
-          value={identity}
-          missing={t('kein Geburtsdatum, keine Staatsangehörigkeit')}
-        />
+        {currentEdition() === 'rental' && (
+          <ContactLine
+            icon={<IdCard className="h-4 w-4" />}
+            value={identity}
+            missing={t('kein Geburtsdatum, keine Staatsangehörigkeit')}
+          />
+        )}
         {companions > 0 && (
           <ContactLine
             icon={<Users className="h-4 w-4" />}

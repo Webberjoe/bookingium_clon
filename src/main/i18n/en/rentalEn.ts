@@ -606,5 +606,15 @@ export const rentalEn: Record<string, string> = {
     'The payment is already ticked as received; please settle the difference with the guest.',
   'Neuen Preis übernehmen': 'Use the new price',
   'Preis behalten': 'Keep the price',
-  'Bitte zuerst die Stornogebühr eintragen.': 'Please enter the cancellation fee first.'
+  'Bitte zuerst die Stornogebühr eintragen.': 'Please enter the cancellation fee first.',
+  'Rechnung prüfen und stellen': 'Check and issue the invoice',
+  'Stimmt alles? Dann stellen. Bis dahin bleibt sie ein Entwurf.':
+    'All correct? Then issue it. Until then it stays a draft.',
+  'Die Rechnung kann nicht vor ihrem Datum fällig sein.':
+    'The invoice cannot be due before its date.',
+  Abgesagt: 'Declined',
+  'Letzter Auftrag': 'Last job',
+  'Nächster Auftrag': 'Next job',
+  'Kommt wieder': 'Coming again',
+  'Keine Auswahl: alle.': 'No selection: all.'
 }

@@ -7,6 +7,7 @@ import { GuestCreateDialog } from '@/components/rental/GuestFields'
 import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { trpcReact } from '@/lib/trpc'
 import { formatShortDate } from '@/lib/utils'
+import { currentEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 /**
@@ -15,6 +16,7 @@ import { t } from '../../../../main/i18n/translate'
  */
 export default function RentalGuestsPage() {
   const navigate = useNavigate()
+  const rental = currentEdition() === 'rental'
   const [search, setSearch] = useState('')
   const [creating, setCreating] = useState(false)
   const guests = trpcReact.rental.guests.useQuery()
@@ -60,7 +62,12 @@ export default function RentalGuestsPage() {
               <th className="px-4 py-3 font-medium">{t('Telefon')}</th>
               <th className="px-4 py-3 font-medium">{t('E-Mail')}</th>
               <th className="px-4 py-3 text-right font-medium">{t('Buchungen')}</th>
-              <th className="px-4 py-3 font-medium">{t('Zuletzt da')}</th>
+              <th className="px-4 py-3 font-medium">
+                {rental ? t('Zuletzt da') : t('Letzter Auftrag')}
+              </th>
+              <th className="px-4 py-3 font-medium">
+                {rental ? t('Kommt wieder') : t('Nächster Auftrag')}
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -85,6 +92,9 @@ export default function RentalGuestsPage() {
                 <td className="px-4 py-3 text-right tabular-nums">{guest.bookings}</td>
                 <td className="px-4 py-3 tabular-nums">
                   {guest.lastArrival ? formatShortDate(guest.lastArrival) : ''}
+                </td>
+                <td className="px-4 py-3 tabular-nums">
+                  {guest.nextArrival ? formatShortDate(guest.nextArrival) : ''}
                 </td>
               </tr>
             ))}

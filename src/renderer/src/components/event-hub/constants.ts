@@ -1,3 +1,5 @@
+import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
+import { currentEdition } from '../../../../main/edition/edition'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 import { formatShortDate } from '@/lib/utils'
 
@@ -10,11 +12,13 @@ export const STATUS_STYLES: Record<string, string> = {
     'bg-red-100 text-red-800 border-red-200 dark:bg-red-950 dark:text-red-300 dark:border-red-900'
 }
 
-export const STATUS_LABELS: Record<string, string> = {
-  confirmed: t('Bestätigt'),
-  pending: t('Ausstehend'),
-  cancelled: t('Storniert')
-}
+/** A status in the edition's own words (Branchenprofil): a show, a stay or a job */
+export const STATUS_LABELS: Record<string, string> =
+  currentEdition() === 'rental'
+    ? RENTAL_STATUS_LABELS
+    : currentEdition() === 'general'
+      ? { confirmed: t('Zugesagt'), pending: t('Angefragt'), cancelled: t('Abgesagt') }
+      : { confirmed: t('Bestätigt'), pending: t('Ausstehend'), cancelled: t('Storniert') }
 
 /** A held date in words: "1. Option bis 12.12.2026", "Option bis …" without a rank */
 export function optionLabel(event: { optionUntil: string | null; optionRank: number | null }) {
