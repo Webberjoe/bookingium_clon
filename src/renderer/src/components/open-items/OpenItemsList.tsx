@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   BedDouble,
+  CalendarCheck,
   CalendarX,
   ClipboardList,
   Clock,
@@ -68,7 +69,9 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   // Branchenprofil (clone), rental edition
   registration: IdCard,
   block: CalendarX,
-  arrival: Clock
+  arrival: Clock,
+  release: CalendarCheck,
+  cancellation: Receipt
 }
 
 /**
@@ -88,6 +91,31 @@ export function OpenItemsList({
   onToggle?: (item: OpenItemDto) => void
 }) {
   const today = localIsoDate()
+  // Branchenprofil (clone): one block per booking or job instead of its name on every line
+  if (showEvent && !selected && currentEdition() !== 'music') {
+    const byEvent = Map.groupBy(items, (item) => item.eventId)
+    return (
+      <ul className="divide-y" aria-label={t('Offene Punkte')}>
+        {[...byEvent.values()].map((points) => (
+          <li key={points[0].eventId} className="py-3 first:pt-0 last:pb-0">
+            <Link
+              to="/events/$eventId"
+              params={{ eventId: String(points[0].eventId) }}
+              className="text-[15px] font-medium underline-offset-4 hover:underline"
+            >
+              {points[0].eventName}
+              {points[0].bandName && currentEdition() === 'general' && (
+                <span className="font-normal text-muted-foreground"> · {points[0].bandName}</span>
+              )}
+            </Link>
+            <div className="mt-1.5">
+              <OpenItemsList items={points} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
   return (
     <ul className="divide-y" aria-label={t('Offene Punkte')}>
       {items.map((item) => {

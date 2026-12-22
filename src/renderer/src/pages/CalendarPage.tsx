@@ -132,7 +132,9 @@ export default function CalendarPage() {
 
   // Branchenprofil (clone), rental edition: a booking covers every night of its stay
   const isRental = currentEdition() === 'rental'
-  const departures = trpcReact.rental.departures.useQuery(undefined, { enabled: isRental })
+  // and a job every day it lasts (general)
+  const spansDays = currentEdition() !== 'music'
+  const departures = trpcReact.rental.departures.useQuery(undefined, { enabled: spansDays })
   const departureOf = useMemo(
     () => new Map((departures.data ?? []).map((stay) => [stay.dealMemoId, stay.departure])),
     [departures.data]
@@ -142,7 +144,7 @@ export default function CalendarPage() {
   const events = trpcReact.dealMemo.listBetween.useQuery(
     {
       // shortcut: stays that arrived up to 60 days before the grid; longer ones start uncovered
-      from: isRental ? addDaysIso(appointmentRange.from, -60) : appointmentRange.from,
+      from: spansDays ? addDaysIso(appointmentRange.from, -60) : appointmentRange.from,
       to: appointmentRange.to
     },
     { keepPreviousData: true }
@@ -172,17 +174,17 @@ export default function CalendarPage() {
   const selectedDayEvents = useMemo(
     () =>
       eventsWithParsedDate.filter((event) =>
-        isRental
+        spansDays
           ? stayCovers(event.date, departureOf.get(event.id), format(selectedDate, 'yyyy-MM-dd'))
           : isSameDay(event.parsedDate, selectedDate)
       ),
-    [eventsWithParsedDate, selectedDate, isRental, departureOf]
+    [eventsWithParsedDate, selectedDate, spansDays, departureOf]
   )
 
   // A booking stays in a week or month any of its nights fall into (rental), else its day
   const inPeriod = useCallback(
     (event: { id: number; date: string; parsedDate: Date }, start: Date, end: Date) =>
-      isRental
+      spansDays
         ? stayWithin(
             event.date,
             departureOf.get(event.id),
@@ -190,7 +192,7 @@ export default function CalendarPage() {
             format(end, 'yyyy-MM-dd')
           )
         : isWithinInterval(event.parsedDate, { start, end }),
-    [isRental, departureOf]
+    [spansDays, departureOf]
   )
 
   const filteredEvents = useMemo(() => {
@@ -287,12 +289,12 @@ export default function CalendarPage() {
   const highlightedDates = useMemo(() => {
     return new Set(
       eventsWithParsedDate.flatMap((event) =>
-        isRental
+        spansDays
           ? stayNights(event.date, departureOf.get(event.id))
           : [format(event.parsedDate, 'yyyy-MM-dd')]
       )
     )
-  }, [eventsWithParsedDate, isRental, departureOf])
+  }, [eventsWithParsedDate, spansDays, departureOf])
 
   const selectedKey = format(selectedDate, 'yyyy-MM-dd')
   const selectedDayFollowUps = followUpsByDay.get(selectedKey) ?? []

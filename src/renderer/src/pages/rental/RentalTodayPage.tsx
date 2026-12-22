@@ -4,6 +4,10 @@ import { CheckCircle2, Circle, LogIn, LogOut, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { OpenItemsCard } from '@/components/open-items/OpenItemsCard'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
+import { PortalGaps } from '@/components/rental/PortalGaps'
+import { PortalLosses } from '@/components/rental/PortalLosses'
+import { CHANNEL_LABELS } from '@/components/rental/stayForm'
+import type { Period } from '../../../../main/rental/availability'
 import { UnitName } from '@/components/rental/UnitDot'
 import { unitTint, useUnitColor } from '@/components/rental/unitColor'
 import {
@@ -90,6 +94,10 @@ export default function RentalTodayPage() {
 
       {setup && <FirstSteps setup={setup} onBook={() => setPrefill({})} />}
 
+      <PortalLosses />
+
+      <PortalGaps onBook={setPrefill} />
+
       <section aria-labelledby="house-today" className="space-y-3">
         <h2 id="house-today" className="text-lg font-semibold">
           {t('Heute im Haus')}
@@ -105,6 +113,18 @@ export default function RentalTodayPage() {
                 key={unit.id}
                 unit={unit}
                 stays={stays.filter((stay) => stay.venueId === unit.id)}
+                closed={[
+                  ...(plan?.blocks ?? []).map((block) => ({
+                    ...block,
+                    label: block.reason
+                      ? t('Sperrzeit: {{reason}}', { reason: block.reason })
+                      : t('Sperrzeit')
+                  })),
+                  ...(plan?.portals ?? []).map((gap) => ({
+                    ...gap,
+                    label: t('Belegt laut {{channel}}', { channel: CHANNEL_LABELS[gap.channel] })
+                  }))
+                ].filter((period) => period.venueId === unit.id)}
                 today={today}
                 onBook={() => setPrefill({ venueId: unit.id, arrival: today })}
               />
@@ -173,6 +193,7 @@ export default function RentalTodayPage() {
       )}
 
       <OccupancyPlan
+        onBook={setPrefill}
         title={t('Belegung')}
         onPickDay={(venueId, day) => setPrefill({ venueId, arrival: day })}
       />
@@ -193,11 +214,14 @@ export default function RentalTodayPage() {
 function UnitToday({
   unit,
   stays,
+  closed,
   today,
   onBook
 }: {
   unit: { id: number; name: string }
   stays: OccupancyStay[]
+  /** Blocked periods, and nights a portal reports as taken */
+  closed: Array<Period & { label: string }>
   today: string
   onBook: () => void
 }) {
@@ -205,9 +229,10 @@ function UnitToday({
   const leaving = stays.find((stay) => stay.departure === today)
   const arriving = stays.find((stay) => stay.arrival === today)
   const staying = stays.find((stay) => stay.arrival < today && today < stay.departure)
-  const next = stays
-    .filter((stay) => stay.arrival > today)
-    .sort((a, b) => a.arrival.localeCompare(b.arrival))[0]
+  const closedNow = closed.find((period) => period.from <= today && today < period.until)
+  const next = [...stays.map((stay) => stay.arrival), ...closed.map((period) => period.from)]
+    .filter((day) => day > today)
+    .sort()[0]
   const lines: Array<{ stay: OccupancyStay; text: string; strong?: boolean }> = []
   if (leaving) lines.push({ stay: leaving, text: t('reist heute ab'), strong: true })
   if (arriving) {
@@ -223,7 +248,7 @@ function UnitToday({
       text: t('bis {{day}}', { day: shortDay(staying.departure) })
     })
   }
-  const free = !arriving && !staying
+  const free = !arriving && !staying && !closedNow
 
   return (
     <li
@@ -254,10 +279,15 @@ function UnitToday({
             </span>
           </p>
         ))}
+        {closedNow && (
+          <p className="text-[15px] text-muted-foreground">
+            {closedNow.label}, {t('bis {{day}}', { day: shortDay(closedNow.until) })}
+          </p>
+        )}
         {free && (
           <p className="text-[15px] text-muted-foreground">
             {next
-              ? t('frei bis {{day}}', { day: shortDay(next.arrival) })
+              ? t('frei bis {{day}}', { day: shortDay(next) })
               : t('frei in den nächsten 30 Tagen')}
           </p>
         )}

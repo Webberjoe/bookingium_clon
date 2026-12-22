@@ -1,3 +1,4 @@
+import { TransferQr } from '../invoice/PaymentQr'
 import { PagedDocument } from '../print/PagedDocument'
 import {
   letterContent,
@@ -47,7 +48,7 @@ export function EditionLetterDocument({
             {[host.name, ...host.lines.slice(0, 2)].join(' · ')}
           </p>
         )}
-        <div className="mb-8 min-h-[25mm]">
+        <div className="mb-4 min-h-[25mm]">
           {letter.recipient && (
             <>
               <p>{letter.recipient.name}</p>
@@ -77,6 +78,34 @@ export function EditionLetterDocument({
           </tbody>
         </table>
 
+        {content.items.length > 0 && (
+          <table className="mb-2 w-full border-collapse" data-testid="letter-items">
+            <thead>
+              <tr className="border-b border-neutral-400 text-left">
+                <th className="py-1.5 pr-4">{lang === 'de' ? 'Position' : 'Item'}</th>
+                <th className="py-1.5 pr-4 text-right">{lang === 'de' ? 'Menge' : 'Quantity'}</th>
+                <th className="py-1.5 pr-4 text-right">
+                  {lang === 'de' ? 'Einzelpreis' : 'Unit price'}
+                </th>
+                <th className="py-1.5 text-right">{lang === 'de' ? 'Betrag' : 'Amount'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {content.items.map((item, index) => (
+                <tr
+                  key={index}
+                  className="break-inside-avoid border-b border-neutral-300 align-top tabular-nums"
+                >
+                  <td className="whitespace-pre-line py-1.5 pr-4">{item.description}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-4 text-right">{item.quantity}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-4 text-right">{item.price}</td>
+                  <td className="whitespace-nowrap py-1.5 text-right">{item.amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
         {content.price.length > 0 && (
           <table className="mb-6 ml-auto w-[100mm] border-collapse">
             <tbody>
@@ -90,26 +119,50 @@ export function EditionLetterDocument({
           </table>
         )}
 
+        {content.payment && (
+          <div
+            className="mb-6 flex items-center justify-between gap-6"
+            data-testid="letter-payment"
+          >
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[9pt]">
+              <dt className="text-neutral-600">{lang === 'de' ? 'Empfänger' : 'Payee'}</dt>
+              <dd>{content.payment.name}</dd>
+              <dt className="text-neutral-600">IBAN</dt>
+              <dd className="tabular-nums">
+                {content.payment.iban.replace(/(.{4})(?=.)/g, '$1 ')}
+              </dd>
+              <dt className="text-neutral-600">
+                {lang === 'de' ? 'Verwendungszweck' : 'Reference'}
+              </dt>
+              <dd>{content.payment.reference}</dd>
+            </dl>
+            <TransferQr payment={content.payment} lang={lang} />
+          </div>
+        )}
+
         {content.notes.map((note) => (
           <p key={note} className="mb-2">
             {note}
           </p>
         ))}
-        <p className="mb-8">{content.closing}</p>
+        {/* The end of the letter stays together: no page with a lone footer */}
+        <div className="break-inside-avoid">
+          <p className="mb-5">{content.closing}</p>
 
-        <p>{lang === 'de' ? 'Mit freundlichen Grüßen' : 'Kind regards'}</p>
-        <p className="mt-6">{host?.name ?? ''}</p>
-        {host && (host.email || host.phone || host.vatId) && (
-          <p className="mt-10 border-t border-neutral-300 pt-2 text-[8pt] text-neutral-600">
-            {[
-              host.phone,
-              host.email,
-              host.vatId && (lang === 'de' ? `USt-IdNr. ${host.vatId}` : `VAT ID ${host.vatId}`)
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </p>
-        )}
+          <p>{lang === 'de' ? 'Mit freundlichen Grüßen' : 'Kind regards'}</p>
+          <p className="mt-4">{host?.name ?? ''}</p>
+          {host && (host.email || host.phone || host.vatId) && (
+            <p className="mt-6 border-t border-neutral-300 pt-2 text-[8pt] text-neutral-600">
+              {[
+                host.phone,
+                host.email,
+                host.vatId && (lang === 'de' ? `USt-IdNr. ${host.vatId}` : `VAT ID ${host.vatId}`)
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
+        </div>
       </div>
     </PagedDocument>
   )

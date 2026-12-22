@@ -3,6 +3,7 @@
 // e2e app (db/seed.ts runs unpackaged only); an installed app starts empty.
 
 import { getSqlite } from '../db'
+import { nextRowId } from '../sync/ids'
 import { createBooking, setup } from './RentalBookingService'
 import { createGuest } from './RentalGuestService'
 import { saveUnit, getUnit, saveUnitDetails } from './RentalStayService'
@@ -33,6 +34,12 @@ export async function seedRental(): Promise<void> {
     channels: ['direct', 'booking_com', 'feratel'],
     commissionPercent: 15
   })
+  const { lastInsertRowid } = getSqlite()
+    .prepare("INSERT INTO bank (id, iban) VALUES (?, 'DE89370400440532013000')")
+    .run(nextRowId())
+  getSqlite()
+    .prepare('UPDATE company SET bank_id = ? WHERE is_default_for_invoicing = 1')
+    .run(lastInsertRowid)
   // Kurbeitrag and a pet fee on the first unit, so invoices show both lines
   const units = getSqlite().prepare('SELECT id, name FROM venue ORDER BY id').all() as Array<{
     id: number

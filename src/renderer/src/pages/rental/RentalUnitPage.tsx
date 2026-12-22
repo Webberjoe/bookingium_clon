@@ -8,6 +8,7 @@ import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
 import { STATUS_STYLES } from '@/components/event-hub/constants'
 import { EditButton, Section } from '@/components/rental/BookingSections'
 import { UnitDetailsPanel } from '@/components/rental/UnitDetailsPanel'
+import { UnitCalendarSection } from '@/components/rental/UnitCalendarSection'
 import { UnitPricePanel } from '@/components/rental/UnitPricePanel'
 import { RentalUnitDialog } from '@/components/rental/RentalUnitDialog'
 import {
@@ -141,6 +142,7 @@ export default function RentalUnitPage() {
           <section className="rounded-xl border bg-card p-5">
             <UnitPricePanel venueId={data.id} />
           </section>
+          <UnitCalendarSection venueId={data.id} />
         </div>
         <Section
           title={t('Buchungen')}

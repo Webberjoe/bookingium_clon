@@ -21,8 +21,6 @@ export const rentalEn: Record<string, string> = {
   Haustiere: 'Pets',
   'Tourismusportal (feratel)': 'Tourism portal (feratel)',
   Zimmer: 'Room',
-  'Überschneidung mit einer anderen Buchung dieser Unterkunft':
-    'Overlaps another booking of this property',
 
   // Open points
   'Anreise am {{date}}, Meldeschein noch nicht ausgefüllt':
@@ -218,8 +216,6 @@ export const rentalEn: Record<string, string> = {
   'Buchung „{{name}}“ löschen?': 'Delete booking “{{name}}”?',
   'Buchungsnummer (falls vorhanden)': 'Booking number (if any)',
   'Der Kanal zahlt nach der Abreise aus.': 'The channel pays out after departure.',
-  'Die Nächte werden wieder frei. Die Buchung bleibt mit dem Vermerk „Storniert“ erhalten; eine Stornogebühr können Sie danach eintragen.':
-    'The nights become free again. The booking stays, marked “Cancelled”; you can enter a cancellation fee afterwards.',
   'Die erste Buchung eintragen': 'Enter the first booking',
   'Diese Buchung ist storniert. Die Nächte sind wieder frei.':
     'This booking is cancelled. The nights are free again.',
@@ -595,5 +591,186 @@ export const rentalEn: Record<string, string> = {
     'e.g. directions, parking, key box code, Wi-Fi name and password, house rules',
   'Steht in der Mail mit den Anreiseinfos, die der Gast vor der Anreise bekommt.':
     'Goes into the arrival information mail the guest gets before arrival.',
-  'Nicht gefunden.': 'Not found.'
+  'Nicht gefunden.': 'Not found.',
+  'Frühere Nächte in den anderen Kanälen wieder freigeben':
+    'Free the former nights in the other channels again',
+  'In den anderen Kanälen wieder freigegeben': 'Freed again in the other channels',
+  'Preis anpassen?': 'Change the price?',
+  'Bisher {{old}}, nach der Preisliste jetzt {{new}}.':
+    'So far {{old}}, by the price list now {{new}}.',
+  'Die Zahlung ist schon als erhalten vermerkt; die Differenz bitte mit dem Gast klären.':
+    'The payment is already ticked as received; please settle the difference with the guest.',
+  'Neuen Preis übernehmen': 'Use the new price',
+  'Preis behalten': 'Keep the price',
+  'Bitte zuerst die Stornogebühr eintragen.': 'Please enter the cancellation fee first.',
+  'Rechnung prüfen und stellen': 'Check and issue the invoice',
+  'Stimmt alles? Dann stellen. Bis dahin bleibt sie ein Entwurf.':
+    'All correct? Then issue it. Until then it stays a draft.',
+  'Die Rechnung kann nicht vor ihrem Datum fällig sein.':
+    'The invoice cannot be due before its date.',
+  Abgesagt: 'Declined',
+  'Letzter Auftrag': 'Last job',
+  'Nächster Auftrag': 'Next job',
+  'Kommt wieder': 'Coming again',
+  'Keine Auswahl: alle.': 'No selection: all.',
+  'Sperrzeit gespeichert': 'Blocked period saved',
+  'Sperrzeit entfernt': 'Blocked period removed',
+  'Bitte beide Tage eintragen.': 'Please enter both days.',
+  'Die Unterkunft muss nach der ersten gesperrten Nacht wieder frei sein.':
+    'The property has to be free again after the first blocked night.',
+  'Sperrzeit ändern': 'Change blocked period',
+  'Sperrzeit eintragen': 'Block a period',
+  'Sperrzeit entfernen': 'Remove blocked period',
+  Sperrzeit: 'Blocked',
+  'Sperrzeit: {{reason}}': 'Blocked: {{reason}}',
+  Gesperrt: 'Blocked',
+  'In dieser Zeit wird nicht vermietet, z. B. Eigennutzung oder Renovierung.':
+    'Not for rent in this time, e.g. own use or renovation.',
+  'Gesperrt ab': 'Blocked from',
+  'Wieder frei ab': 'Free again from',
+  'Grund (optional)': 'Reason (optional)',
+  'z. B. Renovierung': 'e.g. renovation',
+  'Auf den Portalen belegt, hier noch nicht eingetragen':
+    'Taken on the portals, not entered here yet',
+  'Als Sperrzeit': 'As a blocked period',
+  'Der Kalender von {{channel}} für {{unit}} ist nicht lesbar: {{error}} Bitte dort selbst nachsehen, ob etwas gebucht ist.':
+    'The {{channel}} calendar for {{unit}} cannot be read: {{error}} Please check there yourself for bookings.',
+  'Sperrzeiten und Portale': 'Blocked periods and portals',
+  'Keine Sperrzeit eingetragen.': 'No blocked period.',
+  'Kalender konnte nicht gelesen werden': 'The calendar could not be read',
+  'Kalender verbunden': 'Calendar connected',
+  'Belegung von den Portalen lesen': 'Read taken nights from the portals',
+  'Bookingium sieht jede halbe Stunde nach, welche Nächte dort belegt sind, und meldet, was hier fehlt. Eine Buchung wird dadurch nie geändert.':
+    'Bookingium checks every half hour which nights are taken there and reports what is missing here. It never changes a booking.',
+  'Zuletzt gelesen: {{when}}': 'Last read: {{when}}',
+  'Verbindung zu {{channel}} entfernen': 'Remove the connection to {{channel}}',
+  'Verbindung zu {{channel}} entfernen?': 'Remove the connection to {{channel}}?',
+  'Neue Buchungen dort werden dann nicht mehr gemeldet.':
+    'New bookings there are no longer reported then.',
+  'Kalender-Adresse von {{channel}} (iCal-Link)': 'Calendar address of {{channel}} (iCal link)',
+  'Sie steht beim Portal im Kalender der Unterkunft unter „Kalender exportieren“.':
+    "The portal shows it in the property's calendar under “Export calendar”.",
+  Verbinden: 'Connect',
+  'Belegung an die Portale geben': 'Hand taken nights to the portals',
+  'Bookingium schreibt je Unterkunft eine Kalenderdatei mit den belegten Nächten, ohne Namen und Preise. Wählen Sie dafür einen Ordner in OneDrive oder Dropbox, damit die Portale sie lesen können.':
+    'Bookingium writes one calendar file per property with the taken nights, without names or prices. Choose a folder in OneDrive or Dropbox for it, so the portals can read them.',
+  'Datei dieser Unterkunft: {{file}} in {{folder}}': "This property's file: {{file}} in {{folder}}",
+  'Freigabelink der Datei': 'Share link of the file',
+  Prüfen: 'Check',
+  'Datei in OneDrive oder Dropbox für alle mit dem Link freigeben und den Link hier prüfen. Sie bekommen die Adresse, die beim Portal unter „Kalender importieren“ einzutragen ist.':
+    'Share the file in OneDrive or Dropbox with everyone who has the link, then check the link here. You get the address to enter at the portal under “Import calendar”.',
+  'Adresse für das Portal': 'Address for the portal',
+  'Adresse kopieren': 'Copy address',
+  'Nicht mehr schreiben': 'Stop writing',
+  'Portale lesen Kalender nur alle paar Stunden. Bei kurzfristigen Buchungen dort bitte trotzdem gleich selbst sperren.':
+    'Portals read calendars only every few hours. For short-notice bookings, please still block the nights there yourself.',
+  'Die Unterkunft ist in dieser Zeit schon belegt': 'The property is already taken in this time',
+  'Belegt laut {{channel}}': 'Taken on {{channel}}',
+  'Belegt laut {{channel}}, hier noch nicht eingetragen':
+    'Taken on {{channel}}, not entered here yet',
+  'Doppelt belegen?': 'Book twice?',
+  'Trotzdem speichern': 'Save anyway',
+  'Buchung storniert': 'Booking cancelled',
+  'Bitte die Gebühr in Euro, z. B. 120 oder 120,50.':
+    'Please enter the fee in euros, e.g. 120 or 120.50.',
+  'Die Nächte werden wieder frei. Die Buchung bleibt mit dem Vermerk „Storniert“ erhalten.':
+    'The nights become free again. The booking is kept, marked as cancelled.',
+  'Für den Aufenthalt gibt es schon eine Rechnung: bitte danach in der Rechnung stornieren.':
+    'The stay already has an invoice: please cancel it on the invoice afterwards.',
+  'Die Zahlung ist als erhalten vermerkt: bitte zurückzahlen, was über die Gebühr hinausgeht.':
+    'The payment is marked as received: please pay back what exceeds the fee.',
+  'Stornogebühr {{amount}} noch nicht in Rechnung gestellt':
+    'Cancellation fee {{amount}} not invoiced yet',
+  'Der Gast erfährt noch nicht, wohin er zahlen soll: Bei der eigenen Firma fehlt eine gültige IBAN.':
+    'The guest cannot see yet where to pay: your own company has no valid IBAN.',
+  'Putzplan kopiert': 'Cleaning plan copied',
+  'Zum Einfügen in WhatsApp oder eine E-Mail, ohne Namen der Gäste.':
+    'To paste into WhatsApp or an e-mail, without the guests’ names.',
+  'Abreisen der nächsten 14 Tage. Nicht abgehakte bleiben eine Woche stehen.':
+    'Departures of the next 14 days. Those not ticked stay for a week.',
+  'Als Text kopieren': 'Copy as text',
+  'In den nächsten 14 Tagen reist niemand ab.': 'Nobody leaves in the next 14 days.',
+  'Heute, {{day}}': 'Today, {{day}}',
+  'Keine nächste Anreise eingetragen': 'No next arrival entered',
+  'Gästewechsel: nächste Anreise am selben Tag': 'Change of guests: next arrival the same day',
+  'Nächste Anreise: {{day}}': 'Next arrival: {{day}}',
+  'mit Haustier': 'with a pet',
+  'Nächte Erwachsene': 'Adult nights',
+  'Nächte Kinder': 'Child nights',
+  'Nächte frei': 'Free nights',
+  'Tabelle kopiert, zum Einfügen in Excel': 'Table copied, to paste into Excel',
+  'Voriges Jahr': 'Previous year',
+  'Nächstes Jahr': 'Next year',
+  'Belegung und Umsatz': 'Occupancy and revenue',
+  Nächte: 'Nights',
+  Umsatz: 'Revenue',
+  Stornogebühren: 'Cancellation fees',
+  Bleibt: 'Remains',
+  '{{count}} Aufenthalte ohne Preis: Der Umsatz ist nicht vollständig.':
+    '{{count}} stays without a price: the revenue is not complete.',
+  'Fest gebuchte Aufenthalte. Beträge inkl. MwSt. und ohne Kurbeitrag, im Jahr der Abreise. Gesperrte Nächte zählen nicht zur Auslastung.':
+    'Confirmed stays. Amounts incl. VAT and without tourist tax, in the year of departure. Blocked nights do not count for the occupancy.',
+  'Kurbeitrag je Monat': 'Tourist tax per month',
+  'Für Excel kopieren': 'Copy for Excel',
+  'Nichts zu melden. Der Kurbeitrag je Nacht steht bei der Unterkunft unter „Preise“.':
+    'Nothing to report. The tourist tax per night is set on the accommodation under “Prices”.',
+  'Jede Nacht zählt in ihrem Monat, mit dem heute eingetragenen Kurbeitrag. Nach einer Änderung des Satzes bitte ältere Monate mit den Rechnungen vergleichen.':
+    'Each night counts in its month, with the tourist tax entered today. After a change of the rate please compare older months with the invoices.',
+  Putzplan: 'Cleaning plan',
+  'Der letzte Tag liegt vor dem ersten.': 'The last day is before the first.',
+  'Der Auftrag dauert länger als ein Jahr. Bitte das Datum prüfen.':
+    'The job lasts longer than a year. Please check the date.',
+  'Bitte auch den Beginn eintragen.': 'Please enter the start as well.',
+  'Das Ende liegt vor dem Beginn.': 'The end is before the start.',
+  'Letzter Tag (optional)': 'Last day (optional)',
+  'Beginn (optional)': 'Start (optional)',
+  'Ende (optional)': 'End (optional)',
+  'Bitte jede Position benennen.': 'Please name every line.',
+  'Menge bei „{{name}}“ bitte als Zahl, z. B. 2 oder 2,5.':
+    'Quantity of “{{name}}” as a number, please, e.g. 2 or 2.5.',
+  'Preis bei „{{name}}“ bitte in Euro, z. B. 60 oder 60,50.':
+    'Price of “{{name}}” in euros, please, e.g. 60 or 60.50.',
+  'Positionen gespeichert': 'Lines saved',
+  'Position {{number}}: {{name}}': 'Line {{number}}: {{name}}',
+  'z. B. Aufbau und Technik': 'e.g. set-up and technology',
+  'zu je': 'at',
+  Einzelpreis: 'Unit price',
+  'Summe netto: {{amount}}': 'Net total: {{amount}}',
+  'Noch keine. Mit Positionen stehen Menge und Einzelpreis im Angebot und auf der Rechnung, die Summe rechnet Bookingium.':
+    'None yet. With lines, quantity and unit price are on the offer and the invoice, and Bookingium adds them up.',
+  'Summe der Positionen': 'Sum of the lines',
+  '1 Auftrag angelegt': '1 job created',
+  '{{count}} Aufträge angelegt': '{{count}} jobs created',
+  '{{count}} gab es schon.': '{{count}} existed already.',
+  'Auftrag wiederholen': 'Repeat job',
+  'Kunde, Ort, Uhrzeit, Positionen und Preis werden übernommen. Jeder Termin wird ein eigener Auftrag.':
+    'Customer, place, times, lines and price are taken over. Every date becomes a job of its own.',
+  Rhythmus: 'Rhythm',
+  Einmal: 'Once',
+  'Jede Woche': 'Every week',
+  'Alle 2 Wochen': 'Every 2 weeks',
+  'Alle 4 Wochen': 'Every 4 weeks',
+  'Jeden Monat': 'Every month',
+  'Bis dahin gibt es keinen weiteren Termin.': 'There is no further date until then.',
+  'Höchstens {{count}} Termine auf einmal.': 'At most {{count}} dates at once.',
+  '1 Auftrag anlegen': 'Create 1 job',
+  '{{count}} Aufträge anlegen': 'Create {{count}} jobs',
+  'Wiederholen…': 'Repeat…',
+  'Auf dem Portal nicht mehr belegt': 'No longer taken on the portal',
+  'Vielleicht wurde dort storniert oder umgebucht. Bitte im Portal nachsehen; hier ändert sich nichts von selbst.':
+    'It may have been cancelled or moved there. Please check on the portal; nothing changes here by itself.',
+  'Buchung öffnen': 'Open booking',
+  'Buchung gilt weiter': 'Booking still stands',
+  'Die Rechnung lautet wegen der gerundeten MwSt. auf {{amount}}. Mit {{amount}} als Preis stimmen Bestätigung und Rechnung überein.':
+    'Because of rounded VAT the invoice comes to {{amount}}. With {{amount}} as the price, confirmation and invoice agree.',
+  'Vermietung: Sperrzeiten je Unterkunft, und die Kalender von Booking.com, Airbnb und Co. werden gelesen. Bookingium meldet, was dort belegt ist und hier fehlt oder dort verschwunden ist – geändert wird nichts von selbst.':
+    'Rental: blocked periods per property, and the calendars of Booking.com, Airbnb and others are read. Bookingium reports what is taken there and missing here, or has vanished there – nothing changes by itself.',
+  'Vermietung: Die Buchungsbestätigung nennt Zahlbetrag und Konto mit QR-Code. Beim Stornieren fragt Bookingium nach der Gebühr und erinnert, bis sie berechnet ist.':
+    'Rental: the booking confirmation shows the amount to pay and the account with a QR code. When you cancel, Bookingium asks for the fee and reminds you until it is billed.',
+  'Vermietung: Putzplan und Jahresauswertung als Reiter im Belegungsplan, mit dem Kurbeitrag je Monat.':
+    'Rental: cleaning plan and yearly report as tabs of the occupancy plan, with the visitor tax per month.',
+  'Allgemein: Positionen einmal eintragen – Angebot, Auftragsbestätigung, Preis und Rechnung übernehmen sie. Aufträge haben Uhrzeiten, können mehrere Tage dauern und sich wiederholen.':
+    'General: enter the items once – offer, order confirmation, price and invoice take them over. Jobs have times, can last several days and repeat.',
+  'Behoben: Fehler bei Preisen, Steuern und beim Umbuchen, und die Rechnungsnummer aus DATEV wird wieder angenommen.':
+    'Fixed: errors in prices, taxes and rebooking, and the invoice number from DATEV is accepted again.'
 }

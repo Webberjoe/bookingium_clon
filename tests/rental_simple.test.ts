@@ -5,7 +5,13 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { getTestDb, setupTestDb } from './helpers/setup'
 import { setEdition } from '../src/main/edition/edition'
 import { editionText } from '../src/main/edition/dictionary'
-import { getStay, getUnit, getUnitDetails, saveUnit } from '../src/main/rental/RentalStayService'
+import {
+  getStay,
+  getUnit,
+  getUnitDetails,
+  saveUnit,
+  setPrice
+} from '../src/main/rental/RentalStayService'
 import { createGuest, getGuest, listGuests, saveGuest } from '../src/main/rental/RentalGuestService'
 import { CompanyRepository } from '../src/main/repositories/CompanyRepository'
 import {
@@ -13,7 +19,6 @@ import {
   deleteUnit,
   updateUnit,
   createBooking,
-  setPrice,
   setup,
   setupState,
   updateBooking

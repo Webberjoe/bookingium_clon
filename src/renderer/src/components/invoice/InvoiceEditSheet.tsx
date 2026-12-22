@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { toast } from '@/lib/toast'
 import { trpcReact } from '@/lib/trpc'
@@ -10,6 +10,8 @@ import { FollowUpButton, RecordFollowUps } from '@/components/follow-ups/RecordF
 import { useFollowUpNudge } from '@/hooks/useFollowUpNudge'
 import { useInvalidateInvoices } from '@/hooks/useInvalidateInvoices'
 import { t } from '../../../../main/i18n/translate'
+import { currentEdition } from '../../../../main/edition/edition'
+import { InvoiceQuickIssue } from './InvoiceQuickIssue'
 
 /**
  * Sheet for a draft invoice: the full form, where it can also be issued.
@@ -18,7 +20,7 @@ import { t } from '../../../../main/i18n/translate'
  */
 export function InvoiceEditSheet({
   invoiceId,
-  onClose
+  onClose: closeSheet
 }: {
   invoiceId: number | null
   onClose: () => void
@@ -29,12 +31,24 @@ export function InvoiceEditSheet({
   })
   const invoice = invoiceId !== null ? invoiceQuery.data : undefined
   const locked = invoice ? isInvoiceLocked(invoice.status) : false
+  // Branchenprofil (clone): a finished draft opens as "check and issue", the form on demand
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const quick =
+    currentEdition() !== 'music' &&
+    !!invoice &&
+    invoice.lineItems.length > 0 &&
+    invoice.recipientName !== '' &&
+    editingId !== invoice.id
+  const onClose = (): void => {
+    setEditingId(null)
+    closeSheet()
+  }
   const nudgeFollowUp = useFollowUpNudge()
   const navigate = useNavigate()
 
   useEffect(() => {
     if (!invoice || !locked) return
-    onClose()
+    closeSheet()
     void navigate({ to: '/invoices/$invoiceId', params: { invoiceId: String(invoice.id) } })
   }, [invoice, locked]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -71,13 +85,25 @@ export function InvoiceEditSheet({
       isOpen={invoiceId !== null}
       onClose={onClose}
       mode="edit"
-      title={t('Entwurf bearbeiten')}
-      description={t('Details, Empfänger, Verknüpfung und Positionen des Entwurfs bearbeiten.')}
+      title={quick ? t('Rechnung prüfen und stellen') : t('Entwurf bearbeiten')}
+      description={
+        quick
+          ? t('Stimmt alles? Dann stellen. Bis dahin bleibt sie ein Entwurf.')
+          : t('Details, Empfänger, Verknüpfung und Positionen des Entwurfs bearbeiten.')
+      }
     >
       {!invoice || locked ? (
         <p className="text-sm text-muted-foreground">
           {invoiceQuery.isError ? t('Rechnung nicht gefunden.') : t('Rechnung wird geladen…')}
         </p>
+      ) : quick ? (
+        <InvoiceQuickIssue
+          key={`quick-${invoice.id}`}
+          invoice={invoice}
+          onEdit={() => setEditingId(invoice.id)}
+          onIssue={(dates) => updateMutation.mutate({ id: invoice.id, status: 'issued', ...dates })}
+          isSubmitting={updateMutation.isPending}
+        />
       ) : (
         <>
           <InvoiceFollowUps invoice={invoice} />

@@ -56,6 +56,47 @@ test('a job on one screen, the customer page and the menu choice', async () => {
     await jobSection.getByRole('button', { name: 'Speichern' }).click()
     await expect(page.getByRole('heading', { name: 'Bühnentechnik Stadtfest Ulm' })).toBeVisible()
 
+    // Two offer lines: the typed price is the first one, and the sum becomes the price
+    const lines = page.locator('section', {
+      has: page.getByRole('heading', { name: 'Positionen', exact: true })
+    })
+    await lines.getByRole('button', { name: 'Ändern' }).click()
+    await expect(lines.getByLabel('Position 1: Einzelpreis')).toHaveValue('1200,00')
+    await lines.getByRole('button', { name: 'Position hinzufügen' }).click()
+    await lines.getByLabel('Position 2: Bezeichnung').fill('Techniker vor Ort')
+    await lines.getByLabel('Position 2: Menge').fill('2,5')
+    await lines.getByLabel('Position 2: Einzelpreis').fill('60')
+    await expect(lines.getByText('Summe netto: 1.350,00')).toBeVisible()
+    await page.screenshot({ path: 'test-results/general-lines.png', fullPage: true })
+    await lines.getByRole('button', { name: 'Speichern' }).click()
+    await expect(page.locator('dd', { hasText: '1.350,00' })).toBeVisible()
+
+    // Two days with times, then once more four weeks in a row
+    await jobSection.getByRole('button', { name: 'Ändern' }).click()
+    await jobSection.getByLabel('Letzter Tag (optional)').fill(inDays(4))
+    await jobSection.getByLabel('Beginn (optional)').fill('09:00')
+    await jobSection.getByRole('button', { name: 'Speichern' }).click()
+    await expect(jobSection.getByText(/, 09:00/)).toBeVisible()
+    await page.screenshot({ path: 'test-results/general-job.png', fullPage: true })
+    await page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+    await page.getByRole('menuitem', { name: 'Wiederholen…' }).click()
+    const repeat = page.getByRole('dialog', { name: 'Auftrag wiederholen' })
+    await repeat.getByLabel('Bis').fill(inDays(3 + 28))
+    await expect(repeat.getByRole('checkbox')).toHaveCount(4)
+    await repeat.getByRole('checkbox').last().uncheck()
+    await page.waitForTimeout(300)
+    await page.screenshot({ path: 'test-results/general-repeat.png' })
+    await repeat.getByRole('button', { name: '3 Aufträge anlegen' }).click()
+    await expect(page.getByText('3 Aufträge angelegt')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Angebot', exact: true }).click()
+    await expect(page.getByTestId('letter-items')).toContainText('2,5 Stunden')
+    await expect(page.locator('[data-testid="print-pages"] canvas').first()).toBeVisible({
+      timeout: 15_000
+    })
+    await page.screenshot({ path: 'test-results/general-offer.png', fullPage: true })
+    await page.getByRole('button', { name: 'Zurück', exact: true }).click()
+
     // The customer page lists it
     await nav.getByRole('link', { name: 'Kunden', exact: true }).click()
     await page.getByRole('button', { name: 'Muster Veranstaltungen' }).click()

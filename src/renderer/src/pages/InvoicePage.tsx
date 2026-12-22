@@ -47,6 +47,7 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
+import { currentEdition } from '../../../main/edition/edition'
 import { t } from '../../../main/i18n/translate'
 
 const ALL_DUE = 'all'
@@ -202,6 +203,15 @@ export default function InvoicePage() {
       cell: ({ row }) => <InvoiceRowActions invoice={row.original} onOpen={setOpenInvoiceId} />
     }
   ]
+  // Branchenprofil (clone): who, when and how much first, so a narrow window shows them
+  if (currentEdition() !== 'music') {
+    const first = ['invoiceNumber', 'recipientName', 'issueDate', 'totalAmount', 'status']
+    const rank = (column: ColumnDef<InvoiceListItemDto>): number => {
+      const index = first.indexOf('accessorKey' in column ? String(column.accessorKey) : '')
+      return index < 0 ? first.length : index
+    }
+    columns.sort((a, b) => rank(a) - rank(b))
+  }
 
   return (
     <div className="flex h-full min-h-0 w-full flex-col p-6">

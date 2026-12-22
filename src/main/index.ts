@@ -32,6 +32,7 @@ import { mailClient } from './mailclient/MailClientService'
 import { TILE_REQUEST_URLS, tileUserAgent } from './map/tileRequests'
 import { BackupService } from './services/BackupService'
 import { CalendarFeedService } from './services/CalendarFeedService'
+import { startRentalCalendars, stopRentalCalendars } from './rental/RentalCalendarService'
 import { CalendarSubscriptionService } from './services/CalendarSubscriptionService'
 import { DocumentService } from './services/DocumentService'
 import { SyncService } from './services/SyncService'
@@ -122,6 +123,8 @@ app.whenReady().then(async () => {
   void container.resolve(CalendarFeedService).update()
   // #53: subscribed calendars, fetched now and every half hour
   container.resolve(CalendarSubscriptionService).start()
+  // Branchenprofil (clone): the calendars of Booking.com, Airbnb and Co., read and written
+  startRentalCalendars()
   // Demo data belongs to development and the e2e app, which both run unpackaged.
   // An installed app starts with an empty database.
   // BOOKINGIUM_NO_SEED=1: an empty database like an installed app (e2e of the first start)
@@ -196,6 +199,7 @@ app.on('before-quit', (event) => {
   if (mailStopped) return
   event.preventDefault()
   container.resolve(BackupService).stop()
+  stopRentalCalendars()
   void Promise.all([
     mailClient.stop().catch((error) => console.error('Stopping the mail client failed:', error)),
     // the last edits go to the other computers before the app closes (a few seconds at most)

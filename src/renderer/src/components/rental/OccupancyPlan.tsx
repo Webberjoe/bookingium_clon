@@ -7,9 +7,26 @@ import { trpcReact } from '@/lib/trpc'
 import { cn } from '@/lib/utils'
 import { addDaysIso } from '../../../../main/rental/stay'
 import { t, uiLocale } from '../../../../main/i18n/translate'
+import type { Period, RentalBlock } from '../../../../main/rental/availability'
+import { BlockDialog } from './BlockDialog'
+import type { BlockForm } from './blockForm'
+import type { RentalBookingPrefill } from './RentalBookingDialog'
+import { CHANNEL_LABELS } from './stayForm'
 import { planLanes } from './occupancyLanes'
 import { UnitName } from './UnitDot'
 import { unitTint, useUnitColor } from './unitColor'
+
+/** Nights taken without a booking here: a blocked period or a portal's */
+type PlanBar = { venueId: number; arrival: string; departure: string; label: string } & (
+  | { kind: 'block'; block: RentalBlock }
+  | { kind: 'portal'; prefill: RentalBookingPrefill }
+)
+
+const bar = (period: Period & { venueId: number }) => ({
+  venueId: period.venueId,
+  arrival: period.from,
+  departure: period.until
+})
 
 const pad = (n: number): string => String(n).padStart(2, '0')
 
@@ -26,13 +43,17 @@ function monthDays(year: number, month: number): string[] {
  */
 export function OccupancyPlan({
   onPickDay,
+  onBook,
   title = t('Belegung')
 }: {
+  /** A click on nights a portal reports as taken: that booking, to be completed */
+  onBook?: (prefill: RentalBookingPrefill) => void
   /** A click on a free night of a unit: a new booking from that day */
   onPickDay?: (venueId: number, day: string) => void
   title?: string
 } = {}) {
   const colorOf = useUnitColor()
+  const [block, setBlock] = useState<BlockForm | null>(null)
   const now = new Date()
   const [month, setMonth] = useState({ year: now.getFullYear(), month: now.getMonth() })
   const days = monthDays(month.year, month.month)
@@ -115,7 +136,30 @@ export function OccupancyPlan({
           </div>
           {(plan.data?.units ?? []).map((unit) => {
             const lanes = planLanes(
-              (plan.data?.stays ?? []).filter((stay) => stay.venueId === unit.id)
+              [
+                ...(plan.data?.stays ?? []),
+                ...(plan.data?.blocks ?? []).map(
+                  (block): PlanBar => ({
+                    ...bar(block),
+                    kind: 'block',
+                    block,
+                    label: block.reason || t('Gesperrt')
+                  })
+                ),
+                ...(plan.data?.portals ?? []).map(
+                  (gap): PlanBar => ({
+                    ...bar(gap),
+                    kind: 'portal',
+                    label: CHANNEL_LABELS[gap.channel],
+                    prefill: {
+                      venueId: gap.venueId,
+                      arrival: gap.from,
+                      departure: gap.until,
+                      channel: gap.channel
+                    }
+                  })
+                )
+              ].filter((stay) => stay.venueId === unit.id)
             )
             return (
               <div
@@ -151,6 +195,35 @@ export function OccupancyPlan({
                     const start = stay.arrival < first ? 0 : days.indexOf(stay.arrival)
                     const lastNight = addDaysIso(stay.departure, -1)
                     const end = lastNight > last ? days.length - 1 : days.indexOf(lastNight)
+                    const place = { gridColumn: `${start + 1} / ${end + 2}`, gridRow: lane + 1 }
+                    if ('kind' in stay) {
+                      const portal = stay.kind === 'portal'
+                      return (
+                        <button
+                          key={`${stay.kind}-${stay.arrival}-${stay.label}`}
+                          type="button"
+                          style={place}
+                          title={
+                            portal
+                              ? t('Belegt laut {{channel}}, hier noch nicht eingetragen', {
+                                  channel: stay.label
+                                })
+                              : t('Sperrzeit ändern')
+                          }
+                          onClick={() =>
+                            stay.kind === 'block' ? setBlock(stay.block) : onBook?.(stay.prefill)
+                          }
+                          className={cn(
+                            'relative z-10 truncate rounded-md border px-2 py-1.5 text-left text-[13px] font-medium',
+                            portal
+                              ? 'border-dashed border-amber-500 bg-amber-500/15'
+                              : 'bg-[repeating-linear-gradient(45deg,var(--muted),var(--muted)_6px,transparent_6px,transparent_10px)] text-muted-foreground'
+                          )}
+                        >
+                          {stay.label}
+                        </button>
+                      )
+                    }
                     return (
                       <Link
                         key={stay.dealMemoId}
@@ -158,8 +231,7 @@ export function OccupancyPlan({
                         params={{ eventId: String(stay.dealMemoId) }}
                         title={`${stay.name}${stay.persons ? ` · ${t('{{count}} Pers.', { count: stay.persons })}` : ''}`}
                         style={{
-                          gridColumn: `${start + 1} / ${end + 2}`,
-                          gridRow: lane + 1,
+                          ...place,
                           ...(lane === 0 ? unitTint(colorOf(unit.id), 26) : {})
                         }}
                         className={cn(
@@ -188,6 +260,7 @@ export function OccupancyPlan({
           )}
         </div>
       </CardContent>
+      <BlockDialog start={block} onClose={() => setBlock(null)} />
     </Card>
   )
 }

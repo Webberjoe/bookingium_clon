@@ -20,6 +20,7 @@ import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge'
 import { useEventSteps } from '@/hooks/useEventSteps'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
+import { confirmAction } from '@/lib/confirm'
 import { localIsoDate } from '@/lib/followUps'
 import { formatMoney, invoiceNumberLabel } from '@/lib/invoiceLabels'
 import { cn, formatShortDate } from '@/lib/utils'
@@ -29,6 +30,7 @@ import { NightStrip } from './NightStrip'
 import { UnitName } from './UnitDot'
 import { ConflictNotice, StayWarning } from './StayNotices'
 import { CHANNEL_LABELS, guestsText, stayLimitProblems } from './stayForm'
+import { confirmConflicts } from './conflicts'
 import {
   bookingFormOf,
   bookingInputOf,
@@ -39,6 +41,7 @@ import {
   type BookingFormValues
 } from './bookingForm'
 import {
+  invoicedGross,
   channelsToBlock,
   COMMISSION_CHANNELS,
   guestAddressLine,
@@ -48,6 +51,7 @@ import {
   type RentalGuestInput,
   type RentalStayDto
 } from '../../../../main/rental/stay'
+import { currentEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 const money = (cents: number): string => formatMoney(cents / 100, 'EUR')
@@ -183,6 +187,18 @@ export function BookingChecklist({
       late: stay.blockedAt === null,
       toggle: (done) =>
         mark.mutate({ dealMemoId: booking.id, what: 'blocked', day: done ? today : null })
+    })
+  }
+  if (stay.releases.length > 0) {
+    items.push({
+      key: 'release',
+      label: t('In den anderen Kanälen wieder freigegeben'),
+      detail: stay.releases
+        .map(({ unit, from, to }) => `${unit}, ${formatShortDate(from)} – ${formatShortDate(to)}`)
+        .join('; '),
+      done: false,
+      late: true,
+      toggle: () => mark.mutate({ dealMemoId: booking.id, what: 'released', day: today })
     })
   }
   if (SELF_PAID_CHANNELS.includes(stay.channel)) {
@@ -331,13 +347,42 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
   const limits = trpcReact.rental.unitLimits.useQuery(booking.venueId ?? 0, {
     enabled: booking.venueId !== null
   }).data
-  const save = trpcReact.rental.updateBooking.useMutation({
+  const refresh = (): void => {
+    void utils.dealMemo.invalidate()
+    void utils.rental.invalidate()
+    void utils.dashboard.invalidate()
+  }
+  const reprice = trpcReact.rental.setPrice.useMutation({
     onSuccess: () => {
-      void utils.dealMemo.invalidate()
-      void utils.rental.invalidate()
-      void utils.dashboard.openItems.invalidate()
+      refresh()
+      toast.success(t('Preis gespeichert'))
+    },
+    onError: (error) =>
+      toast.error(t('Preis konnte nicht gespeichert werden'), { description: error.message })
+  })
+  const save = trpcReact.rental.updateBooking.useMutation({
+    onSuccess: async (question) => {
+      refresh()
       setForm(null)
       toast.success(t('Buchung gespeichert'))
+      if (!question) return
+      const accepted = await confirmAction({
+        title: t('Preis anpassen?'),
+        description:
+          t('Bisher {{old}}, nach der Preisliste jetzt {{new}}.', {
+            old: money(question.oldCents),
+            new: money(question.newCents)
+          }) +
+          (question.paid
+            ? ' ' +
+              t(
+                'Die Zahlung ist schon als erhalten vermerkt; die Differenz bitte mit dem Gast klären.'
+              )
+            : ''),
+        confirmLabel: t('Neuen Preis übernehmen'),
+        cancelLabel: t('Preis behalten')
+      })
+      if (accepted) reprice.mutate({ dealMemoId: booking.id, grossCents: question.newCents })
     },
     onError: (error) =>
       toast.error(t('Buchung konnte nicht gespeichert werden'), { description: error.message })
@@ -345,10 +390,16 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
   const departure = stay?.departure ?? nextDay(booking.date)
 
   if (form) {
-    const submit = (): void => {
+    const submit = async (): Promise<void> => {
       const input = bookingInputOf(form)
       if ('error' in input) return setProblem(input.error)
       setProblem(null)
+      const { venueId, arrival, stay: next } = input
+      const conflicts = await utils.rental.findConflicts.fetch(
+        { venueId, arrival, departure: next.departure, excludeId: booking.id },
+        { staleTime: 0 }
+      )
+      if (!(await confirmConflicts(conflicts))) return
       save.mutate({ dealMemoId: booking.id, guestId, ...input })
     }
     return (
@@ -368,7 +419,7 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
           {problem && <p className="text-sm text-destructive">{problem}</p>}
           <SaveCancel
             saving={save.isPending}
-            onSave={submit}
+            onSave={() => void submit()}
             onCancel={() => {
               setForm(null)
               setProblem(null)
@@ -507,11 +558,13 @@ export function GuestSection({ guest }: { guest: RentalGuestDto }) {
           value={address}
           missing={t('keine Adresse')}
         />
-        <ContactLine
-          icon={<IdCard className="h-4 w-4" />}
-          value={identity}
-          missing={t('kein Geburtsdatum, keine Staatsangehörigkeit')}
-        />
+        {currentEdition() === 'rental' && (
+          <ContactLine
+            icon={<IdCard className="h-4 w-4" />}
+            value={identity}
+            missing={t('kein Geburtsdatum, keine Staatsangehörigkeit')}
+          />
+        )}
         {companions > 0 && (
           <ContactLine
             icon={<Users className="h-4 w-4" />}
@@ -545,11 +598,14 @@ function ContactLine({
 export function PaymentSection({
   booking,
   stay,
-  job = false
+  job = false,
+  priceFromLines = false
 }: {
   booking: Booking
   stay: RentalStayDto | null
   job?: boolean
+  /** The price is the sum of the offer's lines, and changed there */
+  priceFromLines?: boolean
 }) {
   const utils = trpcReact.useUtils()
   const [price, setPrice] = useState<string | null>(null)
@@ -557,15 +613,20 @@ export function PaymentSection({
   const [openInvoiceId, setOpenInvoiceId] = useState<number | null>(null)
   const quote = trpcReact.rental.quote.useQuery(booking.id).data
   const invoices = trpcReact.invoice.getByDealMemoId.useQuery(booking.id)
-  const lines = trpcReact.rental.invoiceLines.useQuery(booking.id).data
   // A job's price is net (as its window asks for it), a stay's includes VAT
   const gross =
     job && booking.guaranteeAmount !== null
       ? Math.round(booking.guaranteeAmount * 100)
-      : grossCentsOf(booking)
+      : (stay?.grossCents ?? grossCentsOf(booking))
+  const billed =
+    job || gross === null || booking.guaranteeVatRate === null
+      ? null
+      : invoicedGross(gross, booking.guaranteeVatRate)
+  const jobVatRate = trpcReact.rental.jobVatRate.useQuery(undefined, { enabled: job }).data
   const priceSaved = {
     onSuccess: () => {
       void utils.dealMemo.invalidate()
+      void utils.rental.invalidate()
       void utils.dashboard.invalidate()
       setPrice(null)
       toast.success(t('Preis gespeichert'))
@@ -575,6 +636,8 @@ export function PaymentSection({
   }
   const savePrice = trpcReact.rental.setPrice.useMutation(priceSaved)
   const saveNet = trpcReact.dealMemo.update.useMutation(priceSaved)
+  const onInvoiceError = (error: { message: string }): void =>
+    void toast.error(t('Rechnung konnte nicht erstellt werden'), { description: error.message })
   const createInvoice = trpcReact.invoice.createForDealMemo.useMutation({
     onSuccess: (created) => {
       void utils.invoice.invalidate()
@@ -582,9 +645,32 @@ export function PaymentSection({
       setOpenInvoiceId(created.id)
       toast.success(t('Rechnungsentwurf angelegt'))
     },
-    onError: (error) =>
-      toast.error(t('Rechnung konnte nicht erstellt werden'), { description: error.message })
+    onError: onInvoiceError
   })
+
+  // The lines are read when the draft is made: price and stay may have changed a moment ago
+  const invoiceBooking = async (): Promise<void> => {
+    let lines: Awaited<ReturnType<typeof utils.rental.invoiceLines.fetch>>
+    try {
+      lines = await utils.rental.invoiceLines.fetch(booking.id, { staleTime: 0 })
+    } catch (error) {
+      onInvoiceError(error instanceof Error ? error : new Error(String(error)))
+      return
+    }
+    if (lines && lines.lineItems.length === 0) {
+      toast.error(t('Bitte zuerst die Stornogebühr eintragen.'))
+      return
+    }
+    createInvoice.mutate({
+      dealMemoId: booking.id,
+      companyId: null,
+      status: 'draft',
+      currency: 'EUR',
+      totalAmount: 0,
+      notes: '',
+      ...(lines ? { ...lines, recipientKind: 'band' as const } : {})
+    })
+  }
 
   return (
     <Section title={t('Zahlung')}>
@@ -617,7 +703,7 @@ export function PaymentSection({
                   saveNet.mutate({
                     id: booking.id,
                     guaranteeAmount: cents === null ? null : cents / 100,
-                    guaranteeVatRate: booking.guaranteeVatRate ?? 19
+                    guaranteeVatRate: booking.guaranteeVatRate ?? jobVatRate ?? null
                   })
                 } else savePrice.mutate({ dealMemoId: booking.id, grossCents: cents })
               }}
@@ -660,13 +746,26 @@ export function PaymentSection({
                   </>
                 )}
             </dl>
-            <EditButton
-              label={t('Preis ändern')}
-              onClick={() =>
-                setPrice(gross === null ? '' : (gross / 100).toFixed(2).replace('.', ','))
-              }
-            />
+            {priceFromLines ? (
+              <span className="text-sm text-muted-foreground">{t('Summe der Positionen')}</span>
+            ) : (
+              <EditButton
+                label={t('Preis ändern')}
+                onClick={() =>
+                  setPrice(gross === null ? '' : (gross / 100).toFixed(2).replace('.', ','))
+                }
+              />
+            )}
           </div>
+        )}
+
+        {price === null && billed !== null && billed !== gross && (
+          <p className="text-sm text-amber-700 dark:text-amber-400">
+            {t(
+              'Die Rechnung lautet wegen der gerundeten MwSt. auf {{amount}}. Mit {{amount}} als Preis stimmen Bestätigung und Rechnung überein.',
+              { amount: money(billed) }
+            )}
+          </p>
         )}
 
         <div className="space-y-2 border-t pt-4">
@@ -675,17 +774,7 @@ export function PaymentSection({
             <Button
               size="sm"
               disabled={createInvoice.isPending}
-              onClick={() =>
-                createInvoice.mutate({
-                  dealMemoId: booking.id,
-                  companyId: null,
-                  status: 'draft',
-                  currency: 'EUR',
-                  totalAmount: 0,
-                  notes: '',
-                  ...(lines ? { ...lines, recipientKind: 'band' as const } : {})
-                })
-              }
+              onClick={() => void invoiceBooking()}
             >
               {t('+ Rechnung erstellen')}
             </Button>

@@ -4,10 +4,11 @@ import { db } from '../db'
 import { schema } from '../db/schema'
 import { notArchived } from '../repositories/archiveFilter'
 import { fromCents } from '../einvoice/amounts'
+import { countryCodeOf } from '../einvoice/codes'
 import { SettingsService } from './SettingsService'
 import type { OpenItemDto } from '../api/schemas/open_items.schema'
 import { currentEdition, isFieldShown, isModuleShown } from '../edition/edition'
-import { rentalOpenItems } from '../rental/RentalStayService'
+import { listDepartures, rentalOpenItems } from '../rental/RentalStayService'
 
 /** The local calendar day as 2026-10-21 */
 export function localIsoDate(date: Date = new Date()): string {
@@ -34,7 +35,9 @@ const ORDER: Record<OpenItemDto['kind'], number> = {
   option: 7,
   block: 8,
   arrival: 9,
-  registration: 10
+  registration: 10,
+  release: 11,
+  cancellation: 11
 }
 
 /** An option shows as an open point this many days before it runs out */
@@ -53,12 +56,12 @@ const HOME_COUNTRY = 'DE'
  */
 function homeCountry(): string {
   const row = db
-    .select({ code: schema.address.country_code })
+    .select({ code: schema.address.country_code, country: schema.address.country })
     .from(schema.company)
     .innerJoin(schema.address, eq(schema.company.address_id, schema.address.id))
     .where(eq(schema.company.is_default_for_invoicing, true))
     .get()
-  return row?.code?.trim().toUpperCase() || HOME_COUNTRY
+  return countryCodeOf(row?.code ?? '', row?.country ?? '') ?? HOME_COUNTRY
 }
 
 /** #235: a quota's sales report is old after this many days */
@@ -147,6 +150,8 @@ export class OpenItemsService {
             and(
               working,
               isNull(schema.deal_memo_deposit.paid_at),
+              // Branchenprofil (clone): a stay only asked for owes nothing yet
+              currentEdition() === 'rental' ? eq(memo.status, 'confirmed') : undefined,
               sql`coalesce(${schema.deal_memo_deposit.due_date}, ${memo.contract_returned_at}) <= ${today}`
             )
           )
@@ -260,6 +265,15 @@ export class OpenItemsService {
       ...extra
     })
 
+    // Branchenprofil (clone): a stay or a job of several days is billed once it is over
+    const goingOn = new Set(
+      currentEdition() === 'music'
+        ? []
+        : listDepartures()
+            .filter((row) => row.departure > today)
+            .map((row) => row.dealMemoId)
+    )
+
     const items: OpenItemDto[] = [
       ...contracts.map((row) => item('contract', row, row.date ?? row.eventDate)),
       ...deposits.map((row) =>
@@ -269,7 +283,7 @@ export class OpenItemsService {
         })
       ),
       ...shows
-        .filter((row) => Number(row.issued) === 0)
+        .filter((row) => Number(row.issued) === 0 && !goingOn.has(row.eventId))
         .map((row) =>
           item('invoice', row, row.eventDate, { hasDraftInvoice: Number(row.drafts) > 0 })
         ),
@@ -289,7 +303,9 @@ export class OpenItemsService {
       ),
       // Branchenprofil (clone)
       ...(currentEdition() === 'rental'
-        ? rentalOpenItems(today, eventId).map((row) => item(row.kind, row, row.date))
+        ? rentalOpenItems(today, eventId).map((row) =>
+            item(row.kind, row, row.date, { depositAmount: row.depositAmount ?? null })
+          )
         : [])
     ].filter(
       // Branchenprofil (clone): no points of parts the edition leaves out

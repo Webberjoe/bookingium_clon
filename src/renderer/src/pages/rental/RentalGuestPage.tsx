@@ -7,14 +7,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { MoreActions } from '@/components/detail/MoreActions'
 import { EditButton, GuestSection, Section } from '@/components/rental/BookingSections'
 import { CreateEventWizard } from '@/components/forms/CreateEventWizard'
-import { STATUS_LABELS } from '@/components/event-hub/constants'
-import { currentEdition } from '../../../../main/edition/edition'
-import { STATUS_STYLES } from '@/components/event-hub/constants'
+import { STATUS_LABELS, STATUS_STYLES } from '@/components/event-hub/constants'
 import { confirmDelete } from '@/lib/confirm'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatShortDate } from '@/lib/utils'
-import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
 import { guestInputOf } from '@/components/rental/bookingForm'
 import { t } from '../../../../main/i18n/translate'
 
@@ -29,7 +26,6 @@ export default function RentalGuestPage() {
   const [notes, setNotes] = useState<string | null>(null)
   // A new booking (rental) or job (general) for this guest or customer
   const [booking, setBooking] = useState(false)
-  const statusLabels = currentEdition() === 'rental' ? RENTAL_STATUS_LABELS : STATUS_LABELS
 
   const saveNotes = trpcReact.rental.saveGuest.useMutation({
     onSuccess: () => {
@@ -165,7 +161,7 @@ export default function RentalGuestPage() {
                     <span className="text-muted-foreground"> · {booking.venueName ?? ''}</span>
                   </span>
                   <Badge variant="outline" className={STATUS_STYLES[booking.status] ?? ''}>
-                    {statusLabels[booking.status] ?? booking.status}
+                    {STATUS_LABELS[booking.status] ?? booking.status}
                   </Badge>
                 </Link>
               </li>

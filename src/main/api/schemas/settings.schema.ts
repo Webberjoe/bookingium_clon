@@ -119,6 +119,9 @@ export const AppSettings = z.object({
   calendarFeedFollowUps: z.boolean().default(false),
   // #71: own appointments (Termine) in that file too, off by default for the same reason
   calendarFeedAppointments: z.boolean().default(false),
+  // Branchenprofil (clone): folder with one calendar file per unit for Booking.com, Airbnb and
+  // Co., '' for off
+  rentalCalendarFolder: z.string().default(''),
   // Invoice PDFs carry the e-invoice XML (ZUGFeRD/Factur-X) when complete
   eInvoiceEmbed: z.boolean().default(true),
   // Payable invoices carry the EPC payment QR code ("GiroCode")
@@ -168,6 +171,7 @@ export const UpdateAppSettingsInput = z
     calendarFeedShareUrl: shape.calendarFeedShareUrl.unwrap(),
     calendarFeedFollowUps: shape.calendarFeedFollowUps.unwrap(),
     calendarFeedAppointments: shape.calendarFeedAppointments.unwrap(),
+    rentalCalendarFolder: shape.rentalCalendarFolder.unwrap(),
     eInvoiceEmbed: shape.eInvoiceEmbed.unwrap(),
     paymentQr: shape.paymentQr.unwrap(),
     mailNotifications: shape.mailNotifications.unwrap(),

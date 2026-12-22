@@ -29,6 +29,7 @@ const DEFAULTS = {
   calendarFeedShareUrl: '',
   calendarFeedFollowUps: false,
   calendarFeedAppointments: false,
+  rentalCalendarFolder: '',
   eInvoiceEmbed: true,
   paymentQr: true,
   // #133: no new-mail notifications, closing still quits (#65)

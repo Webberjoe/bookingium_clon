@@ -1,3 +1,7 @@
+import { currentEdition } from '../edition/edition'
+import { listDepartures } from '../rental/RentalStayService'
+import { getJobDetails } from '../rental/jobDetails'
+import { addDaysIso } from '../rental/stay'
 import { singleton, inject, container } from 'tsyringe'
 import { eq } from 'drizzle-orm'
 import { rename, writeFile } from 'fs/promises'
@@ -129,7 +133,15 @@ export class CalendarFeedService {
       .where(notArchived())
       .orderBy(schema.deal_memo.date)
 
+    // Branchenprofil (clone): stays and jobs over several days, a job's times
+    const edition = currentEdition()
+    const departures = new Map(
+      (edition === 'music' ? [] : listDepartures()).map((stay) => [stay.dealMemoId, stay.departure])
+    )
+
     return rows.map((row) => {
+      const departure = departures.get(row.event.id)
+      const job = edition === 'general' ? getJobDetails(row.event.id) : undefined
       const street = [row.street, row.streetNumber].filter(Boolean).join(' ')
       const place = [row.zipCode, row.city].filter(Boolean).join(' ')
       return {
@@ -142,6 +154,10 @@ export class CalendarFeedService {
         bandName: row.bandName,
         venueName: row.venueName,
         venueAddress: [street, place].filter(Boolean).join(', ') || null,
+        // A stay reaches into its departure day, a job ends the day before
+        lastDate: departure && (edition === 'rental' ? departure : addDaysIso(departure, -1)),
+        startTime: job?.startTime,
+        endTime: job?.endTime,
         hotelName: row.hotelName,
         deal: row.event.deal,
         notes: row.event.notes,

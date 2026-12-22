@@ -43,7 +43,22 @@ export type RentalStayDto = RentalStayInput & {
   registeredAt: string | null
   /** Blocked in the unit's other channels (YYYY-MM-DD), null while open */
   blockedAt: string | null
+  /** What the guest pays, to the cent; null while the booking has no price */
+  grossCents: number | null
+  /** Nights still blocked in other channels although the booking moved away or was cancelled */
+  releases: RentalRelease[]
 } & RentalStayDetails
+
+/** Nights to free again in the other channels */
+export type RentalRelease = { unit: string; from: string; to: string }
+
+/** A changed stay whose price list price is another one: the host decides, nothing changes alone */
+export type RentalPriceQuestion = {
+  oldCents: number
+  newCents: number
+  /** The payment is already ticked as received */
+  paid: boolean
+}
 
 /** What is asked or settled around a stay, apart from the booking itself */
 export const RentalStayDetails = z.object({
@@ -347,8 +362,10 @@ export type RentalGuestRow = {
   email: string
   phone: string
   bookings: number
-  /** The latest arrival of a booking that is not cancelled, null for none */
+  /** The latest arrival up to today of a booking that is not cancelled, null for none */
   lastArrival: string | null
+  /** The next arrival after today, null for none */
+  nextArrival: string | null
 }
 
 /** The guest's address in one line, for the Meldeschein */
@@ -435,11 +452,15 @@ export type OccupancyStay = {
 
 /** A booking of the same unit whose stay overlaps */
 export type RentalConflictDto = {
-  dealMemoId: number
+  /** null for a blocked period, or one a portal reports as taken */
+  dealMemoId: number | null
+  /** The blocked period's reason; '' for a portal's */
   name: string
   arrival: string
   departure: string
   status: string
+  /** The portal that reports it, null for what is stored here */
+  portal: RentalChannel | null
 }
 
 /** Nights between two ISO days; 0 or less when the departure is not after the arrival */
@@ -461,6 +482,19 @@ export function staysOverlap(
   b: { arrival: string; departure: string }
 ): boolean {
   return a.arrival < b.departure && b.arrival < a.departure
+}
+
+/** The net price of a gross one at a VAT rate, in cents */
+export function netOf(grossCents: number, rate: number): number {
+  return Math.round((grossCents * 100) / (100 + rate))
+}
+
+/**
+ * What an invoice over a gross price comes to: it adds the VAT to the net price in whole cents, so
+ * some gross prices cannot be met (999.00 at 7 % becomes 998.99).
+ */
+export function invoicedGross(grossCents: number, rate: number): number {
+  return Math.round((netOf(grossCents, rate) * (100 + rate)) / 100)
 }
 
 /** Creates the clone's rental tables if they are missing; safe to run on every start */
@@ -496,13 +530,47 @@ CREATE TABLE IF NOT EXISTS rental_unit (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS rental_unit_venue_idx ON rental_unit (venue_id);
 CREATE TABLE IF NOT EXISTS rental_guest (
-  band_id INTEGER PRIMARY KEY NOT NULL REFERENCES band(id) ON DELETE CASCADE,
+  id INTEGER PRIMARY KEY NOT NULL,
+  band_id INTEGER NOT NULL REFERENCES band(id) ON DELETE CASCADE,
   birth_date TEXT NOT NULL DEFAULT '',
   nationality TEXT NOT NULL DEFAULT '',
   id_document TEXT NOT NULL DEFAULT '',
   companions TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS rental_block (
+  id INTEGER PRIMARY KEY NOT NULL,
+  venue_id INTEGER NOT NULL REFERENCES venue(id) ON DELETE CASCADE,
+  from_day TEXT NOT NULL,
+  until_day TEXT NOT NULL CHECK (until_day > from_day),
+  reason TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS rental_block_venue_idx ON rental_block (venue_id, from_day);
+CREATE TABLE IF NOT EXISTS rental_feed (
+  id INTEGER PRIMARY KEY NOT NULL,
+  venue_id INTEGER NOT NULL REFERENCES venue(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  url TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS rental_job (
+  id INTEGER PRIMARY KEY NOT NULL,
+  deal_memo_id INTEGER NOT NULL REFERENCES deal_memo(id) ON DELETE CASCADE,
+  end_date TEXT,
+  start_time TEXT NOT NULL DEFAULT '',
+  end_time TEXT NOT NULL DEFAULT '',
+  lines TEXT NOT NULL DEFAULT '[]'
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rental_job_event_idx ON rental_job (deal_memo_id);
+CREATE UNIQUE INDEX IF NOT EXISTS rental_feed_channel_idx ON rental_feed (venue_id, channel);
+CREATE TABLE IF NOT EXISTS rental_feed_cache (
+  feed_id INTEGER PRIMARY KEY NOT NULL REFERENCES rental_feed(id) ON DELETE CASCADE,
+  ics TEXT NOT NULL DEFAULT '',
+  fetched_at TEXT,
+  attempted_at TEXT,
+  error TEXT NOT NULL DEFAULT ''
+);
 `)
+  addGuestId(sqlite)
+  sqlite.exec('CREATE UNIQUE INDEX IF NOT EXISTS rental_guest_band_idx ON rental_guest (band_id)')
   // Columns added after the tables first shipped (rental_stay in 1.13.0, rental_unit in 2026.11.0)
   addMissingColumns(sqlite, 'rental_stay', {
     registered_at: 'TEXT',
@@ -511,7 +579,18 @@ CREATE TABLE IF NOT EXISTS rental_guest (
     guest_address: "TEXT NOT NULL DEFAULT ''",
     travellers: "TEXT NOT NULL DEFAULT ''",
     commission_cents: 'INTEGER',
-    cancellation_fee_cents: 'INTEGER'
+    cancellation_fee_cents: 'INTEGER',
+    // 2026.12.10: the price as typed (the net price alone loses a cent now and then), and the
+    // nights to free again in the other channels (JSON, RentalRelease[])
+    price_gross_cents: 'INTEGER',
+    releases: "TEXT NOT NULL DEFAULT '[]'",
+    // the departure the unit was cleaned after; another departure is to be cleaned again
+    cleaned_for: 'TEXT'
+  })
+  // Bookings of the portal its calendar had, and those that went missing from it (JSON, keys)
+  addMissingColumns(sqlite, 'rental_feed_cache', {
+    seen: "TEXT NOT NULL DEFAULT '[]'",
+    gone: "TEXT NOT NULL DEFAULT '[]'"
   })
   addMissingColumns(sqlite, 'rental_unit', {
     pets_allowed: 'INTEGER NOT NULL DEFAULT 1',
@@ -541,6 +620,30 @@ CREATE TABLE IF NOT EXISTS rental_guest (
     // 2026.12.9: Anreiseinfos sent to the guest
     arrival_info: "TEXT NOT NULL DEFAULT ''"
   })
+}
+
+/**
+ * Up to 2026.12.9 rental_guest had no id, so the sync left it out. A row's id is its band's: band
+ * ids are unique across synced computers, so two computers never give two guests the same one.
+ */
+function addGuestId(sqlite: Database.Database): void {
+  const columns = sqlite.prepare('PRAGMA table_info(rental_guest)').all() as Array<{ name: string }>
+  if (columns.some((column) => column.name === 'id')) return
+  sqlite.transaction(() => {
+    sqlite.exec(`
+ALTER TABLE rental_guest RENAME TO rental_guest_old;
+CREATE TABLE rental_guest (
+  id INTEGER PRIMARY KEY NOT NULL,
+  band_id INTEGER NOT NULL REFERENCES band(id) ON DELETE CASCADE,
+  birth_date TEXT NOT NULL DEFAULT '',
+  nationality TEXT NOT NULL DEFAULT '',
+  id_document TEXT NOT NULL DEFAULT '',
+  companions TEXT NOT NULL DEFAULT ''
+);
+INSERT INTO rental_guest (id, band_id, birth_date, nationality, id_document, companions)
+  SELECT band_id, band_id, birth_date, nationality, id_document, companions FROM rental_guest_old;
+DROP TABLE rental_guest_old;`)
+  })()
 }
 
 function addMissingColumns(

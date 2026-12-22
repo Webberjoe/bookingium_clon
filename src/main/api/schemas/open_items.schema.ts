@@ -17,6 +17,10 @@ export const OpenItemKind = z.enum([
   'registration',
   'block',
   'arrival',
+  // nights still blocked in other channels after a move or cancellation
+  'release',
+  // a cancelled booking's fee is not billed yet
+  'cancellation',
   // a confirmed show abroad soon whose papers (A1, visa, carnet …) are not done
   'papers',
   // a held date (Option) runs out within OPTION_WARN_DAYS or has run out
@@ -32,7 +36,7 @@ export const OpenItemDto = z.object({
   bandName: z.string().nullable(),
   /** The date the point is about (sent, due, show date), for ordering and the text */
   date: z.string(),
-  /** deposit: its position (1-based) and net amount in euros */
+  /** deposit: its position (1-based) and net amount in euros; cancellation: the fee (gross) */
   depositPosition: z.number().nullable(),
   depositAmount: z.number().nullable(),
   /** invoice: a draft exists but has not been issued */

@@ -1,8 +1,30 @@
+import { cleaningPlan, markCleaned, yearReport } from '../../rental/RentalReportService'
 import { initTRPC, TRPCError } from '@trpc/server'
 import { readSourceFile } from '../sourceFiles'
 import { ReceiptSource } from '../schemas/receipt.schema'
 import { pdfText } from '../../einvoice/pdfText'
 import { z } from 'zod'
+import { BrowserWindow, dialog } from 'electron'
+import { localIsoDate } from '../../utils/localDate'
+import { RentalBlockInput, RentalFeedInput } from '../../rental/availability'
+import {
+  calendarExport,
+  checkCalendarLink,
+  deleteBlock,
+  deleteFeed,
+  listBlocks,
+  listFeeds,
+  keepPortalBooking,
+  portalGaps,
+  portalLosses,
+  refreshFeeds,
+  saveBlock,
+  saveFeed,
+  setCalendarFolder
+} from '../../rental/RentalCalendarService'
+import { createJob, repeatJob, setJobLines, updateJob } from '../../rental/JobService'
+import { getJobDetails } from '../../rental/jobDetails'
+import { JobInput, JobLine, MAX_REPEATS, NewJobInput } from '../../rental/job'
 import { letterOf } from '../../rental/LetterService'
 import {
   quoteStay,
@@ -27,15 +49,16 @@ import {
   createUnit,
   deleteUnit,
   updateUnit,
+  cancelBooking,
   createBooking,
   matchConfirmation,
-  setPrice,
   setup,
   setupState,
   updateBooking
 } from '../../rental/RentalBookingService'
 import {
   conflictsOf,
+  jobVatRate,
   findConflicts,
   getStay,
   getUnit,
@@ -51,6 +74,7 @@ import {
   saveStay,
   saveStayDetails,
   saveUnit,
+  setPrice,
   settleArrivalTime,
   unitLimits
 } from '../../rental/RentalStayService'
@@ -88,19 +112,45 @@ export const rentalRouter = t.router({
     .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
     .query(({ input }) => occupancy(input.from, input.to)),
 
-  /** Meldeschein filled in / blocked in the other channels: the day, or null to clear it */
+  /** Meldeschein filled in / blocked in or freed in the other channels: the day, null to clear */
   markStay: t.procedure
     .input(
       z.object({
         dealMemoId: Id,
-        what: z.enum(['registered', 'blocked']),
+        what: z.enum(['registered', 'blocked', 'released']),
         day: z.iso.date().nullable()
       })
     )
     .mutation(({ input }) => markStay(input.dealMemoId, input.what, input.day)),
 
+  /** Which unit is to be cleaned when, by departure day */
+  cleaning: t.procedure
+    .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
+    .query(({ input }) => cleaningPlan(input.from, input.to)),
+  markCleaned: t.procedure
+    .input(z.object({ dealMemoId: Id, done: z.boolean() }))
+    .mutation(({ input }) => markCleaned(input.dealMemoId, input.done)),
+
+  /** Nights, revenue and Kurbeitrag of a year per unit */
+  yearReport: t.procedure
+    .input(z.number().int().min(2000).max(2100))
+    .query(({ input }) => yearReport(input)),
+
   /** The price of a booking's stay by its unit's price list */
   quote: t.procedure.input(Id).query(({ input }) => quoteOf(input)),
+
+  /** A job of the general edition: days, times and offer lines, and the same job on other days */
+  job: t.procedure.input(Id).query(({ input }) => getJobDetails(input)),
+  createJob: t.procedure.input(NewJobInput).mutation(({ input }) => createJob(input)),
+  updateJob: t.procedure
+    .input(z.object({ dealMemoId: Id, job: JobInput }))
+    .mutation(({ input }) => updateJob(input.dealMemoId, input.job)),
+  setJobLines: t.procedure
+    .input(z.object({ dealMemoId: Id, lines: JobLine.array().max(100) }))
+    .mutation(({ input }) => setJobLines(input.dealMemoId, input.lines)),
+  repeatJob: t.procedure
+    .input(z.object({ dealMemoId: Id, dates: z.iso.date().array().min(1).max(MAX_REPEATS) }))
+    .mutation(({ input }) => repeatJob(input.dealMemoId, input.dates)),
 
   /** Every stored departure, for the calendar and the booking list */
   departures: t.procedure.query(() => listDepartures()),
@@ -144,7 +194,10 @@ export const rentalRouter = t.router({
     return found
   }),
 
-  /** Another unit, dates or guest for a booking, with its stay */
+  /** The VAT rate a new job gets (general edition), by the own company's country and regime */
+  jobVatRate: t.procedure.query(() => jobVatRate()),
+
+  /** Another unit, dates or guest for a booking, with its stay; a price to ask about, or null */
   updateBooking: t.procedure
     .input(
       z.object({
@@ -156,6 +209,13 @@ export const rentalRouter = t.router({
       })
     )
     .mutation(({ input }) => updateBooking(input)),
+
+  /** Cancels a booking, with its fee (gross, cents) or none */
+  cancelBooking: t.procedure
+    .input(
+      z.object({ dealMemoId: Id, feeCents: z.number().int().min(0).max(100_000_000).nullable() })
+    )
+    .mutation(({ input }) => cancelBooking(input.dealMemoId, input.feeCents || null)),
 
   /** What the guest pays (gross, cents), null to clear it */
   setPrice: t.procedure
@@ -211,6 +271,43 @@ export const rentalRouter = t.router({
   saveUnitDetails: t.procedure
     .input(z.object({ venueId: Id, details: RentalUnitDetails }))
     .mutation(({ input }) => saveUnitDetails(input.venueId, input.details)),
+
+  /** Blocked periods (Sperrzeiten) of a unit from today on */
+  blocks: t.procedure
+    .input(Id)
+    .query(({ input }) => listBlocks(localIsoDate(), '9999-12-31', input)),
+  saveBlock: t.procedure.input(RentalBlockInput).mutation(({ input }) => saveBlock(input)),
+  deleteBlock: t.procedure.input(Id).mutation(({ input }) => deleteBlock(input)),
+
+  /** The portals' calendars, read: addresses, what they report beyond the bookings here */
+  feeds: t.procedure.query(() => listFeeds()),
+  saveFeed: t.procedure.input(RentalFeedInput).mutation(({ input }) => saveFeed(input)),
+  deleteFeed: t.procedure.input(Id).mutation(({ input }) => deleteFeed(input)),
+  refreshFeeds: t.procedure.mutation(() => refreshFeeds()),
+  portalGaps: t.procedure.query(() => portalGaps(localIsoDate())),
+
+  /** Bookings a portal does not list any more, and the answer that one stands */
+  portalLosses: t.procedure.query(() => portalLosses(localIsoDate())),
+  keepPortalBooking: t.procedure.input(Id).mutation(({ input }) => keepPortalBooking(input)),
+
+  /** The calendars for the portals, written: the folder, and the address behind a share link */
+  calendarExport: t.procedure.query(() => calendarExport()),
+  chooseCalendarFolder: t.procedure.mutation(async () => {
+    const owner = BrowserWindow.getFocusedWindow()
+    const options: Electron.OpenDialogOptions = {
+      title: 'Ordner für die Kalenderdateien wählen',
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const result = owner
+      ? await dialog.showOpenDialog(owner, options)
+      : await dialog.showOpenDialog(options)
+    if (!result.canceled && result.filePaths[0]) setCalendarFolder(result.filePaths[0])
+    return calendarExport()
+  }),
+  stopCalendarExport: t.procedure.mutation(() => setCalendarFolder('')),
+  checkCalendarLink: t.procedure
+    .input(z.object({ venueId: Id, link: z.string().max(2000) }))
+    .mutation(({ input }) => checkCalendarLink(input.venueId, input.link)),
 
   saveUnit: t.procedure
     .input(z.object({ venueId: Id, unit: RentalUnitInput }))

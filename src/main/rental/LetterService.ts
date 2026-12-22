@@ -5,7 +5,16 @@ import { getSqlite } from '../db'
 import { currentEdition } from '../edition/edition'
 import { localIsoDate } from '../services/OpenItemsService'
 import { getGuest } from './RentalGuestService'
-import { getStay, getUnitDetails, lodgingVatRate, quoteOf } from './RentalStayService'
+import {
+  bookingPrice,
+  getStay,
+  getUnitDetails,
+  hostTaxNote,
+  jobVatRate,
+  quoteOf
+} from './RentalStayService'
+import { jobLinesTotal, type JobDetails } from './job'
+import { getJobDetails } from './jobDetails'
 import type { EditionLetter, LetterParty } from './letterText'
 
 type AddressRow = {
@@ -26,12 +35,17 @@ function addressLines(row: AddressRow | undefined): string[] {
 }
 
 /** The invoicing company: the host of the rental edition, the business of the general one */
-function host(): { party: LetterParty; logoPath: string | null } | null {
+function host(): {
+  party: LetterParty
+  logoPath: string | null
+  bank: EditionLetter['bank']
+} | null {
   const row = getSqlite()
     .prepare(
       `SELECT c.name, c.vat_id, c.logo_path, a.street, a.street_number, a.zip_code, a.city,
-              a.country, k.email, k.phone
+              a.country, k.email, k.phone, b.account_holder, b.iban, b.bic
        FROM company c LEFT JOIN address a ON a.id = c.address_id
+       LEFT JOIN bank b ON b.id = c.bank_id
        LEFT JOIN contact k ON k.id = c.contact_id
        WHERE c.is_default_for_invoicing = 1 LIMIT 1`
     )
@@ -42,6 +56,9 @@ function host(): { party: LetterParty; logoPath: string | null } | null {
         logo_path: string
         email: string | null
         phone: string | null
+        account_holder: string | null
+        iban: string | null
+        bic: string | null
       })
     | undefined
   if (!row) return null
@@ -54,8 +71,17 @@ function host(): { party: LetterParty; logoPath: string | null } | null {
       vatId: row.vat_id,
       country: row.country ?? ''
     },
-    logoPath: row.logo_path || null
+    logoPath: row.logo_path || null,
+    bank: row.iban
+      ? { accountHolder: row.account_holder ?? '', iban: row.iban, bic: row.bic ?? '' }
+      : null
   }
+}
+
+/** A job's days, times and lines; lines that do not add up to its price are left out */
+function jobOf(dealMemoId: number, priceCents: number | null): JobDetails {
+  const job = getJobDetails(dealMemoId)
+  return jobLinesTotal(job.lines) === priceCents ? job : { ...job, lines: [] }
 }
 
 /** A booking's or job's letter data; null when there is no such deal memo */
@@ -94,6 +120,8 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
     )
     .all(dealMemoId) as Array<{ amount_cents: number; due_date: string | null }>
   const own = host()
+  const price = edition === 'rental' ? bookingPrice(dealMemoId) : null
+  const taxNote = hostTaxNote()
   return {
     edition,
     dealMemoId,
@@ -101,6 +129,7 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
     status: memo.status,
     date: memo.date,
     departure: stay?.departure ?? null,
+    job: edition === 'general' ? jobOf(memo.id, memo.guarantee_cents) : null,
     nights: stay?.nights ?? null,
     place: memo.venue_name ? { name: memo.venue_name, lines: addressLines(memo) } : null,
     checkInFrom: unit?.checkInFrom ?? '',
@@ -109,12 +138,29 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
     children: stay?.childrenAges.length ?? 0,
     pets: stay?.pets ?? 0,
     channelRef: stay?.channelRef ?? '',
-    netCents: memo.guarantee_cents,
-    // Without a stored rate: lodging where the host is, 19 % for a job
-    vatRate: memo.guarantee_vat_rate ?? (edition === 'rental' ? lodgingVatRate() : 19),
+    netCents: price ? price.netCents : memo.guarantee_cents,
+    grossCents: price?.grossCents ?? null,
+    // A small business charges none, whatever is stored
+    vatRate: price?.vatRate ?? (taxNote ? 0 : (memo.guarantee_vat_rate ?? jobVatRate())),
+    taxNote,
     touristTaxCents: edition === 'rental' ? (quoteOf(dealMemoId)?.taxCents ?? null) : null,
-    deposits: deposits.map((row) => ({ amountCents: row.amount_cents, dueDate: row.due_date })),
+    // Kept net like the price; a guest is told what to pay
+    deposits: deposits.map((row) => ({
+      amountCents: !price
+        ? row.amount_cents
+        : row.amount_cents === memo.guarantee_cents
+          ? (price.grossCents ?? 0)
+          : Math.round(
+              (row.amount_cents * (100 + (memo.guarantee_vat_rate ?? price.vatRate))) / 100
+            ),
+      dueDate: row.due_date
+    })),
     arrivalInfo: unit?.arrivalInfo ?? '',
+    paid:
+      sqlite
+        .prepare("SELECT 1 FROM event_step_done WHERE deal_memo_id = ? AND step = 'deposit'")
+        .get(dealMemoId) !== undefined,
+    bank: own?.bank ?? null,
     host: own?.party ?? null,
     recipient: guest
       ? {

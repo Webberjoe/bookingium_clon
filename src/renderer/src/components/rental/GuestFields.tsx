@@ -14,6 +14,7 @@ import {
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { EMPTY_GUEST, type RentalGuestInput } from '../../../../main/rental/stay'
+import { currentEdition } from '../../../../main/edition/edition'
 import { guestProblem } from './bookingForm'
 import { t } from '../../../../main/i18n/translate'
 
@@ -60,7 +61,7 @@ export function GuestFields({
         {field('zipCode', t('PLZ'))}
         {field('city', t('Ort'))}
       </div>
-      {registration && (
+      {registration && currentEdition() === 'rental' && (
         <>
           {field('birthDate', t('Geburtsdatum'), '', 'date')}
           {field('nationality', t('Staatsangehörigkeit'), t('z. B. deutsch'))}

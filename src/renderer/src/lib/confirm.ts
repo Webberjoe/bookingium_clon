@@ -8,6 +8,8 @@ export type ConfirmOptions = {
   description?: string
   /** Label of the confirming button (default "Bestätigen") */
   confirmLabel?: string
+  /** Label of the other button (default "Abbrechen") */
+  cancelLabel?: string
   /** Red confirm button for irreversible actions (delete, Storno) */
   destructive?: boolean
 }

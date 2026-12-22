@@ -29,6 +29,7 @@ import {
 import { AgencyBookingsView } from '@/components/agency/AgencyBookingsView'
 import { currentEdition, isFieldShown, isModuleShown } from '../../../main/edition/edition'
 import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
+import { addDaysIso } from '../../../main/rental/stay'
 import { toast } from '@/lib/toast'
 import { cn, formatShortDate } from '@/lib/utils'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
@@ -148,7 +149,7 @@ export function EventPage() {
   }
 
   const departures = trpcReact.rental.departures.useQuery(undefined, {
-    enabled: currentEdition() === 'rental'
+    enabled: currentEdition() !== 'music'
   })
 
   // Only events the list still shows stay picked (after a search, a filter, an archive)
@@ -187,7 +188,9 @@ export function EventPage() {
         const val = info.getValue() as string
         if (!val) return '-'
         const departure = departureOf.get(info.row.original.id)
-        return departure ? `${dayText(val)} – ${dayText(departure)}` : dayText(val)
+        // A job's stored end is the day after its last one
+        const last = departure && (rentalList ? departure : addDaysIso(departure, -1))
+        return last ? `${dayText(val)} – ${dayText(last)}` : dayText(val)
       }
     },
     {
@@ -240,7 +243,7 @@ export function EventPage() {
         const event = row.original
         return (
           <RowActions>
-            {!rentalList && (
+            {currentEdition() === 'music' && (
               <RowActionButton
                 icon={Copy}
                 label={t('Duplizieren')}

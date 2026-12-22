@@ -3,6 +3,7 @@
 
 import { container } from 'tsyringe'
 import { TRPCError } from '@trpc/server'
+import { EventStepService } from '../services/EventStepService'
 import { getSqlite } from '../db'
 import { DealMemoService } from '../services/DealMemoService'
 import { CompanyService } from '../services/CompanyService'
@@ -10,7 +11,16 @@ import { VenueService } from '../services/VenueService'
 import { CreateDealMemoInput } from '../api/schemas/deal_memo.schema'
 import { CreateCompanyInput } from '../api/schemas/company.schema'
 import { CreateVenueInput } from '../api/schemas/venue.schema'
-import { getUnit, saveStay, saveUnit, saveUnitDetails } from './RentalStayService'
+import {
+  bookingBefore,
+  getUnit,
+  moveStay,
+  saveStay,
+  saveUnit,
+  saveUnitDetails,
+  setPrice
+} from './RentalStayService'
+import { countryCodeOf } from '../einvoice/codes'
 import { nextRowId } from '../sync/ids'
 import { getGuest, listGuests } from './RentalGuestService'
 import { readConfirmation, type ConfirmationDraft } from './confirmation'
@@ -19,6 +29,7 @@ import {
   DEFAULT_RENTAL_UNIT,
   nightsBetween,
   type RentalBookingInput,
+  type RentalPriceQuestion,
   type RentalSetupInput,
   type RentalSetupState,
   type RentalUnitEdit,
@@ -26,12 +37,6 @@ import {
 } from './stay'
 
 const dealMemos = (): DealMemoService => container.resolve(DealMemoService)
-
-/** Beherbergung in Germany; a booking that has a rate keeps it */
-const LODGING_VAT = 7
-
-const netOf = (grossCents: number, rate: number): number =>
-  Math.round((grossCents * 100) / (100 + rate))
 
 function unitName(venueId: number): string {
   const row = getSqlite().prepare('SELECT name FROM venue WHERE id = ?').get(venueId) as
@@ -72,17 +77,12 @@ export async function createBooking(
       bandId: input.guestId,
       venueId: input.venueId,
       status: input.status,
-      notes: input.notes,
-      ...(input.priceCents === null
-        ? {}
-        : {
-            guaranteeAmount: netOf(input.priceCents, LODGING_VAT) / 100,
-            guaranteeVatRate: LODGING_VAT
-          })
+      notes: input.notes
     })
   )
   try {
     saveStay(memo.id, input.stay)
+    if (input.priceCents !== null) setPrice(memo.id, input.priceCents)
   } catch (error) {
     await dealMemos().deleteDealMemo(memo.id)
     throw error
@@ -92,7 +92,8 @@ export async function createBooking(
 
 /**
  * Moves a booking to another unit, dates or guest and stores its stay. A name the booking got
- * from guest and unit follows them; a name typed by hand stays.
+ * from guest and unit follows them; a name typed by hand stays. The price stays too: another one
+ * by the price list comes back as a question.
  */
 export async function updateBooking(input: {
   dealMemoId: number
@@ -100,12 +101,13 @@ export async function updateBooking(input: {
   arrival: string
   guestId: number
   stay: RentalStayInput
-}): Promise<void> {
+}): Promise<RentalPriceQuestion | null> {
   assertNights(input.arrival, input.stay)
   const old = getSqlite()
     .prepare('SELECT name, band_id, venue_id FROM deal_memo WHERE id = ?')
     .get(input.dealMemoId) as { name: string; band_id: number; venue_id: number | null } | undefined
   if (!old) throw new TRPCError({ code: 'NOT_FOUND', message: 'Buchung nicht gefunden' })
+  const before = bookingBefore(input.dealMemoId)
   const autoName =
     old.venue_id !== null &&
     old.name === bookingName(guestName(old.band_id), unitName(old.venue_id))
@@ -116,43 +118,22 @@ export async function updateBooking(input: {
     bandId: input.guestId,
     ...(autoName ? { name: bookingName(guestName(input.guestId), unitName(input.venueId)) } : {})
   })
-  saveStay(input.dealMemoId, input.stay)
+  return moveStay(input.dealMemoId, input.stay, before)
 }
 
 /**
- * Sets what the guest pays (gross, cents; null clears it). A single prepayment of the old price
- * follows the new one, so the payment due stays right.
+ * Cancels a booking and notes its fee in one step. Nothing is billed or paid back by it: the
+ * points still to do (fee, nights to free) appear on the start page.
  */
-export function setPrice(dealMemoId: number, grossCents: number | null): void {
-  const sqlite = getSqlite()
-  const memo = sqlite
-    .prepare('SELECT guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?')
-    .get(dealMemoId) as
-    | { guarantee_cents: number | null; guarantee_vat_rate: number | null }
-    | undefined
-  if (!memo) throw new TRPCError({ code: 'NOT_FOUND', message: 'Buchung nicht gefunden' })
-  const rate = memo.guarantee_vat_rate ?? LODGING_VAT
-  const net = grossCents === null ? null : netOf(grossCents, rate)
-  sqlite.transaction(() => {
-    sqlite
-      .prepare(
-        `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
-         updated_at = datetime('now') WHERE id = ?`
-      )
-      .run(net, rate, dealMemoId)
-    const deposits = sqlite
-      .prepare('SELECT id, amount_cents FROM deal_memo_deposit WHERE deal_memo_id = ?')
-      .all(dealMemoId) as Array<{ id: number; amount_cents: number }>
-    if (
-      net !== null &&
-      deposits.length === 1 &&
-      deposits[0].amount_cents === memo.guarantee_cents
-    ) {
-      sqlite
-        .prepare('UPDATE deal_memo_deposit SET amount_cents = ? WHERE id = ?')
-        .run(net, deposits[0].id)
-    }
-  })()
+export async function cancelBooking(dealMemoId: number, feeCents: number | null): Promise<void> {
+  await dealMemos().updateDealMemo({ id: dealMemoId, status: 'cancelled' })
+  getSqlite()
+    .prepare('UPDATE rental_stay SET cancellation_fee_cents = ? WHERE deal_memo_id = ?')
+    .run(feeCents, dealMemoId)
+  // "Billed outside the program" was said of the stay, not of the fee
+  await container
+    .resolve(EventStepService)
+    .set({ eventId: dealMemoId, step: 'invoice', done: false })
 }
 
 /** A unit's address: its own row, made on the first save */
@@ -252,7 +233,7 @@ export async function setup(input: RentalSetupInput): Promise<RentalSetupState> 
           city,
           state: '',
           country,
-          countryCode: ''
+          countryCode: countryCodeOf('', country) ?? ''
         },
         contact: { email, phone, mobilePhone: '', homepage: '' }
       })
@@ -317,7 +298,10 @@ export function matchConfirmation(text: string): ConfirmationMatch | null {
     sameName.find((row) => row.city.toLowerCase() === draft.guest.city.toLowerCase()) ?? sameName[0]
   const duplicate = venue
     ? ((sqlite
-        .prepare('SELECT id, name FROM deal_memo WHERE venue_id = ? AND date = ? LIMIT 1')
+        .prepare(
+          `SELECT id, name FROM deal_memo
+           WHERE venue_id = ? AND date = ? AND status != 'cancelled' LIMIT 1`
+        )
         .get(venue.id, draft.arrival) as { id: number; name: string } | undefined) ?? null)
     : null
   return { ...draft, venueId: venue?.id ?? null, guestId: guest?.id ?? null, duplicate }

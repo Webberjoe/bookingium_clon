@@ -4,6 +4,23 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.10': [
+    t(
+      'Vermietung: Sperrzeiten je Unterkunft, und die Kalender von Booking.com, Airbnb und Co. werden gelesen. Bookingium meldet, was dort belegt ist und hier fehlt oder dort verschwunden ist – geändert wird nichts von selbst.'
+    ),
+    t(
+      'Vermietung: Die Buchungsbestätigung nennt Zahlbetrag und Konto mit QR-Code. Beim Stornieren fragt Bookingium nach der Gebühr und erinnert, bis sie berechnet ist.'
+    ),
+    t(
+      'Vermietung: Putzplan und Jahresauswertung als Reiter im Belegungsplan, mit dem Kurbeitrag je Monat.'
+    ),
+    t(
+      'Allgemein: Positionen einmal eintragen – Angebot, Auftragsbestätigung, Preis und Rechnung übernehmen sie. Aufträge haben Uhrzeiten, können mehrere Tage dauern und sich wiederholen.'
+    ),
+    t(
+      'Behoben: Fehler bei Preisen, Steuern und beim Umbuchen, und die Rechnungsnummer aus DATEV wird wieder angenommen.'
+    )
+  ],
   '2026.12.9': [
     t(
       'Vermietung: Buchungsbestätigung zum Drucken oder per Mail an den Gast. Vor der Anreise gehen die Anreiseinfos mit einem Klick raus – Anfahrt, Schlüssel und WLAN tragen Sie einmal bei der Unterkunft ein.'

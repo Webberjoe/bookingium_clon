@@ -7,8 +7,16 @@
 import { TRPCError } from '@trpc/server'
 import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
+import { currentEdition } from '../edition/edition'
+import { countryCodeOf } from '../einvoice/codes'
+import { localIsoDate } from '../utils/localDate'
+import { defaultVatRate, isSmallBusiness, smallBusinessNote } from '../einvoice/legal'
 import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
 import { getGuest } from './RentalGuestService'
+import { listBlocks, portalGaps } from './RentalCalendarService'
+import type { Period, PortalPeriod, RentalBlock } from './availability'
+import { jobLinesTotal, type JobLine } from './job'
+import { getJobDetails } from './jobDetails'
 import {
   registrationCountry,
   registrationGaps,
@@ -24,6 +32,7 @@ import {
   DEFAULT_RENTAL_UNIT,
   EMPTY_UNIT_DETAILS,
   nextDay,
+  netOf,
   nightsBetween,
   quoteStay,
   RentalAmenity,
@@ -32,7 +41,9 @@ import {
   SELF_PAID_CHANNELS,
   type OccupancyStay,
   type RentalConflictDto,
+  type RentalPriceQuestion,
   type RentalQuote,
+  type RentalRelease,
   type RentalStayDetails,
   type RentalUnitDetails,
   type RentalUnitLimits,
@@ -56,6 +67,7 @@ type StayRow = {
   travellers: string
   commission_cents: number | null
   cancellation_fee_cents: number | null
+  releases: string
   arrival: string
 }
 
@@ -89,8 +101,14 @@ function toDto(row: StayRow): RentalStayDto {
     guestAddress: row.guest_address,
     travellers: row.travellers,
     commissionCents: row.commission_cents,
-    cancellationFeeCents: row.cancellation_fee_cents
+    cancellationFeeCents: row.cancellation_fee_cents,
+    grossCents: bookingPrice(row.deal_memo_id).grossCents,
+    releases: parseReleases(row.releases)
   }
+}
+
+function parseReleases(json: string): RentalRelease[] {
+  return parseJsonArray(json) as RentalRelease[]
 }
 
 function arrivalOf(dealMemoId: number): string {
@@ -112,23 +130,80 @@ export function getStay(dealMemoId: number): RentalStayDto | null {
   return row ? toDto(row) : null
 }
 
-/** Where the house is, from the host's own address (setup assistant); Germany without one */
-function hostCountry(): RegistrationCountry {
+/** The invoicing company's country and VAT regime (setup assistant, own company) */
+function hostTax(): { code: string; country: string; smallBusiness: boolean } {
   const host = getSqlite()
     .prepare(
-      `SELECT a.country_code, a.country FROM company c JOIN address a ON a.id = c.address_id
-       WHERE c.is_default_for_invoicing = 1`
+      `SELECT a.country_code, a.country, c.vat_regime FROM company c
+       LEFT JOIN address a ON a.id = c.address_id WHERE c.is_default_for_invoicing = 1`
     )
-    .get() as { country_code: string; country: string } | undefined
-  return registrationCountry(host?.country_code ?? '', host?.country ?? '')
+    .get() as
+    | { country_code: string | null; country: string | null; vat_regime: string }
+    | undefined
+  const country = host?.country ?? ''
+  return {
+    code: countryCodeOf(host?.country_code ?? '', country) ?? '',
+    country,
+    smallBusiness: isSmallBusiness(host?.vat_regime)
+  }
+}
+
+/** Where the house is; Germany without an own address */
+function hostCountry(): RegistrationCountry {
+  const { code, country } = hostTax()
+  return registrationCountry(code, country)
 }
 
 /** VAT on Beherbergung where the house is; a rate set on the booking wins */
 const LODGING_VAT_RATE: Record<RegistrationCountry, number> = { DE: 7, AT: 10 }
 
-/** The VAT rate of lodging where the host is */
+/** The VAT rate of lodging where the host is; 0 for a small business (Kleinunternehmer) */
 export function lodgingVatRate(): number {
-  return LODGING_VAT_RATE[hostCountry()]
+  return hostTax().smallBusiness ? 0 : LODGING_VAT_RATE[hostCountry()]
+}
+
+/** The VAT rate of a job (general edition): 19 %, 20 % in Austria, 0 for a small business */
+export function jobVatRate(): number {
+  const { code, smallBusiness } = hostTax()
+  return defaultVatRate(code, smallBusiness ? 'small_business' : 'regular')
+}
+
+/** Why a small business charges no VAT, for its letters; '' for everyone else */
+export function hostTaxNote(): string {
+  const { code, smallBusiness } = hostTax()
+  return smallBusiness ? smallBusinessNote(code) : ''
+}
+
+/**
+ * The price of a booking. The booking keeps it net like a fee; the price as typed is stored with
+ * the stay and counts as long as it still belongs to that net price. A small business charges the
+ * same gross price without VAT, whatever rate an older booking was stored with.
+ */
+export function bookingPrice(dealMemoId: number): {
+  grossCents: number | null
+  netCents: number | null
+  vatRate: number
+} {
+  const row = getSqlite()
+    .prepare(
+      `SELECT d.guarantee_cents AS net, d.guarantee_vat_rate AS rate, s.price_gross_cents AS typed
+       FROM deal_memo d LEFT JOIN rental_stay s ON s.deal_memo_id = d.id WHERE d.id = ?`
+    )
+    .get(dealMemoId) as
+    | { net: number | null; rate: number | null; typed: number | null }
+    | undefined
+  const stored = row?.rate ?? lodgingVatRate()
+  const vatRate = hostTax().smallBusiness ? 0 : stored
+  if (!row || row.net === null) return { grossCents: null, netCents: null, vatRate }
+  const grossCents =
+    row.typed !== null && netOf(row.typed, stored) === row.net
+      ? row.typed
+      : Math.round((row.net * (100 + stored)) / 100)
+  return {
+    grossCents,
+    netCents: vatRate === stored ? row.net : netOf(grossCents, vatRate),
+    vatRate
+  }
 }
 
 /**
@@ -149,8 +224,152 @@ export function registrationGapsOf(dealMemoId: number): RegistrationGap[] | null
   })
 }
 
-/** Stores the stay of a booking; the departure must come after the arrival */
-export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStayDto {
+/** What a booking's payment was derived from, read before a change */
+type PaymentBasis = { netCents: number | null; commissionCents: number | null }
+
+function commissionOf(grossCents: number | null, percent: number | null): number | null {
+  return grossCents === null || !percent ? null : Math.round((grossCents * percent) / 100)
+}
+
+function paymentBasis(dealMemoId: number): PaymentBasis {
+  const memo = getSqlite()
+    .prepare('SELECT venue_id, guarantee_cents FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as { venue_id: number | null; guarantee_cents: number | null }
+  const unit = memo.venue_id === null ? DEFAULT_RENTAL_UNIT : getUnit(memo.venue_id)
+  return {
+    netCents: memo.guarantee_cents,
+    commissionCents: commissionOf(bookingPrice(dealMemoId).grossCents, unit.commissionPercent)
+  }
+}
+
+/** A booking as it was before a change of unit, dates or guest */
+export type BookingBefore = {
+  arrival: string
+  unitId: number | null
+  unitName: string
+  guestId: number
+  stay: RentalStayDto | null
+  quoteCents: number | null
+  payment: PaymentBasis
+}
+
+export function bookingBefore(dealMemoId: number): BookingBefore {
+  const memo = getSqlite()
+    .prepare(
+      `SELECT d.date, d.venue_id, d.band_id, v.name FROM deal_memo d
+       LEFT JOIN venue v ON v.id = d.venue_id WHERE d.id = ?`
+    )
+    .get(dealMemoId) as
+    | { date: string; venue_id: number | null; band_id: number; name: string | null }
+    | undefined
+  if (!memo) throw new TRPCError({ code: 'NOT_FOUND', message: 'Buchung nicht gefunden' })
+  return {
+    arrival: memo.date,
+    unitId: memo.venue_id,
+    unitName: memo.name ?? '',
+    guestId: memo.band_id,
+    stay: getStay(dealMemoId),
+    quoteCents: quoteOf(dealMemoId)?.totalCents ?? null,
+    payment: paymentBasis(dealMemoId)
+  }
+}
+
+/**
+ * Stores the stay of a booking whose unit, dates or guest just changed, and takes back what no
+ * longer holds: blocked in the other channels, Meldeschein, arrival time, the old guest's
+ * travellers. Nights the booking left are listed to be freed. The price stays as agreed; when the
+ * price list now gives another one, that is returned as a question for the host.
+ */
+export function moveStay(
+  dealMemoId: number,
+  input: RentalStayInput,
+  before: BookingBefore
+): RentalPriceQuestion | null {
+  const sqlite = getSqlite()
+  return sqlite.transaction(() => {
+    const stay = saveStay(dealMemoId, input, before.payment)
+    const now = sqlite
+      .prepare('SELECT date, venue_id, band_id FROM deal_memo WHERE id = ?')
+      .get(dealMemoId) as { date: string; venue_id: number | null; band_id: number }
+    const old = before.stay
+    if (old) {
+      const otherUnit = now.venue_id !== before.unitId
+      const otherArrival = now.date !== before.arrival
+      const moved = otherUnit || otherArrival || stay.departure !== old.departure
+      const otherGuest = now.band_id !== before.guestId
+      const otherPersons =
+        stay.adults !== old.adults || stay.childrenAges.join() !== old.childrenAges.join()
+      const set = (sql: string, ...values: unknown[]): void =>
+        void sqlite
+          .prepare(`UPDATE rental_stay SET ${sql} WHERE deal_memo_id = ?`)
+          .run(...values, dealMemoId)
+      if (moved || stay.channel !== old.channel) set('blocked_at = NULL')
+      if (moved || otherGuest || otherPersons) set('registered_at = NULL')
+      if (otherArrival || otherGuest) set("arrival_time = ''")
+      if (otherGuest) {
+        const guest = getGuest(now.band_id)
+        set(
+          'guest_address = ?, travellers = ?',
+          guest ? guestAddressLine(guest) : '',
+          guest ? guestTravellers(guest) : ''
+        )
+      }
+      const leftNights = otherUnit || now.date > before.arrival || stay.departure < old.departure
+      if (old.blockedAt && leftNights) {
+        const left = { unit: before.unitName, from: before.arrival, to: old.departure }
+        set('releases = ?', JSON.stringify([...old.releases, left]))
+      }
+    }
+    const newCents = quoteOf(dealMemoId)?.totalCents ?? null
+    const oldCents = bookingPrice(dealMemoId).grossCents
+    if (newCents === null || oldCents === null) return null
+    if (newCents === before.quoteCents || newCents === oldCents) return null
+    return { oldCents, newCents, paid: isPaid(dealMemoId) }
+  })()
+}
+
+/** Whether the guest's payment is ticked as received */
+function isPaid(dealMemoId: number): boolean {
+  return (
+    getSqlite()
+      .prepare("SELECT 1 FROM event_step_done WHERE deal_memo_id = ? AND step = 'deposit'")
+      .get(dealMemoId) !== undefined
+  )
+}
+
+/** Sets what the guest pays (gross, cents; null clears it); payment and commission follow */
+export function setPrice(dealMemoId: number, grossCents: number | null): void {
+  const sqlite = getSqlite()
+  arrivalOf(dealMemoId)
+  sqlite.transaction(() => {
+    const before = paymentBasis(dealMemoId)
+    writePrice(dealMemoId, grossCents, lodgingVatRate())
+    settlePayment(dealMemoId, before)
+  })()
+}
+
+function writePrice(dealMemoId: number, grossCents: number | null, rate: number): void {
+  const sqlite = getSqlite()
+  sqlite
+    .prepare(
+      `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
+       updated_at = datetime('now') WHERE id = ?`
+    )
+    .run(grossCents === null ? null : netOf(grossCents, rate), rate, dealMemoId)
+  sqlite
+    .prepare('UPDATE rental_stay SET price_gross_cents = ? WHERE deal_memo_id = ?')
+    .run(grossCents, dealMemoId)
+}
+
+/**
+ * Stores the stay of a booking; the departure must come after the arrival. `before`: the payment's
+ * basis when the booking itself changed already.
+ */
+export function saveStay(
+  dealMemoId: number,
+  input: RentalStayInput,
+  before?: PaymentBasis
+): RentalStayDto {
   const arrival = arrivalOf(dealMemoId)
   if (nightsBetween(arrival, input.departure) < 1) {
     throw new TRPCError({
@@ -166,6 +385,7 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
     channel: input.channel,
     channel_ref: input.channelRef
   }
+  const basis = before ?? paymentBasis(dealMemoId)
   const sqlite = getSqlite()
   sqlite.transaction(() => {
     const updated = sqlite
@@ -196,7 +416,8 @@ export function saveStay(dealMemoId: number, input: RentalStayInput): RentalStay
           .run(guestAddressLine(guest), guestTravellers(guest), dealMemoId)
       }
     }
-    fillPriceAndPayment(dealMemoId, input)
+    fillPrice(dealMemoId)
+    settlePayment(dealMemoId, basis)
   })()
   return getStay(dealMemoId)!
 }
@@ -223,71 +444,103 @@ export function saveStayDetails(dealMemoId: number, details: RentalStayDetails):
   return getStay(dealMemoId)!
 }
 
+/** A booking without a price gets the one from the unit's price list */
+function fillPrice(dealMemoId: number): void {
+  const memo = getSqlite()
+    .prepare('SELECT guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as { guarantee_cents: number | null; guarantee_vat_rate: number | null }
+  const gross = quoteOf(dealMemoId)?.totalCents ?? null
+  if (memo.guarantee_cents !== null || gross === null) return
+  writePrice(dealMemoId, gross, memo.guarantee_vat_rate ?? lodgingVatRate())
+}
+
 /**
- * What a stay sets on its booking, once: the price from the unit's price list while the booking
- * has none; for a channel where the guest pays the house one prepayment of that price, due the
- * unit's payment days before arrival (an open point once due); for Booking.com and Airbnb, which
- * collect themselves, their commission by the unit's percentage. Nothing already there changes.
+ * Keeps the payment due and the commission in step with price, dates and channel. Where the guest
+ * pays the house: one payment of the whole price, due the unit's payment days before arrival, but
+ * never before today. For Booking.com and Airbnb, which collect themselves: their commission of
+ * the price. A payment already received and amounts entered by hand (another amount than the one
+ * `before` led to) stay.
  */
-function fillPriceAndPayment(dealMemoId: number, stay: RentalStayInput): void {
+function settlePayment(dealMemoId: number, before: PaymentBasis): void {
   const sqlite = getSqlite()
-  const memo = sqlite
+  const row = sqlite
     .prepare(
-      'SELECT date, venue_id, guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?'
+      `SELECT d.date, d.venue_id, d.guarantee_cents, s.channel, s.commission_cents
+       FROM deal_memo d JOIN rental_stay s ON s.deal_memo_id = d.id WHERE d.id = ?`
     )
-    .get(dealMemoId) as {
-    date: string
-    venue_id: number | null
-    guarantee_cents: number | null
-    guarantee_vat_rate: number | null
-  }
-  const unit = memo.venue_id === null ? DEFAULT_RENTAL_UNIT : getUnit(memo.venue_id)
-  const gross = quoteStay(
-    stay,
-    memo.date,
-    nightsBetween(memo.date, stay.departure),
-    unit
-  ).totalCents
-  let price = memo.guarantee_cents
-  if (price === null && gross !== null) {
-    // The price list holds what guests pay (gross); the booking keeps the net price like a
-    // fee, at the house country's rate for Beherbergung; a rate already set stays.
-    const rate = memo.guarantee_vat_rate ?? LODGING_VAT_RATE[hostCountry()]
-    price = Math.round((gross * 100) / (100 + rate))
+    .get(dealMemoId) as
+    | {
+        date: string
+        venue_id: number | null
+        guarantee_cents: number | null
+        channel: RentalChannel
+        commission_cents: number | null
+      }
+    | undefined
+  if (!row) return
+  const unit = row.venue_id === null ? DEFAULT_RENTAL_UNIT : getUnit(row.venue_id)
+
+  if (!COMMISSION_CHANNELS.includes(row.channel)) {
     sqlite
-      .prepare(
-        `UPDATE deal_memo SET guarantee_cents = ?, guarantee_vat_rate = ?,
-         updated_at = datetime('now') WHERE id = ?`
-      )
-      .run(price, rate, dealMemoId)
-  }
-  if (COMMISSION_CHANNELS.includes(stay.channel) && gross !== null && unit.commissionPercent) {
+      .prepare('UPDATE rental_stay SET commission_cents = NULL WHERE deal_memo_id = ?')
+      .run(dealMemoId)
+  } else if (row.commission_cents === null || row.commission_cents === before.commissionCents) {
     sqlite
-      .prepare(
-        `UPDATE rental_stay SET commission_cents = ?
-         WHERE deal_memo_id = ? AND commission_cents IS NULL`
-      )
-      .run(Math.round((gross * unit.commissionPercent) / 100), dealMemoId)
+      .prepare('UPDATE rental_stay SET commission_cents = ? WHERE deal_memo_id = ?')
+      .run(commissionOf(bookingPrice(dealMemoId).grossCents, unit.commissionPercent), dealMemoId)
   }
-  if (price === null || price === 0 || !SELF_PAID_CHANNELS.includes(stay.channel)) return
-  const hasDeposit = sqlite
-    .prepare('SELECT 1 FROM deal_memo_deposit WHERE deal_memo_id = ?')
-    .get(dealMemoId)
-  if (hasDeposit) return
+
+  if (isPaid(dealMemoId)) return
+  const deposits = sqlite
+    .prepare('SELECT id, amount_cents, paid_at FROM deal_memo_deposit WHERE deal_memo_id = ?')
+    .all(dealMemoId) as Array<{ id: number; amount_cents: number; paid_at: string | null }>
+  const own = deposits[0]
+  if (deposits.length > 1 || own?.paid_at) return
+  if (own && own.amount_cents !== before.netCents) return
+  const price = row.guarantee_cents
+  if (!price || !SELF_PAID_CHANNELS.includes(row.channel)) {
+    if (own) sqlite.prepare('DELETE FROM deal_memo_deposit WHERE id = ?').run(own.id)
+    return
+  }
+  const wanted = addDaysIso(row.date, -unit.paymentDaysBefore)
+  const today = localToday()
+  const due = wanted < today ? today : wanted
+  if (own) {
+    sqlite
+      .prepare('UPDATE deal_memo_deposit SET amount_cents = ?, due_date = ? WHERE id = ?')
+      .run(price, due, own.id)
+    return
+  }
   sqlite
     .prepare(
       `INSERT INTO deal_memo_deposit (id, deal_memo_id, position, amount_cents, due_date)
        VALUES (?, ?, 1, ?, ?)`
     )
-    .run(nextRowId(), dealMemoId, price, addDaysIso(memo.date, -unit.paymentDaysBefore))
+    .run(nextRowId(), dealMemoId, price, due)
+}
+
+/** Today's local day */
+function localToday(): string {
+  return new Date().toLocaleDateString('sv-SE')
 }
 
 /** Ticks (with the day) or clears the Meldeschein or the blocking in the other channels */
 export function markStay(
   dealMemoId: number,
-  what: 'registered' | 'blocked',
+  what: 'registered' | 'blocked' | 'released',
   day: string | null
 ): RentalStayDto {
+  // Freed again in the other channels: nothing left to free, and a cancelled booking blocks none
+  if (what === 'released') {
+    getSqlite()
+      .prepare(
+        `UPDATE rental_stay SET releases = '[]', blocked_at = CASE WHEN EXISTS (SELECT 1
+           FROM deal_memo d WHERE d.id = deal_memo_id AND d.status = 'cancelled')
+           THEN NULL ELSE blocked_at END WHERE deal_memo_id = ?`
+      )
+      .run(dealMemoId)
+    return getStay(dealMemoId)!
+  }
   const column = what === 'registered' ? 'registered_at' : 'blocked_at'
   const changed = getSqlite()
     .prepare(`UPDATE rental_stay SET ${column} = ? WHERE deal_memo_id = ?`)
@@ -528,8 +781,19 @@ export function quoteOf(dealMemoId: number): RentalQuote | null {
   return quoteStay(stay, memo.date, stay.nights, unit)
 }
 
-/** Every stored departure by booking, for the calendar and the booking list */
+/**
+ * Every stored departure by booking, for the calendar and the booking list. A job of several days
+ * (general edition) ends the same way: with the day after its last.
+ */
 export function listDepartures(): Array<{ dealMemoId: number; departure: string }> {
+  if (currentEdition() === 'general') {
+    return getSqlite()
+      .prepare(
+        `SELECT j.deal_memo_id AS dealMemoId, date(j.end_date, '+1 day') AS departure
+         FROM rental_job j JOIN deal_memo d ON d.id = j.deal_memo_id WHERE j.end_date > d.date`
+      )
+      .all() as Array<{ dealMemoId: number; departure: string }>
+  }
   const rows = getSqlite()
     .prepare('SELECT deal_memo_id, departure FROM rental_stay')
     .all() as Array<{
@@ -546,7 +810,12 @@ export function listDepartures(): Array<{ dealMemoId: number; departure: string 
 export function occupancy(
   from: string,
   to: string
-): { units: Array<{ id: number; name: string }>; stays: OccupancyStay[] } {
+): {
+  units: Array<{ id: number; name: string }>
+  stays: OccupancyStay[]
+  blocks: RentalBlock[]
+  portals: PortalPeriod[]
+} {
   const sqlite = getSqlite()
   const units = sqlite
     .prepare('SELECT id, name FROM venue ORDER BY name COLLATE NOCASE')
@@ -566,7 +835,8 @@ export function occupancy(
        ORDER BY d.date`
     )
     .all({ from, to }) as OccupancyStay[]
-  return { units, stays }
+  const portals = portalGaps(localIsoDate()).filter((gap) => gap.from <= to && gap.until > from)
+  return { units, stays, blocks: listBlocks(from, to), portals }
 }
 
 /** The tax code of a VAT rate for a stay's invoice line */
@@ -579,10 +849,56 @@ const euro = (cents: number): number => cents / 100
 
 const germanDay = (day: string): string => day.split('-').reverse().join('.')
 
+const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
+
+/** A job's invoice (general edition): its offer's lines, else one with its name and net price */
+function jobInvoiceLines(dealMemoId: number): ReturnType<typeof invoiceLines> {
+  const job = getSqlite()
+    .prepare(
+      'SELECT name, date, band_id, guarantee_cents, guarantee_vat_rate FROM deal_memo WHERE id = ?'
+    )
+    .get(dealMemoId) as
+    | {
+        name: string
+        date: string
+        band_id: number
+        guarantee_cents: number | null
+        guarantee_vat_rate: number | null
+      }
+    | undefined
+  if (!job) return null
+  const rate = hostTax().smallBusiness ? 0 : (job.guarantee_vat_rate ?? jobVatRate())
+  const { lines, endDate } = getJobDetails(dealMemoId)
+  // The price on the job rules: lines that do not add up to it are not billed
+  const billed: JobLine[] =
+    lines.length > 0 && jobLinesTotal(lines) === job.guarantee_cents
+      ? lines
+      : [
+          {
+            description: job.name,
+            quantity: 1,
+            unit: 'service',
+            unitPriceCents: job.guarantee_cents ?? 0
+          }
+        ]
+  return {
+    lineItems: billed.map(({ unitPriceCents, ...line }) => ({
+      ...line,
+      unitPriceNet: euro(unitPriceCents),
+      taxRate: rate,
+      taxCode: taxCodeOf(rate)
+    })),
+    periodStartDate: job.date,
+    periodEndDate: endDate ?? job.date,
+    recipientBandId: job.band_id
+  }
+}
+
 /**
  * The lines of a booking's invoice: the stay at the booking's net price and VAT rate, and the
  * Kurbeitrag apart, passed through without VAT. A cancelled booking with a cancellation fee is
- * billed that fee instead. Null without a stay.
+ * billed that fee instead, without one there is nothing to bill (no lines). A job of the general
+ * edition is billed its name and price. Null for a rental booking without a stay.
  */
 export function invoiceLines(dealMemoId: number): {
   lineItems: InvoiceLineItemInput[]
@@ -590,22 +906,21 @@ export function invoiceLines(dealMemoId: number): {
   periodEndDate: string
   recipientBandId: number
 } | null {
+  if (currentEdition() === 'general') return jobInvoiceLines(dealMemoId)
   const stay = getStay(dealMemoId)
   if (!stay) return null
   const memo = getSqlite()
     .prepare(
-      `SELECT d.date, d.status, d.band_id, d.guarantee_cents, d.guarantee_vat_rate, v.name AS unit
+      `SELECT d.date, d.status, d.band_id, v.name AS unit
        FROM deal_memo d LEFT JOIN venue v ON v.id = d.venue_id WHERE d.id = ?`
     )
     .get(dealMemoId) as {
     date: string
     status: string
     band_id: number
-    guarantee_cents: number | null
-    guarantee_vat_rate: number | null
     unit: string | null
   }
-  const rate = memo.guarantee_vat_rate ?? LODGING_VAT_RATE[hostCountry()]
+  const { netCents, vatRate: rate } = bookingPrice(dealMemoId)
   const period = `${germanDay(memo.date)} – ${germanDay(stay.departure)}`
   const base = {
     periodStartDate: memo.date,
@@ -615,7 +930,8 @@ export function invoiceLines(dealMemoId: number): {
   if (memo.status === 'cancelled') {
     // Whether a cancellation fee is taxed depends on the case; it keeps the stay's rate here and
     // can be changed on the draft
-    const fee = stay.cancellationFeeCents ?? 0
+    const fee = stay.cancellationFeeCents
+    if (!fee) return { ...base, lineItems: [] }
     return {
       ...base,
       lineItems: [
@@ -623,7 +939,7 @@ export function invoiceLines(dealMemoId: number): {
           description: `Stornogebühr ${memo.unit ?? ''}, ${period}`.replace(' ,', ','),
           quantity: 1,
           unit: 'service',
-          unitPriceNet: euro(Math.round((fee * 100) / (100 + rate))),
+          unitPriceNet: euro(netOf(fee, rate)),
           taxRate: rate,
           taxCode: taxCodeOf(rate)
         }
@@ -631,14 +947,15 @@ export function invoiceLines(dealMemoId: number): {
     }
   }
   const persons = stay.adults + stay.childrenAges.length
+  const nights = count(stay.nights, 'Nacht', 'Nächte')
   const lines: InvoiceLineItemInput[] = [
     {
       description:
-        `Übernachtung ${memo.unit ?? ''}, ${period}, ${stay.nights} Nächte, ${persons} Personen` +
+        `Übernachtung ${memo.unit ?? ''}, ${period}, ${nights}, ${count(persons, 'Person', 'Personen')}` +
         (stay.pets > 0 ? `, ${stay.pets} Haustier${stay.pets === 1 ? '' : 'e'}` : ''),
       quantity: 1,
       unit: 'service',
-      unitPriceNet: euro(memo.guarantee_cents ?? 0),
+      unitPriceNet: euro(netCents ?? 0),
       taxRate: rate,
       taxCode: taxCodeOf(rate)
     }
@@ -646,7 +963,7 @@ export function invoiceLines(dealMemoId: number): {
   const tax = quoteOf(dealMemoId)?.taxCents
   if (tax) {
     lines.push({
-      description: `Kurbeitrag, ${stay.nights} Nächte (durchlaufender Posten)`,
+      description: `Kurbeitrag, ${nights} (durchlaufender Posten)`,
       quantity: 1,
       unit: 'service',
       unitPriceNet: euro(tax),
@@ -658,12 +975,14 @@ export function invoiceLines(dealMemoId: number): {
 }
 
 export type RentalOpenItemRow = {
-  kind: 'registration' | 'block' | 'arrival'
+  kind: 'registration' | 'block' | 'arrival' | 'release' | 'cancellation'
   eventId: number
   eventName: string
   eventDate: string
   bandName: string | null
   date: string
+  /** cancellation: the fee in euros */
+  depositAmount?: number
 }
 
 /** Arrival time is asked this many days before arrival */
@@ -676,12 +995,14 @@ export const ARRIVAL_TIME_DAYS = 7
  *   Verwaltung does the registration (the unit's registrationByManager)
  * - block: the stay is still ahead and not blocked in the unit's other channels; only when the
  *   unit's price list names a channel other than the booking's own
+ * - release: nights still blocked elsewhere although the booking moved or was cancelled
+ * A booking only asked for has just the blocking: nothing is due from the guest yet.
  */
 export function rentalOpenItems(today: string, eventId?: number): RentalOpenItemRow[] {
   const arrivalHorizon = addDaysIso(today, ARRIVAL_TIME_DAYS)
   const rows = getSqlite()
     .prepare(
-      `SELECT d.id, d.name, d.date, b.name AS band_name, s.departure, s.channel,
+      `SELECT d.id, d.name, d.date, d.status, b.name AS band_name, s.departure, s.channel,
          s.registered_at, s.blocked_at, s.arrival_time, u.channels,
          COALESCE(u.registration_by_manager, 0) AS by_manager
        FROM rental_stay s
@@ -699,6 +1020,7 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
     id: number
     name: string
     date: string
+    status: string
     band_name: string | null
     departure: string
     channel: string
@@ -716,10 +1038,11 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
       eventDate: row.date,
       bandName: row.band_name
     }
-    if (row.arrival_time === '' && row.date >= today && row.date <= arrivalHorizon) {
+    const confirmed = row.status === 'confirmed'
+    if (confirmed && row.arrival_time === '' && row.date >= today && row.date <= arrivalHorizon) {
       items.push({ ...base, kind: 'arrival', date: addDaysIso(row.date, -ARRIVAL_TIME_DAYS) })
     }
-    if (row.registered_at === null && row.date <= today && row.by_manager === 0) {
+    if (confirmed && row.registered_at === null && row.date <= today && row.by_manager === 0) {
       items.push({ ...base, kind: 'registration', date: row.date })
     }
     const otherChannels = channelsToBlock(parseJsonArray(row.channels ?? '[]'), row.channel)
@@ -727,6 +1050,54 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
       // Due right away: until it is blocked, the other channels can sell the same nights
       items.push({ ...base, kind: 'block', date: row.date < today ? row.date : today })
     }
+  }
+  const left = getSqlite()
+    .prepare(
+      `SELECT d.id AS eventId, d.name AS eventName, d.date AS eventDate, b.name AS bandName,
+         d.status, s.departure, s.blocked_at, s.releases
+       FROM rental_stay s JOIN deal_memo d ON d.id = s.deal_memo_id
+       LEFT JOIN band b ON b.id = d.band_id
+       WHERE d.archived_at IS NULL AND (@eventId IS NULL OR d.id = @eventId)
+         AND (s.releases != '[]' OR (d.status = 'cancelled' AND s.blocked_at IS NOT NULL))`
+    )
+    .all({ eventId: eventId ?? null }) as Array<{
+    eventId: number
+    eventName: string
+    eventDate: string
+    bandName: string | null
+    status: string
+    departure: string
+    blocked_at: string | null
+    releases: string
+  }>
+  for (const { status, departure, blocked_at, releases, ...base } of left) {
+    const ends = parseReleases(releases).map((release) => release.to)
+    if (status === 'cancelled' && blocked_at !== null) ends.push(departure)
+    // Nights gone by need no freeing any more
+    if (ends.some((end) => end > today)) items.push({ ...base, kind: 'release', date: today })
+  }
+  const fees = getSqlite()
+    .prepare(
+      `SELECT d.id AS eventId, d.name AS eventName, d.date AS eventDate, b.name AS bandName,
+         s.cancellation_fee_cents AS feeCents
+       FROM rental_stay s JOIN deal_memo d ON d.id = s.deal_memo_id
+       LEFT JOIN band b ON b.id = d.band_id
+       WHERE d.status = 'cancelled' AND d.archived_at IS NULL AND s.cancellation_fee_cents > 0
+         AND (@eventId IS NULL OR d.id = @eventId)
+         AND NOT EXISTS (SELECT 1 FROM invoice i WHERE i.deal_memo_id = d.id
+           AND i.kind = 'invoice' AND i.status IN ('issued', 'overdue', 'paid'))
+         AND NOT EXISTS (SELECT 1 FROM event_step_done e WHERE e.deal_memo_id = d.id
+           AND e.step = 'invoice')`
+    )
+    .all({ eventId: eventId ?? null }) as Array<{
+    eventId: number
+    eventName: string
+    eventDate: string
+    bandName: string | null
+    feeCents: number
+  }>
+  for (const { feeCents, ...base } of fees) {
+    items.push({ ...base, kind: 'cancellation', date: today, depositAmount: feeCents / 100 })
   }
   return items
 }
@@ -759,13 +1130,32 @@ export function findConflicts(query: {
       departure,
       excludeId: query.excludeId ?? -1
     }) as Array<{ id: number; name: string; date: string; status: string; departure: string }>
-  return rows.map((row) => ({
-    dealMemoId: row.id,
-    name: row.name,
-    arrival: row.date,
-    departure: row.departure,
-    status: row.status
-  }))
+  const elsewhere = (period: Period, name: string, portal: RentalChannel | null) => ({
+    dealMemoId: null,
+    name,
+    arrival: period.from,
+    departure: period.until,
+    status: '',
+    portal
+  })
+  return [
+    ...rows.map((row) => ({
+      dealMemoId: row.id,
+      name: row.name,
+      arrival: row.date,
+      departure: row.departure,
+      status: row.status,
+      portal: null
+    })),
+    ...listBlocks(query.arrival, addDaysIso(departure, -1), query.venueId).map((block) =>
+      elsewhere(block, block.reason, null)
+    ),
+    // Exactly these nights: it is the portal's booking being entered here
+    ...portalGaps(localIsoDate(), query.venueId)
+      .filter((gap) => gap.from < departure && gap.until > query.arrival)
+      .filter((gap) => gap.from !== query.arrival || gap.until !== departure)
+      .map((gap) => elsewhere(gap, '', gap.channel))
+  ]
 }
 
 /** The conflicts of a stored booking with its own unit and dates */

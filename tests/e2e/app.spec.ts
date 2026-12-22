@@ -38,7 +38,8 @@ test('contract print view renders the document', async () => {
   // Open the first seeded event's contract the way a user does (no hardcoded
   // ids: the seed differs with and without sample_data/internal-seed.json)
   await h.page.click('text=Events')
-  await h.page.locator('table tbody tr').first().click()
+  // Until a show is confirmed its page offers the Angebot instead
+  await h.page.locator('table tbody tr', { hasText: 'Bestätigt' }).first().click()
   await h.page.getByRole('button', { name: 'Vertrag', exact: true }).click()
   await h.page.waitForURL(/contract\/print/)
   // Default A4 page view: the real print output drawn as one canvas per page

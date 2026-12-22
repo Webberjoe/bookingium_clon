@@ -44,8 +44,12 @@ const venueKinds = (kinds: ListKind[]): ListKind[] =>
       : kinds.filter((kind) => kind !== 'festival')
 // The LoPro is the local promoter named in the concert contract
 const SHOWN_RECIPIENT_TYPES = RecipientType.options.filter(
-  (type) => type !== 'lopro' || isModuleShown('contract')
+  (type) =>
+    (type !== 'lopro' || isModuleShown('contract')) &&
+    (type !== 'promoter' || currentEdition() !== 'rental')
 )
+// Capacity and bookings are asked of venues, which a rental list has none of
+const HAS_VENUES = SHOWN_KINDS.includes('venue')
 
 /** The filters of a filter-based mailing list, beside the table */
 export function ContactListFilterPanel({
@@ -108,9 +112,11 @@ export function ContactListFilterPanel({
           ))}
         </ToggleGroup>
         <p className="text-xs text-muted-foreground">
-          {t(
-            'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros sind die der Events dort.'
-          )}
+          {!HAS_VENUES
+            ? t('Keine Auswahl: alle.')
+            : t(
+                'Keine Auswahl: alle. Hauptadresse ist die E-Mail des Clubs, Festivals oder Senders; LoPros sind die der Events dort.'
+              )}
         </p>
       </div>
 
@@ -152,28 +158,30 @@ export function ContactListFilterPanel({
         />
       </div>
 
-      <div className="space-y-2">
-        <Label htmlFor="contact-list-capacity-min">{t('Kapazität')}</Label>
-        <div className="flex items-center gap-2">
-          <Input
-            id="contact-list-capacity-min"
-            inputMode="numeric"
-            aria-label={t('Kapazität ab')}
-            placeholder="ab"
-            value={filters.capacityMin ?? ''}
-            onChange={(event) => onChange({ capacityMin: parseCapacity(event.target.value) })}
-          />
-          <span className="text-muted-foreground">–</span>
-          <Input
-            inputMode="numeric"
-            aria-label={t('Kapazität bis')}
-            placeholder="bis"
-            value={filters.capacityMax ?? ''}
-            onChange={(event) => onChange({ capacityMax: parseCapacity(event.target.value) })}
-          />
+      {HAS_VENUES && (
+        <div className="space-y-2">
+          <Label htmlFor="contact-list-capacity-min">{t('Kapazität')}</Label>
+          <div className="flex items-center gap-2">
+            <Input
+              id="contact-list-capacity-min"
+              inputMode="numeric"
+              aria-label={t('Kapazität ab')}
+              placeholder="ab"
+              value={filters.capacityMin ?? ''}
+              onChange={(event) => onChange({ capacityMin: parseCapacity(event.target.value) })}
+            />
+            <span className="text-muted-foreground">–</span>
+            <Input
+              inputMode="numeric"
+              aria-label={t('Kapazität bis')}
+              placeholder="bis"
+              value={filters.capacityMax ?? ''}
+              onChange={(event) => onChange({ capacityMax: parseCapacity(event.target.value) })}
+            />
+          </div>
+          <p className="text-xs text-muted-foreground">{t('Nur Clubs und Festivals.')}</p>
         </div>
-        <p className="text-xs text-muted-foreground">{t('Nur Clubs und Festivals.')}</p>
-      </div>
+      )}
 
       {isFieldShown('genres') && (
         <div className="space-y-2">
@@ -195,38 +203,40 @@ export function ContactListFilterPanel({
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="contact-list-booked">{t('Buchungen')}</Label>
-        <Select
-          value={filters.booked}
-          onValueChange={(value) => onChange({ booked: value as BookedFilter })}
-        >
-          <SelectTrigger id="contact-list-booked">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('Alle')}</SelectItem>
-            <SelectItem value="booked">{t('Schon gebucht')}</SelectItem>
-            <SelectItem value="never">{t('Noch nie gebucht')}</SelectItem>
-          </SelectContent>
-        </Select>
-        {filters.booked !== 'all' && (
-          <SearchableSelect
-            aria-label={t('Band')}
-            value={filters.bandId}
-            onChange={(value) => onChange({ bandId: value })}
-            options={(options?.bands ?? []).map((band) => ({
-              value: band.id,
-              label: band.name
-            }))}
-            noneLabel={t('Alle Bands')}
-            searchPlaceholder={t('Band suchen…')}
-          />
-        )}
-        {filters.booked !== 'all' && (
-          <p className="text-xs text-muted-foreground">{t('Nur Clubs und Festivals.')}</p>
-        )}
-      </div>
+      {HAS_VENUES && (
+        <div className="space-y-2">
+          <Label htmlFor="contact-list-booked">{t('Buchungen')}</Label>
+          <Select
+            value={filters.booked}
+            onValueChange={(value) => onChange({ booked: value as BookedFilter })}
+          >
+            <SelectTrigger id="contact-list-booked">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">{t('Alle')}</SelectItem>
+              <SelectItem value="booked">{t('Schon gebucht')}</SelectItem>
+              <SelectItem value="never">{t('Noch nie gebucht')}</SelectItem>
+            </SelectContent>
+          </Select>
+          {filters.booked !== 'all' && (
+            <SearchableSelect
+              aria-label={t('Band')}
+              value={filters.bandId}
+              onChange={(value) => onChange({ bandId: value })}
+              options={(options?.bands ?? []).map((band) => ({
+                value: band.id,
+                label: band.name
+              }))}
+              noneLabel={t('Alle Bands')}
+              searchPlaceholder={t('Band suchen…')}
+            />
+          )}
+          {filters.booked !== 'all' && (
+            <p className="text-xs text-muted-foreground">{t('Nur Clubs und Festivals.')}</p>
+          )}
+        </div>
+      )}
 
       {changed && (
         <Button variant="ghost" size="sm" className="self-start" onClick={onReset}>

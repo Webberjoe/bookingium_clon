@@ -60,10 +60,40 @@ test('a rental booking keeps its stay and warns about an overlap', async () => {
     // A second booking of the same unit, arriving during the first stay
     await nav.getByRole('link', { name: 'Buchungen' }).click()
     dialog = await startBooking(h.page, '2031-02-10', '2031-02-12')
-    const warning = dialog.getByRole('alert').filter({ hasText: 'Überschneidung' })
+    const warning = dialog.getByRole('alert').filter({ hasText: 'schon belegt' })
     await expect(warning).toBeVisible({ timeout: 15_000 })
     await expect(warning).toContainText('Anna Beispiel')
     await h.page.screenshot({ path: 'test-results/rental-stay-overlap.png' })
+
+    // Entered as a direct booking next to it: the confirmation says how to pay
+    await dialog.getByLabel('Anreise').fill('2031-02-13')
+    await dialog.getByLabel('Abreise').fill('2031-02-16')
+    await dialog.getByRole('radio', { name: 'Direkt' }).click()
+    await dialog.getByRole('combobox').filter({ hasText: 'Gast suchen…' }).click()
+    await h.page.getByRole('option', { name: /Anna Beispiel/ }).click()
+    await dialog.getByRole('button', { name: 'Buchung speichern' }).click()
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
+    await h.page.getByRole('button', { name: 'Buchungsbestätigung' }).click()
+    await expect(h.page.getByTestId('letter-payment')).toContainText('IBAN')
+    await expect(h.page.getByTestId('payment-qr')).toHaveCount(1)
+    // The screen shows the real print pages: one of them
+    await expect(h.page.getByText(/A4 · 1 Seite /)).toBeVisible({ timeout: 15_000 })
+    await expect(h.page.locator('[data-testid="print-pages"] canvas').first()).toBeVisible({
+      timeout: 15_000
+    })
+    await h.page.screenshot({ path: 'test-results/rental-letter-payment.png', fullPage: true })
+    await h.page.getByRole('button', { name: 'Zurück', exact: true }).click()
+
+    // Cancelled with a fee: it stays, and the fee is still to be billed
+    await h.page.getByRole('button', { name: 'Weitere Aktionen' }).click()
+    await h.page.getByRole('menuitem', { name: 'Stornieren…' }).click()
+    const cancel = h.page.getByRole('dialog', { name: 'Buchung stornieren?' })
+    await cancel.getByLabel('Stornogebühr (€, inkl. MwSt.)').fill('120')
+    await h.page.screenshot({ path: 'test-results/rental-cancel.png' })
+    await cancel.getByRole('button', { name: 'Stornieren' }).click()
+    await expect(h.page.getByText('Diese Buchung ist storniert.')).toBeVisible()
+    await nav.getByRole('link', { name: 'Heute' }).click()
+    await expect(h.page.getByText(/Stornogebühr 120,00\s€ noch nicht/)).toBeVisible()
   } finally {
     await h?.close()
     userData.cleanup()
