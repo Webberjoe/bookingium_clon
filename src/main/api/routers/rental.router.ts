@@ -29,13 +29,13 @@ import {
   updateUnit,
   createBooking,
   matchConfirmation,
-  setPrice,
   setup,
   setupState,
   updateBooking
 } from '../../rental/RentalBookingService'
 import {
   conflictsOf,
+  jobVatRate,
   findConflicts,
   getStay,
   getUnit,
@@ -51,6 +51,7 @@ import {
   saveStay,
   saveStayDetails,
   saveUnit,
+  setPrice,
   settleArrivalTime,
   unitLimits
 } from '../../rental/RentalStayService'
@@ -88,12 +89,12 @@ export const rentalRouter = t.router({
     .input(z.object({ from: z.iso.date(), to: z.iso.date() }))
     .query(({ input }) => occupancy(input.from, input.to)),
 
-  /** Meldeschein filled in / blocked in the other channels: the day, or null to clear it */
+  /** Meldeschein filled in / blocked in or freed in the other channels: the day, null to clear */
   markStay: t.procedure
     .input(
       z.object({
         dealMemoId: Id,
-        what: z.enum(['registered', 'blocked']),
+        what: z.enum(['registered', 'blocked', 'released']),
         day: z.iso.date().nullable()
       })
     )
@@ -144,7 +145,10 @@ export const rentalRouter = t.router({
     return found
   }),
 
-  /** Another unit, dates or guest for a booking, with its stay */
+  /** The VAT rate a new job gets (general edition), by the own company's country and regime */
+  jobVatRate: t.procedure.query(() => jobVatRate()),
+
+  /** Another unit, dates or guest for a booking, with its stay; a price to ask about, or null */
   updateBooking: t.procedure
     .input(
       z.object({

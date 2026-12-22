@@ -81,6 +81,7 @@ export const MERGE_ORDER: readonly string[] = [
   // Branchenprofil (clone): a unit's price list, a booking's stay
   'rental_unit',
   'rental_stay',
+  'rental_guest',
   'event_ticket_quota',
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")

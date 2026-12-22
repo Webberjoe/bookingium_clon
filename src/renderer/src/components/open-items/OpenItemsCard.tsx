@@ -13,6 +13,8 @@ import { openItemKey } from './openItemText'
 import { currentEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
+const MARKS = { registration: 'registered', block: 'blocked', release: 'released' } as const
+
 /**
  * #201: Dashboard "Offene Punkte" - what waits today: contracts not back, deposits due, shows
  * over without an invoice, shows soon without a hotel, and follow-ups due today or earlier.
@@ -87,6 +89,7 @@ export function OpenItemsCard() {
       item.kind === 'registration' ||
       item.kind === 'block' ||
       item.kind === 'arrival' ||
+      item.kind === 'release' ||
       item.kind === 'option'
         ? []
         : [{ eventId: item.eventId, step: item.kind }]
@@ -94,10 +97,11 @@ export function OpenItemsCard() {
     try {
       for (const item of chosen) {
         if (item.kind === 'arrival') await settleArrival.mutateAsync(item.eventId)
-        if (item.kind !== 'registration' && item.kind !== 'block') continue
+        if (item.kind !== 'registration' && item.kind !== 'block' && item.kind !== 'release')
+          continue
         await markStay.mutateAsync({
           dealMemoId: item.eventId,
-          what: item.kind === 'registration' ? 'registered' : 'blocked',
+          what: MARKS[item.kind],
           day: today
         })
       }

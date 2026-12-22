@@ -41,7 +41,11 @@ export type EditionLetter = {
   channelRef: string
   /** Net price; null while none is entered */
   netCents: number | null
+  /** What the guest pays, to the cent (rental); null: net plus VAT */
+  grossCents: number | null
   vatRate: number
+  /** Why no VAT is charged (small business), '' otherwise */
+  taxNote: string
   /** Kurbeitrag, collected on top; null for none */
   touristTaxCents: number | null
   deposits: Array<{ amountCents: number; dueDate: string | null }>
@@ -91,7 +95,10 @@ function addDays(iso: string, days: number): string {
 const money = (cents: number, lang: LetterLang): string =>
   formatMoney(cents / 100, 'EUR', LOCALE[lang])
 
-export function grossCents(letter: Pick<EditionLetter, 'netCents' | 'vatRate'>): number | null {
+export function grossCents(
+  letter: Pick<EditionLetter, 'netCents' | 'grossCents' | 'vatRate'>
+): number | null {
+  if (letter.grossCents !== null) return letter.grossCents
   return letter.netCents === null
     ? null
     : Math.round((letter.netCents * (100 + letter.vatRate)) / 100)
@@ -188,7 +195,13 @@ export function letterContent(
     const rate = String(letter.vatRate).replace('.', de ? ',' : '.')
     if (kind === 'confirmation') {
       price.push([
-        de ? `Preis (inkl. ${rate} % MwSt.)` : `Price (incl. ${rate} % VAT)`,
+        letter.vatRate === 0
+          ? de
+            ? 'Preis'
+            : 'Price'
+          : de
+            ? `Preis (inkl. ${rate} % MwSt.)`
+            : `Price (incl. ${rate} % VAT)`,
         money(gross, lang),
         true
       ])
@@ -198,6 +211,8 @@ export function letterContent(
           money(letter.touristTaxCents, lang),
           false
         ])
+    } else if (letter.vatRate === 0) {
+      price.push([de ? 'Gesamt' : 'Total', money(gross, lang), true])
     } else {
       price.push([de ? 'Preis netto' : 'Net price', money(letter.netCents, lang), false])
       price.push([
@@ -208,9 +223,17 @@ export function letterContent(
       price.push([de ? 'Gesamt brutto' : 'Total gross', money(gross, lang), true])
     }
   }
+  // Rental: one payment of the whole price, with the Kurbeitrag; no Anzahlung
+  const whole =
+    kind === 'confirmation' &&
+    letter.deposits.length === 1 &&
+    letter.deposits[0].amountCents === gross
   for (const [index, deposit] of letter.deposits.entries()) {
-    const label =
-      letter.deposits.length === 1
+    const label = whole
+      ? de
+        ? 'Zu zahlen'
+        : 'Amount due'
+      : letter.deposits.length === 1
         ? de
           ? 'Anzahlung'
           : 'Deposit'
@@ -222,10 +245,11 @@ export function letterContent(
         ? ` (fällig am ${plainDate(deposit.dueDate, lang)})`
         : ` (due on ${plainDate(deposit.dueDate, lang)})`
       : ''
-    price.push([label + due, money(deposit.amountCents, lang), false])
+    const amount = deposit.amountCents + (whole ? (letter.touristTaxCents ?? 0) : 0)
+    price.push([label + due, money(amount, lang), whole])
   }
 
-  const notes: string[] = []
+  const notes: string[] = letter.taxNote && letter.netCents !== null ? [letter.taxNote] : []
   let intro: string
   let closing: string
   if (kind === 'confirmation') {

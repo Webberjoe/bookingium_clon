@@ -19,7 +19,6 @@ import {
   StaySection
 } from '@/components/rental/BookingSections'
 import { STATUS_STYLES } from '@/components/event-hub/constants'
-import { grossCentsOf } from '@/components/rental/bookingForm'
 import { useHasMailAccount } from '@/hooks/useHasMailAccount'
 import { useRecentRecordVisit } from '@/hooks/useRecentRecords'
 import { confirmAction, confirmDelete } from '@/lib/confirm'
@@ -113,7 +112,11 @@ export default function RentalBookingPage() {
   const cancelled = data.status === 'cancelled'
   const departure = stay.data?.departure ?? nextDay(data.date)
   const record = { type: 'event' as const, id: data.id, name: data.name }
-  const hasIssuedInvoice = (invoices.data ?? []).some((invoice) => invoice.status !== 'draft')
+  // A cancelled invoice and its Storno do not bill the stay any more
+  const hasIssuedInvoice = (invoices.data ?? []).some(
+    (invoice) =>
+      invoice.kind === 'invoice' && invoice.status !== 'draft' && invoice.status !== 'cancelled'
+  )
 
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 p-6 lg:p-8">
@@ -212,7 +215,7 @@ export default function RentalBookingPage() {
               <StayDetails
                 stay={stay.data}
                 cancelled={cancelled}
-                grossPriceCents={grossCentsOf(data)}
+                grossPriceCents={stay.data.grossCents}
               />
             </Section>
           )}

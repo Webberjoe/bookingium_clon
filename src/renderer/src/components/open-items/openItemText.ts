@@ -12,7 +12,12 @@ export function openItemTab(
   if (item.kind === 'option') return 'overview'
   if (item.kind === 'hotel') return 'itinerary'
   // Branchenprofil (clone): ticked on the stay, on top of the overview
-  if (item.kind === 'registration' || item.kind === 'block' || item.kind === 'arrival')
+  if (
+    item.kind === 'registration' ||
+    item.kind === 'block' ||
+    item.kind === 'arrival' ||
+    item.kind === 'release'
+  )
     return 'overview'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
   if (item.kind === 'papers') return 'advancing'
@@ -95,6 +100,8 @@ export function openItemText(item: OpenItemDto, today: string): string {
       return t('Anreise am {{date}}: in den anderen Kanälen noch nicht gesperrt', {
         date: formatShortDate(item.eventDate)
       })
+    case 'release':
+      return t('Frühere Nächte in den anderen Kanälen wieder freigeben')
     case 'papers':
       return t('Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen', {
         formatShortDate: formatShortDate(item.eventDate)

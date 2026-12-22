@@ -4,6 +4,7 @@ import { db } from '../db'
 import { schema } from '../db/schema'
 import { notArchived } from '../repositories/archiveFilter'
 import { fromCents } from '../einvoice/amounts'
+import { countryCodeOf } from '../einvoice/codes'
 import { SettingsService } from './SettingsService'
 import type { OpenItemDto } from '../api/schemas/open_items.schema'
 import { currentEdition, isFieldShown, isModuleShown } from '../edition/edition'
@@ -34,7 +35,8 @@ const ORDER: Record<OpenItemDto['kind'], number> = {
   option: 7,
   block: 8,
   arrival: 9,
-  registration: 10
+  registration: 10,
+  release: 11
 }
 
 /** An option shows as an open point this many days before it runs out */
@@ -53,12 +55,12 @@ const HOME_COUNTRY = 'DE'
  */
 function homeCountry(): string {
   const row = db
-    .select({ code: schema.address.country_code })
+    .select({ code: schema.address.country_code, country: schema.address.country })
     .from(schema.company)
     .innerJoin(schema.address, eq(schema.company.address_id, schema.address.id))
     .where(eq(schema.company.is_default_for_invoicing, true))
     .get()
-  return row?.code?.trim().toUpperCase() || HOME_COUNTRY
+  return countryCodeOf(row?.code ?? '', row?.country ?? '') ?? HOME_COUNTRY
 }
 
 /** #235: a quota's sales report is old after this many days */
@@ -147,6 +149,8 @@ export class OpenItemsService {
             and(
               working,
               isNull(schema.deal_memo_deposit.paid_at),
+              // Branchenprofil (clone): a stay only asked for owes nothing yet
+              currentEdition() === 'rental' ? eq(memo.status, 'confirmed') : undefined,
               sql`coalesce(${schema.deal_memo_deposit.due_date}, ${memo.contract_returned_at}) <= ${today}`
             )
           )

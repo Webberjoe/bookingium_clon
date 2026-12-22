@@ -12,6 +12,7 @@ import type {
 } from '../api/schemas/invoice.schema'
 import type { InvoiceListInput } from '../api/schemas/invoice.schema'
 import { toCents } from '../einvoice/amounts'
+import { countryCodeOf } from '../einvoice/codes'
 import { isSmallBusiness, smallBusinessNote } from '../einvoice/legal'
 import type { Tx } from './tx'
 import { createCancellationTx } from './invoice/cancellation'
@@ -299,7 +300,7 @@ export class InvoiceRepository {
         reverse_charge_note:
           input.reverseChargeNote ||
           (isSmallBusiness(issuerSnapshot.vat_regime)
-            ? smallBusinessNote(issuerSnapshot.country_code)
+            ? smallBusinessNote(countryCodeOf(issuerSnapshot.country_code, issuerSnapshot.country))
             : ''),
         buyer_reference: input.buyerReference ?? '',
         xrechnung: input.xrechnung ?? false,

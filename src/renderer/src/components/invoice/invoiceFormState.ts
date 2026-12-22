@@ -13,6 +13,7 @@ import {
   vatCents
 } from '../../../../main/einvoice/amounts'
 import { t } from '../../../../main/i18n/translate'
+import { countryCodeOf } from '../../../../main/einvoice/codes'
 import { defaultVatRate, isSmallBusiness } from '../../../../main/einvoice/legal'
 import type { CompanyDto } from '../../../../main/api/schemas/company.schema'
 
@@ -65,7 +66,7 @@ export const EMPTY_LINE: InvoiceLineDraft = {
  */
 export function emptyLineFor(issuer: CompanyDto | null | undefined): InvoiceLineDraft {
   if (!issuer) return EMPTY_LINE
-  const country = issuer.address?.countryCode ?? ''
+  const country = countryCodeOf(issuer.address?.countryCode ?? '', issuer.address?.country ?? '')
   const small = isSmallBusiness(issuer.vatRegime)
   return {
     ...EMPTY_LINE,

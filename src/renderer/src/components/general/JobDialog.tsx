@@ -68,6 +68,7 @@ export function JobDialog({
 
   const customers = trpcReact.rental.guests.useQuery(undefined, { enabled: isOpen })
   const venues = trpcReact.venue.getListItems.useQuery(undefined, { enabled: isOpen })
+  const vatRate = trpcReact.rental.jobVatRate.useQuery(undefined, { enabled: isOpen }).data
   const create = trpcReact.dealMemo.create.useMutation({
     onSuccess: (job) => {
       void utils.dealMemo.invalidate()
@@ -96,7 +97,7 @@ export function JobDialog({
       notes: notes.trim(),
       deal: '',
       guaranteeAmount: cents === null ? null : cents / 100,
-      guaranteeVatRate: cents === null ? null : 19
+      guaranteeVatRate: cents === null ? null : (vatRate ?? null)
     })
   }
 

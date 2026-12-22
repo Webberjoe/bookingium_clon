@@ -249,7 +249,12 @@ export function prepareEInvoice(
   }
   const smallBusiness = isSmallBusiness(input.seller?.vatRegime)
   const taxNote =
-    text(input.taxNote) || (smallBusiness ? smallBusinessNote(input.seller?.countryCode) : '')
+    text(input.taxNote) ||
+    (smallBusiness
+      ? smallBusinessNote(
+          countryCodeOf(input.seller?.countryCode ?? '', input.seller?.country ?? '')
+        )
+      : '')
   // A small business shows no VAT at all (§ 19 UStG / § 6 Abs. 1 Z 27 UStG AT)
   if (smallBusiness && lines.some((line) => line.category === 'S')) {
     missing.push('Kleinunternehmer: keine Position mit MwSt. (steuerfrei, 0 %)')

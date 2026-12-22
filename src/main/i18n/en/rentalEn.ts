@@ -595,5 +595,16 @@ export const rentalEn: Record<string, string> = {
     'e.g. directions, parking, key box code, Wi-Fi name and password, house rules',
   'Steht in der Mail mit den Anreiseinfos, die der Gast vor der Anreise bekommt.':
     'Goes into the arrival information mail the guest gets before arrival.',
-  'Nicht gefunden.': 'Not found.'
+  'Nicht gefunden.': 'Not found.',
+  'Frühere Nächte in den anderen Kanälen wieder freigeben':
+    'Free the former nights in the other channels again',
+  'In den anderen Kanälen wieder freigegeben': 'Freed again in the other channels',
+  'Preis anpassen?': 'Change the price?',
+  'Bisher {{old}}, nach der Preisliste jetzt {{new}}.':
+    'So far {{old}}, by the price list now {{new}}.',
+  'Die Zahlung ist schon als erhalten vermerkt; die Differenz bitte mit dem Gast klären.':
+    'The payment is already ticked as received; please settle the difference with the guest.',
+  'Neuen Preis übernehmen': 'Use the new price',
+  'Preis behalten': 'Keep the price',
+  'Bitte zuerst die Stornogebühr eintragen.': 'Please enter the cancellation fee first.'
 }

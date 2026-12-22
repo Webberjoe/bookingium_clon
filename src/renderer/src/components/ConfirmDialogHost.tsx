@@ -36,7 +36,7 @@ export function ConfirmDialogHost() {
         {/* Cancel comes first, so it holds the initial focus */}
         <DialogFooter>
           <Button variant="outline" onClick={() => settleConfirm(false)}>
-            {t('Abbrechen')}
+            {options?.cancelLabel ?? t('Abbrechen')}
           </Button>
           <Button
             variant={options?.destructive ? 'destructive' : 'default'}

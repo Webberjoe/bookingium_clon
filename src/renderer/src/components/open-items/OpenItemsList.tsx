@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import {
   BedDouble,
+  CalendarCheck,
   CalendarX,
   ClipboardList,
   Clock,
@@ -68,7 +69,8 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   // Branchenprofil (clone), rental edition
   registration: IdCard,
   block: CalendarX,
-  arrival: Clock
+  arrival: Clock,
+  release: CalendarCheck
 }
 
 /**

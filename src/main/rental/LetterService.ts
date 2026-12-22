@@ -5,7 +5,14 @@ import { getSqlite } from '../db'
 import { currentEdition } from '../edition/edition'
 import { localIsoDate } from '../services/OpenItemsService'
 import { getGuest } from './RentalGuestService'
-import { getStay, getUnitDetails, lodgingVatRate, quoteOf } from './RentalStayService'
+import {
+  bookingPrice,
+  getStay,
+  getUnitDetails,
+  hostTaxNote,
+  jobVatRate,
+  quoteOf
+} from './RentalStayService'
 import type { EditionLetter, LetterParty } from './letterText'
 
 type AddressRow = {
@@ -94,6 +101,8 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
     )
     .all(dealMemoId) as Array<{ amount_cents: number; due_date: string | null }>
   const own = host()
+  const price = edition === 'rental' ? bookingPrice(dealMemoId) : null
+  const taxNote = hostTaxNote()
   return {
     edition,
     dealMemoId,
@@ -109,11 +118,23 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
     children: stay?.childrenAges.length ?? 0,
     pets: stay?.pets ?? 0,
     channelRef: stay?.channelRef ?? '',
-    netCents: memo.guarantee_cents,
-    // Without a stored rate: lodging where the host is, 19 % for a job
-    vatRate: memo.guarantee_vat_rate ?? (edition === 'rental' ? lodgingVatRate() : 19),
+    netCents: price ? price.netCents : memo.guarantee_cents,
+    grossCents: price?.grossCents ?? null,
+    // A small business charges none, whatever is stored
+    vatRate: price?.vatRate ?? (taxNote ? 0 : (memo.guarantee_vat_rate ?? jobVatRate())),
+    taxNote,
     touristTaxCents: edition === 'rental' ? (quoteOf(dealMemoId)?.taxCents ?? null) : null,
-    deposits: deposits.map((row) => ({ amountCents: row.amount_cents, dueDate: row.due_date })),
+    // Kept net like the price; a guest is told what to pay
+    deposits: deposits.map((row) => ({
+      amountCents: !price
+        ? row.amount_cents
+        : row.amount_cents === memo.guarantee_cents
+          ? (price.grossCents ?? 0)
+          : Math.round(
+              (row.amount_cents * (100 + (memo.guarantee_vat_rate ?? price.vatRate))) / 100
+            ),
+      dueDate: row.due_date
+    })),
     arrivalInfo: unit?.arrivalInfo ?? '',
     host: own?.party ?? null,
     recipient: guest
