@@ -9,6 +9,8 @@ import { trpcReact } from '@/lib/trpc'
 import { localIsoDate } from '@/lib/followUps'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { cn } from '@/lib/utils'
+import { stayCovers } from '@/components/rental/stayDays'
+import { MAX_JOB_DAYS } from '../../../../main/rental/job'
 import { addDaysIso } from '../../../../main/rental/stay'
 import type { DealMemoListItemDto } from '../../../../main/api/schemas/deal_memo.schema'
 import { t, uiLocale } from '../../../../main/i18n/translate'
@@ -32,17 +34,27 @@ export default function GeneralTodayPage() {
   const today = localIsoDate()
   const [prefill, setPrefill] = useState<JobPrefill | null>(null)
   const jobs = trpcReact.dealMemo.listBetween.useQuery({
-    from: today,
+    // Jobs begun earlier may still go on
+    from: addDaysIso(today, -MAX_JOB_DAYS),
     to: addDaysIso(today, HORIZON)
   }).data
+  const ends = new Map(
+    (trpcReact.rental.departures.useQuery().data ?? []).map((job) => [
+      job.dealMemoId,
+      job.departure
+    ])
+  )
   const stats = trpcReact.dashboard.getStats.useQuery().data
   const setup = trpcReact.rental.setupState.useQuery().data
   const customers = trpcReact.rental.guests.useQuery().data
 
   const active = (jobs ?? []).filter((job) => job.status !== 'cancelled')
-  const todays = active.filter((job) => job.date === today)
+  const todays = active.filter((job) => stayCovers(job.date, ends.get(job.id), today))
   const days = Array.from({ length: HORIZON }, (_, i) => addDaysIso(today, i + 1))
-    .map((day) => ({ day, jobs: active.filter((job) => job.date === day) }))
+    .map((day) => ({
+      day,
+      jobs: active.filter((job) => stayCovers(job.date, ends.get(job.id), day))
+    }))
     .filter((group) => group.jobs.length > 0)
   const heading = new Date(`${today}T12:00:00`).toLocaleDateString(uiLocale(), {
     weekday: 'long',

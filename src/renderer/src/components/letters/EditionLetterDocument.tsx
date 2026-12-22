@@ -78,6 +78,34 @@ export function EditionLetterDocument({
           </tbody>
         </table>
 
+        {content.items.length > 0 && (
+          <table className="mb-2 w-full border-collapse" data-testid="letter-items">
+            <thead>
+              <tr className="border-b border-neutral-400 text-left">
+                <th className="py-1.5 pr-4">{lang === 'de' ? 'Position' : 'Item'}</th>
+                <th className="py-1.5 pr-4 text-right">{lang === 'de' ? 'Menge' : 'Quantity'}</th>
+                <th className="py-1.5 pr-4 text-right">
+                  {lang === 'de' ? 'Einzelpreis' : 'Unit price'}
+                </th>
+                <th className="py-1.5 text-right">{lang === 'de' ? 'Betrag' : 'Amount'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {content.items.map((item, index) => (
+                <tr
+                  key={index}
+                  className="break-inside-avoid border-b border-neutral-300 align-top tabular-nums"
+                >
+                  <td className="whitespace-pre-line py-1.5 pr-4">{item.description}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-4 text-right">{item.quantity}</td>
+                  <td className="whitespace-nowrap py-1.5 pr-4 text-right">{item.price}</td>
+                  <td className="whitespace-nowrap py-1.5 text-right">{item.amount}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
         {content.price.length > 0 && (
           <table className="mb-6 ml-auto w-[100mm] border-collapse">
             <tbody>

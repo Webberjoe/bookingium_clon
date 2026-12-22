@@ -15,6 +15,9 @@ import { EntityCombobox } from '@/components/ui/entity-combobox'
 import { ChoiceButtons } from '@/components/rental/BookingFields'
 import { GuestCreateDialog } from '@/components/rental/GuestFields'
 import { centsOf } from '@/components/rental/bookingForm'
+import { jobTimesProblem } from '../../../../main/rental/job'
+import { JobTimeFields } from './JobTimeFields'
+import { NO_JOB_WHEN, type JobWhen } from './jobWhen'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatShortDate } from '@/lib/utils'
@@ -43,7 +46,7 @@ export function JobDialog({
   const utils = trpcReact.useUtils()
   const [customerId, setCustomerId] = useState<number | null>(null)
   const [title, setTitle] = useState('')
-  const [date, setDate] = useState('')
+  const [when, setWhen] = useState<JobWhen>(NO_JOB_WHEN)
   const [venueId, setVenueId] = useState<number | null>(null)
   const [price, setPrice] = useState('')
   const [status, setStatus] = useState<'confirmed' | 'pending'>('confirmed')
@@ -57,7 +60,7 @@ export function JobDialog({
     if (isOpen) {
       setCustomerId(prefill?.customerId ?? null)
       setTitle('')
-      setDate(prefill?.date ?? '')
+      setWhen({ ...NO_JOB_WHEN, date: prefill?.date ?? '' })
       setVenueId(prefill?.venueId ?? null)
       setPrice('')
       setStatus('confirmed')
@@ -68,10 +71,10 @@ export function JobDialog({
 
   const customers = trpcReact.rental.guests.useQuery(undefined, { enabled: isOpen })
   const venues = trpcReact.venue.getListItems.useQuery(undefined, { enabled: isOpen })
-  const vatRate = trpcReact.rental.jobVatRate.useQuery(undefined, { enabled: isOpen }).data
-  const create = trpcReact.dealMemo.create.useMutation({
+  const create = trpcReact.rental.createJob.useMutation({
     onSuccess: (job) => {
       void utils.dealMemo.invalidate()
+      void utils.rental.invalidate()
       void utils.dashboard.invalidate()
       toast.success(t('Auftrag gespeichert'), { description: job.name })
       onSuccess({ id: job.id, name: job.name })
@@ -83,21 +86,22 @@ export function JobDialog({
 
   const submit = (): void => {
     if (customerId === null) return setProblem(t('Bitte einen Kunden wählen oder neu anlegen.'))
+    const { date } = when
     if (!date) return setProblem(t('Bitte das Datum eintragen.'))
+    const times = jobTimesProblem(date, when)
+    if (times) return setProblem(times)
     const cents = centsOf(price)
     if (cents === undefined) return setProblem(t('Preis bitte in Euro, z. B. 840 oder 840,50.'))
     setProblem(null)
     const customer = customers.data?.find((row) => row.id === customerId)?.name ?? ''
     create.mutate({
       name: title.trim() || `${customer} · ${formatShortDate(date)}`,
-      date,
-      bandId: customerId,
+      ...when,
+      customerId,
       venueId,
       status,
       notes: notes.trim(),
-      deal: '',
-      guaranteeAmount: cents === null ? null : cents / 100,
-      guaranteeVatRate: cents === null ? null : (vatRate ?? null)
+      priceCents: cents
     })
   }
 
@@ -151,16 +155,9 @@ export function JobDialog({
               />
             </section>
 
-            <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="job-date">{t('Datum')}</Label>
-                <Input
-                  id="job-date"
-                  type="date"
-                  value={date}
-                  onChange={(event) => setDate(event.target.value)}
-                />
-              </div>
+            <JobTimeFields value={when} onChange={setWhen} />
+
+            <section className="grid grid-cols-1 gap-3">
               <div className="space-y-1.5">
                 <Label>{t('Einsatzort (optional)')}</Label>
                 <EntityCombobox

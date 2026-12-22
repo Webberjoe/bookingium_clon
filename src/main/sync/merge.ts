@@ -81,6 +81,7 @@ export const MERGE_ORDER: readonly string[] = [
   // Branchenprofil (clone): a unit's price list, a booking's stay
   'rental_unit',
   'rental_stay',
+  'rental_job',
   'rental_guest',
   'rental_block',
   'rental_feed',
@@ -292,6 +293,7 @@ export function keyOf(table: string, row: Row): string | null {
       return v(row.key)
     // Branchenprofil (clone)
     case 'rental_stay':
+    case 'rental_job':
       return key(row.deal_memo_id)
     case 'rental_unit':
       return key(row.venue_id)

@@ -23,6 +23,10 @@ export interface CalendarEvent {
   bandName: string | null
   venueName: string | null
   venueAddress: string | null
+  /** Branchenprofil (clone): the last day of a stay or job, and a job's times ("09:00") */
+  lastDate?: string
+  startTime?: string
+  endTime?: string
   hotelName: string | null
   deal: string
   notes: string
@@ -160,7 +164,14 @@ function eventLines(event: CalendarEvent, now: Date): string[] {
   const lines = ['BEGIN:VEVENT', `UID:event-${event.id}@bookingium`, `DTSTAMP:${formatUtc(now)}`]
 
   const time = event.performanceTime.trim().match(/^(\d{1,2})[:.](\d{2})/)
-  if (time) {
+  if (event.lastDate && event.lastDate > event.date) {
+    lines.push(...allDayLines(event.date, event.lastDate))
+  } else if (event.startTime && event.endTime) {
+    lines.push(
+      `DTSTART:${floatingDateTime(event.date, event.startTime)}`,
+      `DTEND:${floatingDateTime(event.date, event.endTime)}`
+    )
+  } else if (time) {
     // Wall-clock time of the show (floating, no time zone conversion);
     // computed in UTC fields only to get the date arithmetic right
     const start = new Date(Date.UTC(year, month - 1, day, Number(time[1]), Number(time[2])))
@@ -178,6 +189,7 @@ function eventLines(event: CalendarEvent, now: Date): string[] {
   const description = [
     event.bandName && `Band: ${event.bandName}`,
     `Status: ${STATUS_LABELS[event.status] ?? event.status}`,
+    event.startTime && `Zeit: ${[event.startTime, event.endTime].filter(Boolean).join(' – ')}`,
     event.performanceTime && `Showtime: ${event.performanceTime}`,
     event.performanceDuration && `Spielzeit: ${event.performanceDuration}`,
     event.hotelName && `Hotel: ${event.hotelName}`,

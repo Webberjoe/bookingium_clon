@@ -15,6 +15,8 @@ import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
 import { getGuest } from './RentalGuestService'
 import { listBlocks, portalGaps } from './RentalCalendarService'
 import type { Period, PortalPeriod, RentalBlock } from './availability'
+import { jobLinesTotal, type JobLine } from './job'
+import { getJobDetails } from './jobDetails'
 import {
   registrationCountry,
   registrationGaps,
@@ -779,8 +781,19 @@ export function quoteOf(dealMemoId: number): RentalQuote | null {
   return quoteStay(stay, memo.date, stay.nights, unit)
 }
 
-/** Every stored departure by booking, for the calendar and the booking list */
+/**
+ * Every stored departure by booking, for the calendar and the booking list. A job of several days
+ * (general edition) ends the same way: with the day after its last.
+ */
 export function listDepartures(): Array<{ dealMemoId: number; departure: string }> {
+  if (currentEdition() === 'general') {
+    return getSqlite()
+      .prepare(
+        `SELECT j.deal_memo_id AS dealMemoId, date(j.end_date, '+1 day') AS departure
+         FROM rental_job j JOIN deal_memo d ON d.id = j.deal_memo_id WHERE j.end_date > d.date`
+      )
+      .all() as Array<{ dealMemoId: number; departure: string }>
+  }
   const rows = getSqlite()
     .prepare('SELECT deal_memo_id, departure FROM rental_stay')
     .all() as Array<{
@@ -838,7 +851,7 @@ const germanDay = (day: string): string => day.split('-').reverse().join('.')
 
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`
 
-/** A job's invoice (general edition): one line with its name and net price */
+/** A job's invoice (general edition): its offer's lines, else one with its name and net price */
 function jobInvoiceLines(dealMemoId: number): ReturnType<typeof invoiceLines> {
   const job = getSqlite()
     .prepare(
@@ -855,19 +868,28 @@ function jobInvoiceLines(dealMemoId: number): ReturnType<typeof invoiceLines> {
     | undefined
   if (!job) return null
   const rate = hostTax().smallBusiness ? 0 : (job.guarantee_vat_rate ?? jobVatRate())
+  const { lines, endDate } = getJobDetails(dealMemoId)
+  // The price on the job rules: lines that do not add up to it are not billed
+  const billed: JobLine[] =
+    lines.length > 0 && jobLinesTotal(lines) === job.guarantee_cents
+      ? lines
+      : [
+          {
+            description: job.name,
+            quantity: 1,
+            unit: 'service',
+            unitPriceCents: job.guarantee_cents ?? 0
+          }
+        ]
   return {
-    lineItems: [
-      {
-        description: job.name,
-        quantity: 1,
-        unit: 'service',
-        unitPriceNet: euro(job.guarantee_cents ?? 0),
-        taxRate: rate,
-        taxCode: taxCodeOf(rate)
-      }
-    ],
+    lineItems: billed.map(({ unitPriceCents, ...line }) => ({
+      ...line,
+      unitPriceNet: euro(unitPriceCents),
+      taxRate: rate,
+      taxCode: taxCodeOf(rate)
+    })),
     periodStartDate: job.date,
-    periodEndDate: job.date,
+    periodEndDate: endDate ?? job.date,
     recipientBandId: job.band_id
   }
 }

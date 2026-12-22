@@ -126,6 +126,7 @@ describe('Angebot and Auftragsbestätigung (general)', () => {
     date: '2027-05-10',
     departure: null,
     nights: null,
+    job: null,
     place: { name: 'Baustelle Muster', lines: ['Musterstraße 1', '70173 Stuttgart'] },
     checkInFrom: '',
     checkOutUntil: '',

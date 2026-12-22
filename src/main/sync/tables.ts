@@ -105,6 +105,7 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
   event_advancing: [{ columns: ['deal_memo_id'] }],
   // Branchenprofil (clone): one stay per booking, one price list per unit, one Meldeschein record per guest
   rental_stay: [{ columns: ['deal_memo_id'] }],
+  rental_job: [{ columns: ['deal_memo_id'] }],
   rental_unit: [{ columns: ['venue_id'] }],
   rental_guest: [{ columns: ['band_id'] }],
   rental_feed: [{ columns: ['venue_id', 'channel'] }],

@@ -20,6 +20,9 @@ import {
   saveFeed,
   setCalendarFolder
 } from '../../rental/RentalCalendarService'
+import { createJob, repeatJob, setJobLines, updateJob } from '../../rental/JobService'
+import { getJobDetails } from '../../rental/jobDetails'
+import { JobInput, JobLine, MAX_REPEATS, NewJobInput } from '../../rental/job'
 import { letterOf } from '../../rental/LetterService'
 import {
   quoteStay,
@@ -133,6 +136,19 @@ export const rentalRouter = t.router({
 
   /** The price of a booking's stay by its unit's price list */
   quote: t.procedure.input(Id).query(({ input }) => quoteOf(input)),
+
+  /** A job of the general edition: days, times and offer lines, and the same job on other days */
+  job: t.procedure.input(Id).query(({ input }) => getJobDetails(input)),
+  createJob: t.procedure.input(NewJobInput).mutation(({ input }) => createJob(input)),
+  updateJob: t.procedure
+    .input(z.object({ dealMemoId: Id, job: JobInput }))
+    .mutation(({ input }) => updateJob(input.dealMemoId, input.job)),
+  setJobLines: t.procedure
+    .input(z.object({ dealMemoId: Id, lines: JobLine.array().max(100) }))
+    .mutation(({ input }) => setJobLines(input.dealMemoId, input.lines)),
+  repeatJob: t.procedure
+    .input(z.object({ dealMemoId: Id, dates: z.iso.date().array().min(1).max(MAX_REPEATS) }))
+    .mutation(({ input }) => repeatJob(input.dealMemoId, input.dates)),
 
   /** Every stored departure, for the calendar and the booking list */
   departures: t.procedure.query(() => listDepartures()),

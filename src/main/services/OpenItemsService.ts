@@ -8,7 +8,7 @@ import { countryCodeOf } from '../einvoice/codes'
 import { SettingsService } from './SettingsService'
 import type { OpenItemDto } from '../api/schemas/open_items.schema'
 import { currentEdition, isFieldShown, isModuleShown } from '../edition/edition'
-import { rentalOpenItems } from '../rental/RentalStayService'
+import { listDepartures, rentalOpenItems } from '../rental/RentalStayService'
 
 /** The local calendar day as 2026-10-21 */
 export function localIsoDate(date: Date = new Date()): string {
@@ -265,6 +265,15 @@ export class OpenItemsService {
       ...extra
     })
 
+    // Branchenprofil (clone): a stay or a job of several days is billed once it is over
+    const goingOn = new Set(
+      currentEdition() === 'music'
+        ? []
+        : listDepartures()
+            .filter((row) => row.departure > today)
+            .map((row) => row.dealMemoId)
+    )
+
     const items: OpenItemDto[] = [
       ...contracts.map((row) => item('contract', row, row.date ?? row.eventDate)),
       ...deposits.map((row) =>
@@ -274,7 +283,7 @@ export class OpenItemsService {
         })
       ),
       ...shows
-        .filter((row) => Number(row.issued) === 0)
+        .filter((row) => Number(row.issued) === 0 && !goingOn.has(row.eventId))
         .map((row) =>
           item('invoice', row, row.eventDate, { hasDraftInvoice: Number(row.drafts) > 0 })
         ),

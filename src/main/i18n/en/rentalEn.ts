@@ -716,5 +716,44 @@ export const rentalEn: Record<string, string> = {
     'Nothing to report. The tourist tax per night is set on the accommodation under “Prices”.',
   'Jede Nacht zählt in ihrem Monat, mit dem heute eingetragenen Kurbeitrag. Nach einer Änderung des Satzes bitte ältere Monate mit den Rechnungen vergleichen.':
     'Each night counts in its month, with the tourist tax entered today. After a change of the rate please compare older months with the invoices.',
-  Putzplan: 'Cleaning plan'
+  Putzplan: 'Cleaning plan',
+  'Der letzte Tag liegt vor dem ersten.': 'The last day is before the first.',
+  'Der Auftrag dauert länger als ein Jahr. Bitte das Datum prüfen.':
+    'The job lasts longer than a year. Please check the date.',
+  'Bitte auch den Beginn eintragen.': 'Please enter the start as well.',
+  'Das Ende liegt vor dem Beginn.': 'The end is before the start.',
+  'Letzter Tag (optional)': 'Last day (optional)',
+  'Beginn (optional)': 'Start (optional)',
+  'Ende (optional)': 'End (optional)',
+  'Bitte jede Position benennen.': 'Please name every line.',
+  'Menge bei „{{name}}“ bitte als Zahl, z. B. 2 oder 2,5.':
+    'Quantity of “{{name}}” as a number, please, e.g. 2 or 2.5.',
+  'Preis bei „{{name}}“ bitte in Euro, z. B. 60 oder 60,50.':
+    'Price of “{{name}}” in euros, please, e.g. 60 or 60.50.',
+  'Positionen gespeichert': 'Lines saved',
+  'Position {{number}}: {{name}}': 'Line {{number}}: {{name}}',
+  'z. B. Aufbau und Technik': 'e.g. set-up and technology',
+  'zu je': 'at',
+  Einzelpreis: 'Unit price',
+  'Summe netto: {{amount}}': 'Net total: {{amount}}',
+  'Noch keine. Mit Positionen stehen Menge und Einzelpreis im Angebot und auf der Rechnung, die Summe rechnet Bookingium.':
+    'None yet. With lines, quantity and unit price are on the offer and the invoice, and Bookingium adds them up.',
+  'Summe der Positionen': 'Sum of the lines',
+  '1 Auftrag angelegt': '1 job created',
+  '{{count}} Aufträge angelegt': '{{count}} jobs created',
+  '{{count}} gab es schon.': '{{count}} existed already.',
+  'Auftrag wiederholen': 'Repeat job',
+  'Kunde, Ort, Uhrzeit, Positionen und Preis werden übernommen. Jeder Termin wird ein eigener Auftrag.':
+    'Customer, place, times, lines and price are taken over. Every date becomes a job of its own.',
+  Rhythmus: 'Rhythm',
+  Einmal: 'Once',
+  'Jede Woche': 'Every week',
+  'Alle 2 Wochen': 'Every 2 weeks',
+  'Alle 4 Wochen': 'Every 4 weeks',
+  'Jeden Monat': 'Every month',
+  'Bis dahin gibt es keinen weiteren Termin.': 'There is no further date until then.',
+  'Höchstens {{count}} Termine auf einmal.': 'At most {{count}} dates at once.',
+  '1 Auftrag anlegen': 'Create 1 job',
+  '{{count}} Aufträge anlegen': 'Create {{count}} jobs',
+  'Wiederholen…': 'Repeat…'
 }

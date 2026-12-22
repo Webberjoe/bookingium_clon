@@ -13,6 +13,8 @@ import {
   jobVatRate,
   quoteOf
 } from './RentalStayService'
+import { jobLinesTotal, type JobDetails } from './job'
+import { getJobDetails } from './jobDetails'
 import type { EditionLetter, LetterParty } from './letterText'
 
 type AddressRow = {
@@ -76,6 +78,12 @@ function host(): {
   }
 }
 
+/** A job's days, times and lines; lines that do not add up to its price are left out */
+function jobOf(dealMemoId: number, priceCents: number | null): JobDetails {
+  const job = getJobDetails(dealMemoId)
+  return jobLinesTotal(job.lines) === priceCents ? job : { ...job, lines: [] }
+}
+
 /** A booking's or job's letter data; null when there is no such deal memo */
 export function letterOf(dealMemoId: number): EditionLetter | null {
   const sqlite = getSqlite()
@@ -121,6 +129,7 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
     status: memo.status,
     date: memo.date,
     departure: stay?.departure ?? null,
+    job: edition === 'general' ? jobOf(memo.id, memo.guarantee_cents) : null,
     nights: stay?.nights ?? null,
     place: memo.venue_name ? { name: memo.venue_name, lines: addressLines(memo) } : null,
     checkInFrom: unit?.checkInFrom ?? '',

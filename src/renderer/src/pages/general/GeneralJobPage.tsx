@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from '@tanstack/react-router'
-import { ArrowLeft, Ban, Check, MapPin, RotateCcw, Trash2 } from 'lucide-react'
+import { ArrowLeft, Ban, Check, MapPin, Repeat, RotateCcw, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -20,6 +20,10 @@ import {
 } from '@/components/rental/BookingSections'
 import { STATUS_LABELS, STATUS_STYLES } from '@/components/event-hub/constants'
 import { LetterSection } from '@/components/letters/LetterSection'
+import { JobLinesSection } from '@/components/general/JobLinesSection'
+import { JobTimeFields } from '@/components/general/JobTimeFields'
+import type { JobWhen } from '@/components/general/jobWhen'
+import { RepeatJobDialog } from '@/components/general/RepeatJobDialog'
 import { PapersSection } from '@/components/general/PapersSection'
 import { useHasMailAccount } from '@/hooks/useHasMailAccount'
 import { useRecentRecordVisit } from '@/hooks/useRecentRecords'
@@ -27,6 +31,7 @@ import { confirmAction, confirmDelete } from '@/lib/confirm'
 import { isNotFound } from '@/lib/queryErrors'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
+import { jobTimesProblem, NO_JOB_DETAILS, type JobTimes } from '../../../../main/rental/job'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 
 /** "Freitag, 4. Dezember 2026" */
@@ -37,6 +42,12 @@ function longDate(iso: string): string {
     month: 'long',
     year: 'numeric'
   })
+}
+
+/** "Freitag, 4. Dezember 2026 – Sonntag, 6. Dezember 2026, 09:00 – 17:00" */
+function whenText(date: string, { endDate, startTime, endTime }: JobTimes): string {
+  const days = endDate ? `${longDate(date)} – ${longDate(endDate)}` : longDate(date)
+  return [days, [startTime, endTime].filter(Boolean).join(' – ')].filter(Boolean).join(', ')
 }
 
 /**
@@ -55,6 +66,8 @@ export default function GeneralJobPage() {
     enabled: job.data !== undefined
   })
   const [notes, setNotes] = useState<string | null>(null)
+  const [repeating, setRepeating] = useState(false)
+  const details = trpcReact.rental.job.useQuery(id, { enabled: Number.isInteger(id) }).data
 
   const update = trpcReact.dealMemo.update.useMutation({
     onSuccess: () => {
@@ -118,7 +131,9 @@ export default function GeneralJobPage() {
           <div>
             {customer.data && <p className="mb-1 text-[15px] font-medium">{customer.data.name}</p>}
             <h1 className="text-3xl font-semibold tracking-tight">{data.name}</h1>
-            <p className="mt-1 text-lg text-muted-foreground">{longDate(data.date)}</p>
+            <p className="mt-1 text-lg text-muted-foreground">
+              {whenText(data.date, details ?? NO_JOB_DETAILS)}
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline" className={STATUS_STYLES[data.status] ?? ''}>
@@ -138,6 +153,12 @@ export default function GeneralJobPage() {
             <FollowUpButton record={record} />
             <MoreActions
               actions={[
+                {
+                  label: t('Wiederholen…'),
+                  icon: <Repeat className="h-3.5 w-3.5" />,
+                  disabled: cancelled,
+                  onSelect: () => setRepeating(true)
+                },
                 cancelled
                   ? {
                       label: t('Absage zurücknehmen'),
@@ -180,12 +201,19 @@ export default function GeneralJobPage() {
       </div>
 
       <RecordFollowUps record={record} />
+      {repeating && <RepeatJobDialog job={data} onClose={() => setRepeating(false)} />}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">
         <div className="space-y-6">
-          <JobSection job={data} />
+          <JobSection job={data} times={details ?? NO_JOB_DETAILS} />
           {customer.data && <GuestSection guest={customer.data} />}
-          <PaymentSection booking={data} stay={null} job />
+          {details && <JobLinesSection job={data} lines={details.lines} />}
+          <PaymentSection
+            booking={data}
+            stay={null}
+            job
+            priceFromLines={(details?.lines.length ?? 0) > 0}
+          />
         </div>
         <div className="space-y-6">
           {data.status !== 'cancelled' && <LetterSection booking={data} rental={false} />}
@@ -237,20 +265,22 @@ export default function GeneralJobPage() {
 
 /** What, when and where - changed right here */
 function JobSection({
-  job
+  job,
+  times
 }: {
   job: { id: number; name: string; date: string; venueId: number | null; venueName: string | null }
+  times: JobTimes
 }) {
   const utils = trpcReact.useUtils()
-  const [form, setForm] = useState<{
-    name: string
-    date: string
-    venueId: number | null
-  } | null>(null)
+  const [form, setForm] = useState<({ name: string; venueId: number | null } & JobWhen) | null>(
+    null
+  )
+  const [problem, setProblem] = useState<string | null>(null)
   const venues = trpcReact.venue.getListItems.useQuery(undefined, { enabled: form !== null })
-  const save = trpcReact.dealMemo.update.useMutation({
+  const save = trpcReact.rental.updateJob.useMutation({
     onSuccess: () => {
       void utils.dealMemo.invalidate()
+      void utils.rental.invalidate()
       void utils.dashboard.invalidate()
       setForm(null)
       toast.success(t('Auftrag gespeichert'))
@@ -272,16 +302,8 @@ function JobSection({
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="job-date">{t('Datum')}</Label>
-              <Input
-                id="job-date"
-                type="date"
-                value={form.date}
-                onChange={(event) => setForm({ ...form, date: event.target.value })}
-              />
-            </div>
+          <JobTimeFields value={form} onChange={(when) => setForm({ ...form, ...when })} />
+          <div>
             <div className="space-y-1.5">
               <Label>{t('Einsatzort')}</Label>
               <EntityCombobox
@@ -295,17 +317,20 @@ function JobSection({
               />
             </div>
           </div>
+          {problem && (
+            <p role="alert" className="text-sm text-destructive">
+              {problem}
+            </p>
+          )}
           <div className="flex gap-2">
             <Button
               disabled={save.isPending || !form.name.trim() || !form.date}
-              onClick={() =>
-                save.mutate({
-                  id: job.id,
-                  name: form.name.trim(),
-                  date: form.date,
-                  venueId: form.venueId
-                })
-              }
+              onClick={() => {
+                const wrong = jobTimesProblem(form.date, form)
+                if (wrong) return setProblem(wrong)
+                setProblem(null)
+                save.mutate({ dealMemoId: job.id, job: form })
+              }}
             >
               {t('Speichern')}
             </Button>
@@ -322,13 +347,18 @@ function JobSection({
       title={t('Auftrag')}
       action={
         <EditButton
-          onClick={() => setForm({ name: job.name, date: job.date, venueId: job.venueId })}
+          onClick={() => {
+            const { endDate, startTime, endTime } = times
+            const { name, date, venueId } = job
+            setProblem(null)
+            setForm({ name, date, venueId, endDate, startTime, endTime })
+          }}
         />
       }
     >
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
         <dt className="text-muted-foreground">{t('Datum')}</dt>
-        <dd>{longDate(job.date)}</dd>
+        <dd>{whenText(job.date, times)}</dd>
         <dt className="text-muted-foreground">{t('Einsatzort')}</dt>
         <dd className="flex items-center gap-1.5">
           {job.venueName ? (

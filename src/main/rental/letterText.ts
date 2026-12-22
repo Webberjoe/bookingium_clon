@@ -5,6 +5,7 @@
 // Pure: the renderer imports it for the print page, main for the mails.
 
 import { formatMoney } from '../invoice/money'
+import { jobLineCents, type JobDetails, type JobLine } from './job'
 import { isValidIban, normalizeIban, type EpcPayment } from '../payment/epcQr'
 
 export type LetterKind = 'confirmation' | 'offer' | 'order'
@@ -32,6 +33,8 @@ export type EditionLetter = {
   /** Rental: departure (ISO); null for a job */
   departure: string | null
   nights: number | null
+  /** General: last day, times and offer lines */
+  job: JobDetails | null
   place: { name: string; lines: string[] } | null
   checkInFrom: string
   checkOutUntil: string
@@ -152,6 +155,31 @@ function greeting(letter: EditionLetter, lang: LetterLang): string {
   return name ? `Guten Tag ${name},` : 'Sehr geehrte Damen und Herren,'
 }
 
+const UNITS: Record<JobLine['unit'], Record<LetterLang, [string, string]>> = {
+  service: { de: ['pauschal', 'pauschal'], en: ['lump sum', 'lump sum'] },
+  piece: { de: ['Stück', 'Stück'], en: ['piece', 'pieces'] },
+  hour: { de: ['Stunde', 'Stunden'], en: ['hour', 'hours'] },
+  day: { de: ['Tag', 'Tage'], en: ['day', 'days'] },
+  month: { de: ['Monat', 'Monate'], en: ['month', 'months'] },
+  km: { de: ['km', 'km'], en: ['km', 'km'] }
+}
+
+/** "2,5 Stunden", "pauschal" */
+function quantityText({ quantity, unit }: JobLine, lang: LetterLang): string {
+  const word = UNITS[unit][lang][quantity === 1 ? 0 : 1]
+  if (unit === 'service' && quantity === 1) return word
+  return `${quantity.toLocaleString(LOCALE[lang], { maximumFractionDigits: 3 })} ${word}`
+}
+
+/** "Fr., 10.05.2027 – So., 12.05.2027, 09:00 – 17:00 Uhr" */
+function jobDate(letter: EditionLetter, lang: LetterLang): string {
+  const { endDate = null, startTime = '', endTime = '' } = letter.job ?? {}
+  const days = [letterDate(letter.date, lang), letterDate(endDate, lang)].filter(Boolean)
+  const times = [startTime, endTime].filter(Boolean).join(' – ')
+  const clock = times && (lang === 'de' ? `, ${times} Uhr` : `, ${times}`)
+  return days.join(' – ') + clock
+}
+
 /** The first open payment as a transfer; the reference names booking, guest and arrival */
 function paymentOf(letter: EditionLetter, whole: boolean): EpcPayment | null {
   const { bank, deposits, host } = letter
@@ -172,6 +200,8 @@ export type LetterContent = {
   intro: string
   /** Label and value of each fact, in order */
   facts: Array<[string, string]>
+  /** The offer's lines (general), none for a single price */
+  items: Array<{ description: string; quantity: string; price: string; amount: string }>
   /** Price lines: label, amount, bold */
   price: Array<[string, string, boolean]>
   /** The transfer the letter asks for: a guest who pays the house, and has not yet */
@@ -206,7 +236,7 @@ export function letterContent(
     if (letter.channelRef) facts.push([de ? 'Buchungsnummer' : 'Booking number', letter.channelRef])
   } else {
     facts.push([de ? 'Leistung' : 'Service', letter.name])
-    facts.push([de ? 'Termin' : 'Date', letterDate(letter.date, lang)])
+    facts.push([de ? 'Termin' : 'Date', jobDate(letter, lang)])
     if (place) facts.push([de ? 'Ort' : 'Place', place])
   }
 
@@ -308,6 +338,12 @@ export function letterContent(
     greeting: greeting(letter, lang),
     intro,
     facts,
+    items: (letter.job?.lines ?? []).map((line) => ({
+      description: line.description,
+      quantity: quantityText(line, lang),
+      price: money(line.unitPriceCents, lang),
+      amount: money(jobLineCents(line), lang)
+    })),
     price,
     payment: kind === 'confirmation' ? paymentOf(letter, whole) : null,
     notes,
@@ -384,8 +420,8 @@ export function preparationMail(letter: EditionLetter, lang: LetterLang): Letter
   } else {
     lines.push(
       de
-        ? `zur Vorbereitung von „${letter.name}“ am ${letterDate(letter.date, lang)} möchten wir die letzten Punkte mit Ihnen abstimmen:`
-        : `to prepare “${letter.name}” on ${letterDate(letter.date, lang)}, we would like to settle the last points with you:`,
+        ? `zur Vorbereitung von „${letter.name}“ am ${jobDate(letter, lang)} möchten wir die letzten Punkte mit Ihnen abstimmen:`
+        : `to prepare “${letter.name}” on ${jobDate(letter, lang)}, we would like to settle the last points with you:`,
       ''
     )
     if (letter.place)

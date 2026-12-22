@@ -543,6 +543,15 @@ CREATE TABLE IF NOT EXISTS rental_feed (
   channel TEXT NOT NULL,
   url TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS rental_job (
+  id INTEGER PRIMARY KEY NOT NULL,
+  deal_memo_id INTEGER NOT NULL REFERENCES deal_memo(id) ON DELETE CASCADE,
+  end_date TEXT,
+  start_time TEXT NOT NULL DEFAULT '',
+  end_time TEXT NOT NULL DEFAULT '',
+  lines TEXT NOT NULL DEFAULT '[]'
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rental_job_event_idx ON rental_job (deal_memo_id);
 CREATE UNIQUE INDEX IF NOT EXISTS rental_feed_channel_idx ON rental_feed (venue_id, channel);
 CREATE TABLE IF NOT EXISTS rental_feed_cache (
   feed_id INTEGER PRIMARY KEY NOT NULL REFERENCES rental_feed(id) ON DELETE CASCADE,

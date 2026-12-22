@@ -597,11 +597,14 @@ function ContactLine({
 export function PaymentSection({
   booking,
   stay,
-  job = false
+  job = false,
+  priceFromLines = false
 }: {
   booking: Booking
   stay: RentalStayDto | null
   job?: boolean
+  /** The price is the sum of the offer's lines, and changed there */
+  priceFromLines?: boolean
 }) {
   const utils = trpcReact.useUtils()
   const [price, setPrice] = useState<string | null>(null)
@@ -738,12 +741,16 @@ export function PaymentSection({
                   </>
                 )}
             </dl>
-            <EditButton
-              label={t('Preis ändern')}
-              onClick={() =>
-                setPrice(gross === null ? '' : (gross / 100).toFixed(2).replace('.', ','))
-              }
-            />
+            {priceFromLines ? (
+              <span className="text-sm text-muted-foreground">{t('Summe der Positionen')}</span>
+            ) : (
+              <EditButton
+                label={t('Preis ändern')}
+                onClick={() =>
+                  setPrice(gross === null ? '' : (gross / 100).toFixed(2).replace('.', ','))
+                }
+              />
+            )}
           </div>
         )}
 
