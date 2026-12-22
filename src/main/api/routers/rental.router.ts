@@ -3,6 +3,22 @@ import { readSourceFile } from '../sourceFiles'
 import { ReceiptSource } from '../schemas/receipt.schema'
 import { pdfText } from '../../einvoice/pdfText'
 import { z } from 'zod'
+import { BrowserWindow, dialog } from 'electron'
+import { localIsoDate } from '../../utils/localDate'
+import { RentalBlockInput, RentalFeedInput } from '../../rental/availability'
+import {
+  calendarExport,
+  checkCalendarLink,
+  deleteBlock,
+  deleteFeed,
+  listBlocks,
+  listFeeds,
+  portalGaps,
+  refreshFeeds,
+  saveBlock,
+  saveFeed,
+  setCalendarFolder
+} from '../../rental/RentalCalendarService'
 import { letterOf } from '../../rental/LetterService'
 import {
   quoteStay,
@@ -215,6 +231,39 @@ export const rentalRouter = t.router({
   saveUnitDetails: t.procedure
     .input(z.object({ venueId: Id, details: RentalUnitDetails }))
     .mutation(({ input }) => saveUnitDetails(input.venueId, input.details)),
+
+  /** Blocked periods (Sperrzeiten) of a unit from today on */
+  blocks: t.procedure
+    .input(Id)
+    .query(({ input }) => listBlocks(localIsoDate(), '9999-12-31', input)),
+  saveBlock: t.procedure.input(RentalBlockInput).mutation(({ input }) => saveBlock(input)),
+  deleteBlock: t.procedure.input(Id).mutation(({ input }) => deleteBlock(input)),
+
+  /** The portals' calendars, read: addresses, what they report beyond the bookings here */
+  feeds: t.procedure.query(() => listFeeds()),
+  saveFeed: t.procedure.input(RentalFeedInput).mutation(({ input }) => saveFeed(input)),
+  deleteFeed: t.procedure.input(Id).mutation(({ input }) => deleteFeed(input)),
+  refreshFeeds: t.procedure.mutation(() => refreshFeeds()),
+  portalGaps: t.procedure.query(() => portalGaps(localIsoDate())),
+
+  /** The calendars for the portals, written: the folder, and the address behind a share link */
+  calendarExport: t.procedure.query(() => calendarExport()),
+  chooseCalendarFolder: t.procedure.mutation(async () => {
+    const owner = BrowserWindow.getFocusedWindow()
+    const options: Electron.OpenDialogOptions = {
+      title: 'Ordner für die Kalenderdateien wählen',
+      properties: ['openDirectory', 'createDirectory']
+    }
+    const result = owner
+      ? await dialog.showOpenDialog(owner, options)
+      : await dialog.showOpenDialog(options)
+    if (!result.canceled && result.filePaths[0]) setCalendarFolder(result.filePaths[0])
+    return calendarExport()
+  }),
+  stopCalendarExport: t.procedure.mutation(() => setCalendarFolder('')),
+  checkCalendarLink: t.procedure
+    .input(z.object({ venueId: Id, link: z.string().max(2000) }))
+    .mutation(({ input }) => checkCalendarLink(input.venueId, input.link)),
 
   saveUnit: t.procedure
     .input(z.object({ venueId: Id, unit: RentalUnitInput }))

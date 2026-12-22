@@ -21,8 +21,6 @@ export const rentalEn: Record<string, string> = {
   Haustiere: 'Pets',
   'Tourismusportal (feratel)': 'Tourism portal (feratel)',
   Zimmer: 'Room',
-  'Überschneidung mit einer anderen Buchung dieser Unterkunft':
-    'Overlaps another booking of this property',
 
   // Open points
   'Anreise am {{date}}, Meldeschein noch nicht ausgefüllt':
@@ -616,5 +614,62 @@ export const rentalEn: Record<string, string> = {
   'Letzter Auftrag': 'Last job',
   'Nächster Auftrag': 'Next job',
   'Kommt wieder': 'Coming again',
-  'Keine Auswahl: alle.': 'No selection: all.'
+  'Keine Auswahl: alle.': 'No selection: all.',
+  'Sperrzeit gespeichert': 'Blocked period saved',
+  'Sperrzeit entfernt': 'Blocked period removed',
+  'Bitte beide Tage eintragen.': 'Please enter both days.',
+  'Die Unterkunft muss nach der ersten gesperrten Nacht wieder frei sein.':
+    'The property has to be free again after the first blocked night.',
+  'Sperrzeit ändern': 'Change blocked period',
+  'Sperrzeit eintragen': 'Block a period',
+  'Sperrzeit entfernen': 'Remove blocked period',
+  Sperrzeit: 'Blocked',
+  'Sperrzeit: {{reason}}': 'Blocked: {{reason}}',
+  Gesperrt: 'Blocked',
+  'In dieser Zeit wird nicht vermietet, z. B. Eigennutzung oder Renovierung.':
+    'Not for rent in this time, e.g. own use or renovation.',
+  'Gesperrt ab': 'Blocked from',
+  'Wieder frei ab': 'Free again from',
+  'Grund (optional)': 'Reason (optional)',
+  'z. B. Renovierung': 'e.g. renovation',
+  'Auf den Portalen belegt, hier noch nicht eingetragen':
+    'Taken on the portals, not entered here yet',
+  'Als Sperrzeit': 'As a blocked period',
+  'Der Kalender von {{channel}} für {{unit}} ist nicht lesbar: {{error}} Bitte dort selbst nachsehen, ob etwas gebucht ist.':
+    'The {{channel}} calendar for {{unit}} cannot be read: {{error}} Please check there yourself for bookings.',
+  'Sperrzeiten und Portale': 'Blocked periods and portals',
+  'Keine Sperrzeit eingetragen.': 'No blocked period.',
+  'Kalender konnte nicht gelesen werden': 'The calendar could not be read',
+  'Kalender verbunden': 'Calendar connected',
+  'Belegung von den Portalen lesen': 'Read taken nights from the portals',
+  'Bookingium sieht jede halbe Stunde nach, welche Nächte dort belegt sind, und meldet, was hier fehlt. Eine Buchung wird dadurch nie geändert.':
+    'Bookingium checks every half hour which nights are taken there and reports what is missing here. It never changes a booking.',
+  'Zuletzt gelesen: {{when}}': 'Last read: {{when}}',
+  'Verbindung zu {{channel}} entfernen': 'Remove the connection to {{channel}}',
+  'Verbindung zu {{channel}} entfernen?': 'Remove the connection to {{channel}}?',
+  'Neue Buchungen dort werden dann nicht mehr gemeldet.':
+    'New bookings there are no longer reported then.',
+  'Kalender-Adresse von {{channel}} (iCal-Link)': 'Calendar address of {{channel}} (iCal link)',
+  'Sie steht beim Portal im Kalender der Unterkunft unter „Kalender exportieren“.':
+    "The portal shows it in the property's calendar under “Export calendar”.",
+  Verbinden: 'Connect',
+  'Belegung an die Portale geben': 'Hand taken nights to the portals',
+  'Bookingium schreibt je Unterkunft eine Kalenderdatei mit den belegten Nächten, ohne Namen und Preise. Wählen Sie dafür einen Ordner in OneDrive oder Dropbox, damit die Portale sie lesen können.':
+    'Bookingium writes one calendar file per property with the taken nights, without names or prices. Choose a folder in OneDrive or Dropbox for it, so the portals can read them.',
+  'Datei dieser Unterkunft: {{file}} in {{folder}}': "This property's file: {{file}} in {{folder}}",
+  'Freigabelink der Datei': 'Share link of the file',
+  Prüfen: 'Check',
+  'Datei in OneDrive oder Dropbox für alle mit dem Link freigeben und den Link hier prüfen. Sie bekommen die Adresse, die beim Portal unter „Kalender importieren“ einzutragen ist.':
+    'Share the file in OneDrive or Dropbox with everyone who has the link, then check the link here. You get the address to enter at the portal under “Import calendar”.',
+  'Adresse für das Portal': 'Address for the portal',
+  'Adresse kopieren': 'Copy address',
+  'Nicht mehr schreiben': 'Stop writing',
+  'Portale lesen Kalender nur alle paar Stunden. Bei kurzfristigen Buchungen dort bitte trotzdem gleich selbst sperren.':
+    'Portals read calendars only every few hours. For short-notice bookings, please still block the nights there yourself.',
+  'Die Unterkunft ist in dieser Zeit schon belegt': 'The property is already taken in this time',
+  'Belegt laut {{channel}}': 'Taken on {{channel}}',
+  'Belegt laut {{channel}}, hier noch nicht eingetragen':
+    'Taken on {{channel}}, not entered here yet',
+  'Doppelt belegen?': 'Book twice?',
+  'Trotzdem speichern': 'Save anyway'
 }

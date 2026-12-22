@@ -19,10 +19,13 @@ import { BookingFields, ChoiceButtons } from './BookingFields'
 import { GuestCreateDialog } from './GuestFields'
 import { bookingInputOf, centsOf, EMPTY_BOOKING_FORM, type BookingFormValues } from './bookingForm'
 import { t } from '../../../../main/i18n/translate'
-import type { RentalGuestInput } from '../../../../main/rental/stay'
+import { confirmConflicts } from './conflicts'
+import type { RentalChannel, RentalGuestInput } from '../../../../main/rental/stay'
 
 export type RentalBookingPrefill = {
   arrival?: string
+  departure?: string
+  channel?: RentalChannel
   venueId?: number | null
   guestId?: number | null
   notes?: string
@@ -68,6 +71,8 @@ export function RentalBookingDialog({
       setForm({
         ...EMPTY_BOOKING_FORM,
         arrival: prefill?.arrival ?? '',
+        departure: prefill?.departure ?? '',
+        channel: prefill?.channel ?? EMPTY_BOOKING_FORM.channel,
         venueId: prefill?.venueId ?? null
       })
       setGuestId(prefill?.guestId ?? null)
@@ -173,13 +178,19 @@ export function RentalBookingDialog({
       toast.error(t('Buchung konnte nicht gespeichert werden'), { description: error.message })
   })
 
-  const submit = (): void => {
+  const submit = async (): Promise<void> => {
     if ('error' in input) return setProblem(input.error)
     if (guestId === null) return setProblem(t('Bitte einen Gast wählen oder neu anlegen.'))
     const priceCents = centsOf(price)
     if (priceCents === undefined)
       return setProblem(t('Preis bitte in Euro, z. B. 840 oder 840,50.'))
     setProblem(null)
+    const { venueId, arrival, stay } = input
+    const conflicts = await utils.rental.findConflicts.fetch(
+      { venueId, arrival, departure: stay.departure },
+      { staleTime: 0 }
+    )
+    if (!(await confirmConflicts(conflicts))) return
     create.mutate({
       venueId: input.venueId,
       arrival: input.arrival,
@@ -308,7 +319,7 @@ export function RentalBookingDialog({
             <Button variant="ghost" onClick={onClose}>
               {t('Abbrechen')}
             </Button>
-            <Button onClick={submit} disabled={create.isPending} size="lg">
+            <Button onClick={() => void submit()} disabled={create.isPending} size="lg">
               {create.isPending ? t('Wird gespeichert…') : t('Buchung speichern')}
             </Button>
           </DialogFooter>

@@ -19,6 +19,8 @@ export const LOCAL_TABLES: ReadonlySet<string> = new Set([
   'mail_rule_hit',
   'invoice_email_pending',
   'calendar_subscription_cache',
+  // Branchenprofil (clone): what this computer fetched of a portal's calendar
+  'rental_feed_cache',
   'marketing_import_undo'
 ])
 
@@ -30,6 +32,7 @@ export const LOCAL_TABLES: ReadonlySet<string> = new Set([
 export const LOCAL_SETTING_KEYS: readonly string[] = [
   'calendarFeedPath',
   'calendarFeedShareUrl',
+  'rentalCalendarFolder',
   'invoiceMailAccountId',
   'mailNotifications',
   'mailInAppNotifications',
@@ -104,6 +107,7 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
   rental_stay: [{ columns: ['deal_memo_id'] }],
   rental_unit: [{ columns: ['venue_id'] }],
   rental_guest: [{ columns: ['band_id'] }],
+  rental_feed: [{ columns: ['venue_id', 'channel'] }],
   event_ticket_quota: [{ columns: ['deal_memo_id'] }],
   ticket_report: [{ columns: ['deal_memo_id', 'report_date'] }],
   event_step_done: [{ columns: ['deal_memo_id', 'step'] }],

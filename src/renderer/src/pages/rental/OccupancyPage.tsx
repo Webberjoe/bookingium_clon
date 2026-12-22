@@ -1,6 +1,9 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { BlockDialog } from '@/components/rental/BlockDialog'
+import { EMPTY_BLOCK, type BlockForm } from '@/components/rental/blockForm'
+import { PortalGaps } from '@/components/rental/PortalGaps'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
 import {
   RentalBookingDialog,
@@ -14,6 +17,7 @@ import { t } from '../../../../main/i18n/translate'
  */
 export default function OccupancyPage() {
   const [prefill, setPrefill] = useState<RentalBookingPrefill | null>(null)
+  const [block, setBlock] = useState<BlockForm | null>(null)
   return (
     <div className="flex h-full w-full flex-col gap-6 p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -23,12 +27,19 @@ export default function OccupancyPage() {
             {t('Ein Klick auf einen freien Tag trägt dort eine neue Buchung ein.')}
           </p>
         </div>
-        <Button size="lg" className="gap-2" onClick={() => setPrefill({})}>
-          <Plus className="h-4 w-4" />
-          {t('Neue Buchung')}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button size="lg" variant="outline" onClick={() => setBlock(EMPTY_BLOCK)}>
+            {t('Sperrzeit eintragen')}
+          </Button>
+          <Button size="lg" className="gap-2" onClick={() => setPrefill({})}>
+            <Plus className="h-4 w-4" />
+            {t('Neue Buchung')}
+          </Button>
+        </div>
       </div>
+      <PortalGaps onBook={setPrefill} />
       <OccupancyPlan
+        onBook={setPrefill}
         title={t('Belegung')}
         onPickDay={(venueId, day) => setPrefill({ venueId, arrival: day })}
       />
@@ -45,6 +56,7 @@ export default function OccupancyPage() {
           {t('Überschneidung: doppelt belegt')}
         </li>
       </ul>
+      <BlockDialog start={block} onClose={() => setBlock(null)} />
       <RentalBookingDialog
         isOpen={prefill !== null}
         prefill={prefill ?? undefined}

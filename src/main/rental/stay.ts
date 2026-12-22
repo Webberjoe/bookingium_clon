@@ -452,11 +452,15 @@ export type OccupancyStay = {
 
 /** A booking of the same unit whose stay overlaps */
 export type RentalConflictDto = {
-  dealMemoId: number
+  /** null for a blocked period, or one a portal reports as taken */
+  dealMemoId: number | null
+  /** The blocked period's reason; '' for a portal's */
   name: string
   arrival: string
   departure: string
   status: string
+  /** The portal that reports it, null for what is stored here */
+  portal: RentalChannel | null
 }
 
 /** Nights between two ISO days; 0 or less when the departure is not after the arrival */
@@ -524,6 +528,28 @@ CREATE TABLE IF NOT EXISTS rental_guest (
   nationality TEXT NOT NULL DEFAULT '',
   id_document TEXT NOT NULL DEFAULT '',
   companions TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS rental_block (
+  id INTEGER PRIMARY KEY NOT NULL,
+  venue_id INTEGER NOT NULL REFERENCES venue(id) ON DELETE CASCADE,
+  from_day TEXT NOT NULL,
+  until_day TEXT NOT NULL CHECK (until_day > from_day),
+  reason TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS rental_block_venue_idx ON rental_block (venue_id, from_day);
+CREATE TABLE IF NOT EXISTS rental_feed (
+  id INTEGER PRIMARY KEY NOT NULL,
+  venue_id INTEGER NOT NULL REFERENCES venue(id) ON DELETE CASCADE,
+  channel TEXT NOT NULL,
+  url TEXT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rental_feed_channel_idx ON rental_feed (venue_id, channel);
+CREATE TABLE IF NOT EXISTS rental_feed_cache (
+  feed_id INTEGER PRIMARY KEY NOT NULL REFERENCES rental_feed(id) ON DELETE CASCADE,
+  ics TEXT NOT NULL DEFAULT '',
+  fetched_at TEXT,
+  attempted_at TEXT,
+  error TEXT NOT NULL DEFAULT ''
 );
 `)
   addGuestId(sqlite)

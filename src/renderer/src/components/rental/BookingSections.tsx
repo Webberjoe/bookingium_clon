@@ -30,6 +30,7 @@ import { NightStrip } from './NightStrip'
 import { UnitName } from './UnitDot'
 import { ConflictNotice, StayWarning } from './StayNotices'
 import { CHANNEL_LABELS, guestsText, stayLimitProblems } from './stayForm'
+import { confirmConflicts } from './conflicts'
 import {
   bookingFormOf,
   bookingInputOf,
@@ -388,10 +389,16 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
   const departure = stay?.departure ?? nextDay(booking.date)
 
   if (form) {
-    const submit = (): void => {
+    const submit = async (): Promise<void> => {
       const input = bookingInputOf(form)
       if ('error' in input) return setProblem(input.error)
       setProblem(null)
+      const { venueId, arrival, stay: next } = input
+      const conflicts = await utils.rental.findConflicts.fetch(
+        { venueId, arrival, departure: next.departure, excludeId: booking.id },
+        { staleTime: 0 }
+      )
+      if (!(await confirmConflicts(conflicts))) return
       save.mutate({ dealMemoId: booking.id, guestId, ...input })
     }
     return (
@@ -411,7 +418,7 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
           {problem && <p className="text-sm text-destructive">{problem}</p>}
           <SaveCancel
             saving={save.isPending}
-            onSave={submit}
+            onSave={() => void submit()}
             onCancel={() => {
               setForm(null)
               setProblem(null)

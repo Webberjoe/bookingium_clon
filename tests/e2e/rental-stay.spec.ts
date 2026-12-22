@@ -60,7 +60,7 @@ test('a rental booking keeps its stay and warns about an overlap', async () => {
     // A second booking of the same unit, arriving during the first stay
     await nav.getByRole('link', { name: 'Buchungen' }).click()
     dialog = await startBooking(h.page, '2031-02-10', '2031-02-12')
-    const warning = dialog.getByRole('alert').filter({ hasText: 'Überschneidung' })
+    const warning = dialog.getByRole('alert').filter({ hasText: 'schon belegt' })
     await expect(warning).toBeVisible({ timeout: 15_000 })
     await expect(warning).toContainText('Anna Beispiel')
     await h.page.screenshot({ path: 'test-results/rental-stay-overlap.png' })

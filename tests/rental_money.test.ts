@@ -397,14 +397,17 @@ describe('guests', () => {
 it('hands every rental table to the sync', () => {
   const { sqlite } = getTestDb()
   const tables = sqlite
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rental%'")
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'rental%' AND name != 'rental_feed_cache'"
+    )
     .all() as Array<{ name: string }>
   expect(tables.length).toBeGreaterThan(2)
   for (const { name } of tables) {
     const columns = sqlite.prepare(`PRAGMA table_info(${name})`).all() as Array<{ name: string }>
     expect(columns.map((column) => column.name)).toContain('id')
     expect(MERGE_ORDER).toContain(name)
-    expect(ALIAS_KEYS).toHaveProperty(name)
+    // Two blocks of one unit are two blocks; everything else is there once per record
+    if (name !== 'rental_block') expect(ALIAS_KEYS).toHaveProperty(name)
   }
 })
 

@@ -9,9 +9,12 @@ import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
 import { currentEdition } from '../edition/edition'
 import { countryCodeOf } from '../einvoice/codes'
+import { localIsoDate } from '../utils/localDate'
 import { defaultVatRate, isSmallBusiness, smallBusinessNote } from '../einvoice/legal'
 import type { InvoiceLineItemInput } from '../api/schemas/invoice.schema'
 import { getGuest } from './RentalGuestService'
+import { listBlocks, portalGaps } from './RentalCalendarService'
+import type { Period, PortalPeriod, RentalBlock } from './availability'
 import {
   registrationCountry,
   registrationGaps,
@@ -794,7 +797,12 @@ export function listDepartures(): Array<{ dealMemoId: number; departure: string 
 export function occupancy(
   from: string,
   to: string
-): { units: Array<{ id: number; name: string }>; stays: OccupancyStay[] } {
+): {
+  units: Array<{ id: number; name: string }>
+  stays: OccupancyStay[]
+  blocks: RentalBlock[]
+  portals: PortalPeriod[]
+} {
   const sqlite = getSqlite()
   const units = sqlite
     .prepare('SELECT id, name FROM venue ORDER BY name COLLATE NOCASE')
@@ -814,7 +822,8 @@ export function occupancy(
        ORDER BY d.date`
     )
     .all({ from, to }) as OccupancyStay[]
-  return { units, stays }
+  const portals = portalGaps(localIsoDate()).filter((gap) => gap.from <= to && gap.until > from)
+  return { units, stays, blocks: listBlocks(from, to), portals }
 }
 
 /** The tax code of a VAT rate for a stay's invoice line */
@@ -1074,13 +1083,32 @@ export function findConflicts(query: {
       departure,
       excludeId: query.excludeId ?? -1
     }) as Array<{ id: number; name: string; date: string; status: string; departure: string }>
-  return rows.map((row) => ({
-    dealMemoId: row.id,
-    name: row.name,
-    arrival: row.date,
-    departure: row.departure,
-    status: row.status
-  }))
+  const elsewhere = (period: Period, name: string, portal: RentalChannel | null) => ({
+    dealMemoId: null,
+    name,
+    arrival: period.from,
+    departure: period.until,
+    status: '',
+    portal
+  })
+  return [
+    ...rows.map((row) => ({
+      dealMemoId: row.id,
+      name: row.name,
+      arrival: row.date,
+      departure: row.departure,
+      status: row.status,
+      portal: null
+    })),
+    ...listBlocks(query.arrival, addDaysIso(departure, -1), query.venueId).map((block) =>
+      elsewhere(block, block.reason, null)
+    ),
+    // Exactly these nights: it is the portal's booking being entered here
+    ...portalGaps(localIsoDate(), query.venueId)
+      .filter((gap) => gap.from < departure && gap.until > query.arrival)
+      .filter((gap) => gap.from !== query.arrival || gap.until !== departure)
+      .map((gap) => elsewhere(gap, '', gap.channel))
+  ]
 }
 
 /** The conflicts of a stored booking with its own unit and dates */

@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { AlertTriangle } from 'lucide-react'
+import { conflictName } from './conflicts'
 import { trpcReact } from '@/lib/trpc'
 import { formatShortDate } from '@/lib/utils'
 import { t } from '../../../../main/i18n/translate'
@@ -51,18 +52,22 @@ export function ConflictNotice({
     >
       <p className="flex items-center gap-2 font-medium text-amber-800 dark:text-amber-300">
         <AlertTriangle className="h-4 w-4 shrink-0" />
-        {t('Überschneidung mit einer anderen Buchung dieser Unterkunft')}
+        {t('Die Unterkunft ist in dieser Zeit schon belegt')}
       </p>
       <ul className="space-y-0.5 pl-6">
         {conflicts.map((conflict) => (
-          <li key={conflict.dealMemoId} className="tabular-nums">
-            <Link
-              to="/events/$eventId"
-              params={{ eventId: String(conflict.dealMemoId) }}
-              className="hover:underline"
-            >
-              {conflict.name}
-            </Link>{' '}
+          <li key={`${conflict.dealMemoId}-${conflict.arrival}`} className="tabular-nums">
+            {conflict.dealMemoId === null ? (
+              conflictName(conflict)
+            ) : (
+              <Link
+                to="/events/$eventId"
+                params={{ eventId: String(conflict.dealMemoId) }}
+                className="hover:underline"
+              >
+                {conflict.name}
+              </Link>
+            )}{' '}
             <span className="text-muted-foreground">
               {formatShortDate(conflict.arrival)} – {formatShortDate(conflict.departure)}
             </span>

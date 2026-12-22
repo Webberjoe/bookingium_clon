@@ -82,6 +82,8 @@ export const MERGE_ORDER: readonly string[] = [
   'rental_unit',
   'rental_stay',
   'rental_guest',
+  'rental_block',
+  'rental_feed',
   'event_ticket_quota',
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")
@@ -288,6 +290,17 @@ export function keyOf(table: string, row: Row): string | null {
       return row.kind ? key(row.kind, row.lang) : key('name', n(row.name))
     case 'app_setting':
       return v(row.key)
+    // Branchenprofil (clone)
+    case 'rental_stay':
+      return key(row.deal_memo_id)
+    case 'rental_unit':
+      return key(row.venue_id)
+    case 'rental_guest':
+      return key(row.band_id)
+    case 'rental_block':
+      return key(row.venue_id, row.from_day, row.until_day)
+    case 'rental_feed':
+      return key(row.venue_id, row.channel)
     case 'release':
       return key(row.band_id, n(row.artist_name), n(row.title), n(row.version))
     case 'release_track':
