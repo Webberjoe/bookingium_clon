@@ -16,7 +16,8 @@ export function openItemTab(
     item.kind === 'registration' ||
     item.kind === 'block' ||
     item.kind === 'arrival' ||
-    item.kind === 'release'
+    item.kind === 'release' ||
+    item.kind === 'cancellation'
   )
     return 'overview'
   if (item.kind === 'advancing' || item.kind === 'tickets') return item.kind
@@ -102,6 +103,10 @@ export function openItemText(item: OpenItemDto, today: string): string {
       })
     case 'release':
       return t('Frühere Nächte in den anderen Kanälen wieder freigeben')
+    case 'cancellation':
+      return t('Stornogebühr {{amount}} noch nicht in Rechnung gestellt', {
+        amount: formatMoney(item.depositAmount ?? 0, 'EUR')
+      })
     case 'papers':
       return t('Show im Ausland am {{formatShortDate}}: Papiere (A1, Visum, Carnet …) noch offen', {
         formatShortDate: formatShortDate(item.eventDate)

@@ -36,7 +36,8 @@ const ORDER: Record<OpenItemDto['kind'], number> = {
   block: 8,
   arrival: 9,
   registration: 10,
-  release: 11
+  release: 11,
+  cancellation: 11
 }
 
 /** An option shows as an open point this many days before it runs out */
@@ -293,7 +294,9 @@ export class OpenItemsService {
       ),
       // Branchenprofil (clone)
       ...(currentEdition() === 'rental'
-        ? rentalOpenItems(today, eventId).map((row) => item(row.kind, row, row.date))
+        ? rentalOpenItems(today, eventId).map((row) =>
+            item(row.kind, row, row.date, { depositAmount: row.depositAmount ?? null })
+          )
         : [])
     ].filter(
       // Branchenprofil (clone): no points of parts the edition leaves out

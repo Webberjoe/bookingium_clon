@@ -3,6 +3,7 @@
 
 import { container } from 'tsyringe'
 import { TRPCError } from '@trpc/server'
+import { EventStepService } from '../services/EventStepService'
 import { getSqlite } from '../db'
 import { DealMemoService } from '../services/DealMemoService'
 import { CompanyService } from '../services/CompanyService'
@@ -118,6 +119,21 @@ export async function updateBooking(input: {
     ...(autoName ? { name: bookingName(guestName(input.guestId), unitName(input.venueId)) } : {})
   })
   return moveStay(input.dealMemoId, input.stay, before)
+}
+
+/**
+ * Cancels a booking and notes its fee in one step. Nothing is billed or paid back by it: the
+ * points still to do (fee, nights to free) appear on the start page.
+ */
+export async function cancelBooking(dealMemoId: number, feeCents: number | null): Promise<void> {
+  await dealMemos().updateDealMemo({ id: dealMemoId, status: 'cancelled' })
+  getSqlite()
+    .prepare('UPDATE rental_stay SET cancellation_fee_cents = ? WHERE deal_memo_id = ?')
+    .run(feeCents, dealMemoId)
+  // "Billed outside the program" was said of the stay, not of the fee
+  await container
+    .resolve(EventStepService)
+    .set({ eventId: dealMemoId, step: 'invoice', done: false })
 }
 
 /** A unit's address: its own row, made on the first save */

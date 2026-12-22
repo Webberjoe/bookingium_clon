@@ -1,3 +1,4 @@
+import { TransferQr } from '../invoice/PaymentQr'
 import { PagedDocument } from '../print/PagedDocument'
 import {
   letterContent,
@@ -88,6 +89,27 @@ export function EditionLetterDocument({
               ))}
             </tbody>
           </table>
+        )}
+
+        {content.payment && (
+          <div
+            className="mb-6 flex items-center justify-between gap-6"
+            data-testid="letter-payment"
+          >
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-[9pt]">
+              <dt className="text-neutral-600">{lang === 'de' ? 'Empfänger' : 'Payee'}</dt>
+              <dd>{content.payment.name}</dd>
+              <dt className="text-neutral-600">IBAN</dt>
+              <dd className="tabular-nums">
+                {content.payment.iban.replace(/(.{4})(?=.)/g, '$1 ')}
+              </dd>
+              <dt className="text-neutral-600">
+                {lang === 'de' ? 'Verwendungszweck' : 'Reference'}
+              </dt>
+              <dd>{content.payment.reference}</dd>
+            </dl>
+            <TransferQr payment={content.payment} lang={lang} />
+          </div>
         )}
 
         {content.notes.map((note) => (

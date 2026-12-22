@@ -25,13 +25,19 @@ import {
   listGuests,
   saveGuest
 } from '../src/main/rental/RentalGuestService'
-import { createBooking, setup, updateBooking } from '../src/main/rental/RentalBookingService'
+import {
+  cancelBooking,
+  createBooking,
+  setup,
+  updateBooking
+} from '../src/main/rental/RentalBookingService'
 import { letterOf } from '../src/main/rental/LetterService'
 import { letterContent } from '../src/main/rental/letterText'
 import { guestInputOf } from '../src/renderer/src/components/rental/bookingForm'
 import { quickIssueDates } from '../src/renderer/src/components/invoice/invoiceFormState'
 import { MERGE_ORDER } from '../src/main/sync/merge'
 import { ALIAS_KEYS } from '../src/main/sync/tables'
+import { EventStepService } from '../src/main/services/EventStepService'
 import { OpenItemsService } from '../src/main/services/OpenItemsService'
 import {
   DEFAULT_RENTAL_UNIT,
@@ -421,4 +427,60 @@ it('issues a draft today and gives the guest time to pay', () => {
   expect(dates(null)).toEqual({ issueDate: '2028-02-20', dueDate: '2028-03-05' })
   expect(dates('2028-01-15').dueDate).toBe('2028-03-05')
   expect(dates('2028-02-28').dueDate).toBe('2028-02-28')
+})
+
+describe('cancelling', () => {
+  it('notes the fee and reminds of it until it is billed', async () => {
+    const id = await book('2032-03-01', '2032-03-05', 40000)
+    await container.resolve(EventStepService).set({ eventId: id, step: 'invoice', done: true })
+    await cancelBooking(id, 12000)
+    expect(getStay(id)?.cancellationFeeCents).toBe(12000)
+    const fee = () =>
+      rentalOpenItems('2032-02-01', id).filter((item) => item.kind === 'cancellation')
+    expect(fee()).toMatchObject([{ depositAmount: 120 }])
+    run(
+      "INSERT INTO invoice (company_id, deal_memo_id, status, kind) VALUES ((SELECT MIN(id) FROM company), ?, 'issued', 'invoice')",
+      id
+    )
+    expect(fee()).toEqual([])
+  })
+
+  it('asks for nothing without a fee', async () => {
+    const id = await book('2032-04-01', '2032-04-05', 40000)
+    await cancelBooking(id, null)
+    expect(rentalOpenItems('2032-02-01', id)).toEqual([])
+    expect(invoiceLines(id)?.lineItems).toEqual([])
+  })
+})
+
+describe('transfer on the confirmation', () => {
+  it('asks for price and Kurbeitrag, and for nothing once paid or without an account', async () => {
+    const id = await book('2032-05-01', '2032-05-05', 40000)
+    const letter = {
+      ...letterOf(id)!,
+      touristTaxCents: 1600,
+      bank: { accountHolder: 'Haus Muster', iban: 'DE89 3704 0044 0532 0130 00', bic: '' }
+    }
+    const payment = (changes = {}) =>
+      letterContent({ ...letter, ...changes }, 'confirmation', 'de').payment
+    expect(payment()).toMatchObject({
+      name: 'Haus Muster',
+      iban: 'DE89370400440532013000',
+      amountCents: 41600
+    })
+    expect(payment()?.reference).toMatch(/01\.05\.2032$/)
+    expect(payment({ paid: true })).toBeNull()
+    expect(payment({ bank: null })).toBeNull()
+    // A mistyped IBAN is never printed
+    expect(payment({ bank: { ...letter.bank, iban: 'DE88370400440532013000' } })).toBeNull()
+  })
+
+  it('leaves out a stay the channel collects', async () => {
+    const id = await book('2032-06-01', '2032-06-05', 40000, { channel: 'airbnb' })
+    const letter = {
+      ...letterOf(id)!,
+      bank: { accountHolder: '', iban: 'DE89370400440532013000', bic: '' }
+    }
+    expect(letterContent(letter, 'confirmation', 'de').payment).toBeNull()
+  })
 })

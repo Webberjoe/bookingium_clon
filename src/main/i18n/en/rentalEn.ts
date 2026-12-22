@@ -216,8 +216,6 @@ export const rentalEn: Record<string, string> = {
   'Buchung „{{name}}“ löschen?': 'Delete booking “{{name}}”?',
   'Buchungsnummer (falls vorhanden)': 'Booking number (if any)',
   'Der Kanal zahlt nach der Abreise aus.': 'The channel pays out after departure.',
-  'Die Nächte werden wieder frei. Die Buchung bleibt mit dem Vermerk „Storniert“ erhalten; eine Stornogebühr können Sie danach eintragen.':
-    'The nights become free again. The booking stays, marked “Cancelled”; you can enter a cancellation fee afterwards.',
   'Die erste Buchung eintragen': 'Enter the first booking',
   'Diese Buchung ist storniert. Die Nächte sind wieder frei.':
     'This booking is cancelled. The nights are free again.',
@@ -671,5 +669,18 @@ export const rentalEn: Record<string, string> = {
   'Belegt laut {{channel}}, hier noch nicht eingetragen':
     'Taken on {{channel}}, not entered here yet',
   'Doppelt belegen?': 'Book twice?',
-  'Trotzdem speichern': 'Save anyway'
+  'Trotzdem speichern': 'Save anyway',
+  'Buchung storniert': 'Booking cancelled',
+  'Bitte die Gebühr in Euro, z. B. 120 oder 120,50.':
+    'Please enter the fee in euros, e.g. 120 or 120.50.',
+  'Die Nächte werden wieder frei. Die Buchung bleibt mit dem Vermerk „Storniert“ erhalten.':
+    'The nights become free again. The booking is kept, marked as cancelled.',
+  'Für den Aufenthalt gibt es schon eine Rechnung: bitte danach in der Rechnung stornieren.':
+    'The stay already has an invoice: please cancel it on the invoice afterwards.',
+  'Die Zahlung ist als erhalten vermerkt: bitte zurückzahlen, was über die Gebühr hinausgeht.':
+    'The payment is marked as received: please pay back what exceeds the fee.',
+  'Stornogebühr {{amount}} noch nicht in Rechnung gestellt':
+    'Cancellation fee {{amount}} not invoiced yet',
+  'Der Gast erfährt noch nicht, wohin er zahlen soll: Bei der eigenen Firma fehlt eine gültige IBAN.':
+    'The guest cannot see yet where to pay: your own company has no valid IBAN.'
 }

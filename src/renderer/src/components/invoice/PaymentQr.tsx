@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import QRCode from 'qrcode'
 import type { InvoicePrintDto } from '../../../../main/api/schemas/invoice.schema'
-import { epcPayload, invoicePayment } from '../../../../main/payment/epcQr'
+import { epcPayload, invoicePayment, type EpcPayment } from '../../../../main/payment/epcQr'
 
 const STRINGS = {
   de: { title: 'Bequem bezahlen', text: 'Mit der Banking-App scannen' },
@@ -27,10 +27,13 @@ function qrPath(text: string): { size: number; path: string } {
  * cancelled, no IBAN, …).
  */
 export function PaymentQr({ data, lang }: { data: InvoicePrintDto; lang: 'de' | 'en' }) {
-  const payload = useMemo(() => {
-    const payment = invoicePayment(data, lang)
-    return payment ? epcPayload(payment) : null
-  }, [data, lang])
+  const payment = useMemo(() => invoicePayment(data, lang), [data, lang])
+  return <TransferQr payment={payment} lang={lang} />
+}
+
+/** The QR code of a transfer, also on a Buchungsbestätigung (clone); nothing without a payment */
+export function TransferQr({ payment, lang }: { payment: EpcPayment | null; lang: 'de' | 'en' }) {
+  const payload = useMemo(() => (payment ? epcPayload(payment) : null), [payment])
   const qr = useMemo(() => (payload ? qrPath(payload) : null), [payload])
   if (!payload || !qr) return null
 

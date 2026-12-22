@@ -70,7 +70,8 @@ const ICONS: Record<OpenItemDto['kind'], typeof Wallet> = {
   registration: IdCard,
   block: CalendarX,
   arrival: Clock,
-  release: CalendarCheck
+  release: CalendarCheck,
+  cancellation: Receipt
 }
 
 /**

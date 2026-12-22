@@ -21,7 +21,9 @@ import {
 import { STATUS_STYLES } from '@/components/event-hub/constants'
 import { useHasMailAccount } from '@/hooks/useHasMailAccount'
 import { useRecentRecordVisit } from '@/hooks/useRecentRecords'
-import { confirmAction, confirmDelete } from '@/lib/confirm'
+import { CancelBookingDialog } from '@/components/rental/CancelBookingDialog'
+import { confirmConflicts } from '@/components/rental/conflicts'
+import { confirmDelete } from '@/lib/confirm'
 import { isNotFound } from '@/lib/queryErrors'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
@@ -63,6 +65,11 @@ export default function RentalBookingPage() {
     enabled: Number.isInteger(id)
   })
   const [notes, setNotes] = useState<string | null>(null)
+  const [cancelling, setCancelling] = useState(false)
+  const steps = trpcReact.eventStep.list.useQuery(
+    { eventId: id },
+    { enabled: Number.isInteger(id) }
+  )
 
   const update = trpcReact.dealMemo.update.useMutation({
     onSuccess: () => {
@@ -118,6 +125,17 @@ export default function RentalBookingPage() {
       invoice.kind === 'invoice' && invoice.status !== 'draft' && invoice.status !== 'cancelled'
   )
 
+  // The nights may be sold again since the cancellation
+  const reopen = async (): Promise<void> => {
+    const conflicts = data.venueId
+      ? await utils.rental.findConflicts.fetch(
+          { venueId: data.venueId, arrival: data.date, departure, excludeId: data.id },
+          { staleTime: 0 }
+        )
+      : []
+    if (await confirmConflicts(conflicts)) update.mutate({ id: data.id, status: 'confirmed' })
+  }
+
   return (
     <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 p-6 lg:p-8">
       <div>
@@ -166,21 +184,13 @@ export default function RentalBookingPage() {
                   ? {
                       label: t('Storno zurücknehmen'),
                       icon: <RotateCcw className="h-3.5 w-3.5" />,
-                      onSelect: () => update.mutate({ id: data.id, status: 'confirmed' })
+                      onSelect: () => void reopen()
                     }
                   : {
                       label: t('Stornieren…'),
                       icon: <Ban className="h-3.5 w-3.5" />,
                       destructive: true,
-                      onSelect: () =>
-                        void confirmAction({
-                          title: t('Buchung stornieren?'),
-                          description: t(
-                            'Die Nächte werden wieder frei. Die Buchung bleibt mit dem Vermerk „Storniert“ erhalten; eine Stornogebühr können Sie danach eintragen.'
-                          ),
-                          confirmLabel: t('Stornieren'),
-                          destructive: true
-                        }).then((ok) => ok && update.mutate({ id: data.id, status: 'cancelled' }))
+                      onSelect: () => setCancelling(true)
                     },
                 {
                   label: t('Löschen…'),
@@ -204,6 +214,15 @@ export default function RentalBookingPage() {
       </div>
 
       <RecordFollowUps record={record} />
+      {cancelling && (
+        <CancelBookingDialog
+          dealMemoId={data.id}
+          open
+          paid={(steps.data ?? []).some((step) => step.step === 'deposit')}
+          invoiced={hasIssuedInvoice}
+          onClose={() => setCancelling(false)}
+        />
+      )}
 
       {/* One column on narrow windows: what is to do, the stay, then letters and notes */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_22rem]">

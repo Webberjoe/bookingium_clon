@@ -43,6 +43,7 @@ import {
   createUnit,
   deleteUnit,
   updateUnit,
+  cancelBooking,
   createBooking,
   matchConfirmation,
   setup,
@@ -176,6 +177,13 @@ export const rentalRouter = t.router({
       })
     )
     .mutation(({ input }) => updateBooking(input)),
+
+  /** Cancels a booking, with its fee (gross, cents) or none */
+  cancelBooking: t.procedure
+    .input(
+      z.object({ dealMemoId: Id, feeCents: z.number().int().min(0).max(100_000_000).nullable() })
+    )
+    .mutation(({ input }) => cancelBooking(input.dealMemoId, input.feeCents || null)),
 
   /** What the guest pays (gross, cents), null to clear it */
   setPrice: t.procedure

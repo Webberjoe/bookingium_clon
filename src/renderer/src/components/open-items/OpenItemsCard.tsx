@@ -92,7 +92,12 @@ export function OpenItemsCard() {
       item.kind === 'release' ||
       item.kind === 'option'
         ? []
-        : [{ eventId: item.eventId, step: item.kind }]
+        : [
+            {
+              eventId: item.eventId,
+              step: item.kind === 'cancellation' ? 'invoice' : item.kind
+            }
+          ]
     )
     try {
       for (const item of chosen) {

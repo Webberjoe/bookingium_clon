@@ -953,12 +953,14 @@ export function invoiceLines(dealMemoId: number): {
 }
 
 export type RentalOpenItemRow = {
-  kind: 'registration' | 'block' | 'arrival' | 'release'
+  kind: 'registration' | 'block' | 'arrival' | 'release' | 'cancellation'
   eventId: number
   eventName: string
   eventDate: string
   bandName: string | null
   date: string
+  /** cancellation: the fee in euros */
+  depositAmount?: number
 }
 
 /** Arrival time is asked this many days before arrival */
@@ -1051,6 +1053,29 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
     if (status === 'cancelled' && blocked_at !== null) ends.push(departure)
     // Nights gone by need no freeing any more
     if (ends.some((end) => end > today)) items.push({ ...base, kind: 'release', date: today })
+  }
+  const fees = getSqlite()
+    .prepare(
+      `SELECT d.id AS eventId, d.name AS eventName, d.date AS eventDate, b.name AS bandName,
+         s.cancellation_fee_cents AS feeCents
+       FROM rental_stay s JOIN deal_memo d ON d.id = s.deal_memo_id
+       LEFT JOIN band b ON b.id = d.band_id
+       WHERE d.status = 'cancelled' AND d.archived_at IS NULL AND s.cancellation_fee_cents > 0
+         AND (@eventId IS NULL OR d.id = @eventId)
+         AND NOT EXISTS (SELECT 1 FROM invoice i WHERE i.deal_memo_id = d.id
+           AND i.kind = 'invoice' AND i.status IN ('issued', 'overdue', 'paid'))
+         AND NOT EXISTS (SELECT 1 FROM event_step_done e WHERE e.deal_memo_id = d.id
+           AND e.step = 'invoice')`
+    )
+    .all({ eventId: eventId ?? null }) as Array<{
+    eventId: number
+    eventName: string
+    eventDate: string
+    bandName: string | null
+    feeCents: number
+  }>
+  for (const { feeCents, ...base } of fees) {
+    items.push({ ...base, kind: 'cancellation', date: today, depositAmount: feeCents / 100 })
   }
   return items
 }

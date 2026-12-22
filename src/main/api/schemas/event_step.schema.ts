@@ -11,7 +11,8 @@ import { OpenItemKind } from './open_items.schema'
 // An option is no step: it ends by confirming or cancelling the event, not by a tick.
 // Branchenprofil (clone): the rental points are ticked on the stay (rental.markStay) instead
 export const EventStep = z.enum([
-  ...OpenItemKind.exclude(['registration', 'block', 'arrival', 'release', 'option']).options,
+  ...OpenItemKind.exclude(['registration', 'block', 'arrival', 'release', 'cancellation', 'option'])
+    .options,
   'settlement'
 ])
 export type EventStep = z.infer<typeof EventStep>

@@ -89,6 +89,7 @@ export default function EditionLetterPrintPage() {
     }
   }
 
+  const content = letterContent(letter, kind, lang)
   return (
     <div className="min-h-screen bg-neutral-200 py-8 print:bg-white print:py-0">
       <div className="mx-auto mb-4 flex w-[210mm] items-center justify-between print:hidden">
@@ -105,9 +106,26 @@ export default function EditionLetterPrintPage() {
           >
             <Mail className="h-4 w-4" /> {t('Per E-Mail senden')}
           </Button>
-          <PrintActions fileName={letterContent(letter, kind, lang).fileName} />
+          <PrintActions fileName={content.fileName} />
         </div>
       </div>
+      {/* The guest is asked to pay, and the letter cannot say where */}
+      {kind === 'confirmation' &&
+        letter.deposits.length > 0 &&
+        !letter.paid &&
+        !content.payment && (
+          <div
+            role="alert"
+            className="mx-auto mb-4 flex w-[210mm] items-center justify-between gap-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-900 print:hidden"
+          >
+            {t(
+              'Der Gast erfährt noch nicht, wohin er zahlen soll: Bei der eigenen Firma fehlt eine gültige IBAN.'
+            )}
+            <Button size="sm" variant="outline" onClick={() => void navigate({ to: '/settings' })}>
+              {t('Zu den Einstellungen')}
+            </Button>
+          </div>
+        )}
       <EditionLetterDocument
         letter={letter}
         kind={kind}

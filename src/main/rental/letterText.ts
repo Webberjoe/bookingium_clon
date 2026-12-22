@@ -5,6 +5,7 @@
 // Pure: the renderer imports it for the print page, main for the mails.
 
 import { formatMoney } from '../invoice/money'
+import { isValidIban, normalizeIban, type EpcPayment } from '../payment/epcQr'
 
 export type LetterKind = 'confirmation' | 'offer' | 'order'
 export type LetterLang = 'de' | 'en'
@@ -50,6 +51,10 @@ export type EditionLetter = {
   touristTaxCents: number | null
   deposits: Array<{ amountCents: number; dueDate: string | null }>
   arrivalInfo: string
+  /** The payment is ticked as received */
+  paid: boolean
+  /** The host's account, null without one */
+  bank: { accountHolder: string; iban: string; bic: string } | null
   host: LetterParty | null
   recipient: LetterParty | null
   logoPath: string | null
@@ -147,6 +152,20 @@ function greeting(letter: EditionLetter, lang: LetterLang): string {
   return name ? `Guten Tag ${name},` : 'Sehr geehrte Damen und Herren,'
 }
 
+/** The first open payment as a transfer; the reference names booking, guest and arrival */
+function paymentOf(letter: EditionLetter, whole: boolean): EpcPayment | null {
+  const { bank, deposits, host } = letter
+  if (!bank || !host || letter.paid || deposits.length === 0 || !isValidIban(bank.iban)) return null
+  const guest = letter.recipient?.name ?? ''
+  return {
+    name: bank.accountHolder || host.name,
+    iban: normalizeIban(bank.iban),
+    bic: bank.bic,
+    amountCents: deposits[0].amountCents + (whole ? (letter.touristTaxCents ?? 0) : 0),
+    reference: `Buchung ${letter.dealMemoId} ${guest} ${plainDate(letter.date, 'de')}`
+  }
+}
+
 export type LetterContent = {
   title: string
   greeting: string
@@ -155,6 +174,8 @@ export type LetterContent = {
   facts: Array<[string, string]>
   /** Price lines: label, amount, bold */
   price: Array<[string, string, boolean]>
+  /** The transfer the letter asks for: a guest who pays the house, and has not yet */
+  payment: EpcPayment | null
   /** Paragraphs after the price */
   notes: string[]
   closing: string
@@ -288,6 +309,7 @@ export function letterContent(
     intro,
     facts,
     price,
+    payment: kind === 'confirmation' ? paymentOf(letter, whole) : null,
     notes,
     closing,
     fileName: [fileTitle, letter.recipient?.name || letter.name, letter.date]

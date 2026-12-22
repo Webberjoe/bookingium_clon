@@ -33,12 +33,17 @@ function addressLines(row: AddressRow | undefined): string[] {
 }
 
 /** The invoicing company: the host of the rental edition, the business of the general one */
-function host(): { party: LetterParty; logoPath: string | null } | null {
+function host(): {
+  party: LetterParty
+  logoPath: string | null
+  bank: EditionLetter['bank']
+} | null {
   const row = getSqlite()
     .prepare(
       `SELECT c.name, c.vat_id, c.logo_path, a.street, a.street_number, a.zip_code, a.city,
-              a.country, k.email, k.phone
+              a.country, k.email, k.phone, b.account_holder, b.iban, b.bic
        FROM company c LEFT JOIN address a ON a.id = c.address_id
+       LEFT JOIN bank b ON b.id = c.bank_id
        LEFT JOIN contact k ON k.id = c.contact_id
        WHERE c.is_default_for_invoicing = 1 LIMIT 1`
     )
@@ -49,6 +54,9 @@ function host(): { party: LetterParty; logoPath: string | null } | null {
         logo_path: string
         email: string | null
         phone: string | null
+        account_holder: string | null
+        iban: string | null
+        bic: string | null
       })
     | undefined
   if (!row) return null
@@ -61,7 +69,10 @@ function host(): { party: LetterParty; logoPath: string | null } | null {
       vatId: row.vat_id,
       country: row.country ?? ''
     },
-    logoPath: row.logo_path || null
+    logoPath: row.logo_path || null,
+    bank: row.iban
+      ? { accountHolder: row.account_holder ?? '', iban: row.iban, bic: row.bic ?? '' }
+      : null
   }
 }
 
@@ -136,6 +147,11 @@ export function letterOf(dealMemoId: number): EditionLetter | null {
       dueDate: row.due_date
     })),
     arrivalInfo: unit?.arrivalInfo ?? '',
+    paid:
+      sqlite
+        .prepare("SELECT 1 FROM event_step_done WHERE deal_memo_id = ? AND step = 'deposit'")
+        .get(dealMemoId) !== undefined,
+    bank: own?.bank ?? null,
     host: own?.party ?? null,
     recipient: guest
       ? {
