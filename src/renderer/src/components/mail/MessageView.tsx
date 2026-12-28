@@ -238,7 +238,13 @@ export function MessageView({
   /** Branchenprofil (clone), rental edition: a Buchungsbestätigung opens a new booking */
   const bookingFromAttachment = (partId: string) =>
     whole(() =>
-      setToBooking({ confirmation: { kind: 'attachment', ...attachmentInput(partId) } })
+      setToBooking({
+        confirmation: {
+          kind: 'attachment',
+          ...attachmentInput(partId),
+          storeMessageId: message.messageId ?? null
+        }
+      })
     ).catch(failed(t('Anhang konnte nicht geladen werden')))
 
   /** #289: the attachment as a label copy; the stored copy keeps the mail's Message-ID */

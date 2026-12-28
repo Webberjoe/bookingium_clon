@@ -3,7 +3,7 @@
 // is stored: the draft fills the new-booking window, the host checks it and saves.
 // Pure: text in, draft out.
 
-import { EMPTY_GUEST, type RentalGuestInput } from './stay'
+import { EMPTY_GUEST, type RentalChannel, type RentalGuestInput } from './stay'
 
 export type ConfirmationDraft = {
   /** The unit as the letter names it ("Breitenberg") */
@@ -13,8 +13,13 @@ export type ConfirmationDraft = {
   adults: number
   /** One entry per child: its age, or null where the letter gives none */
   childrenAges: Array<number | null>
+  pets: number
+  /** Where it was booked, null when the letter does not say */
+  channel: RentalChannel | null
   /** What the guest pays without Kurbeitrag (cents), null when no total was found */
   priceCents: number | null
+  /** The part of the price charged for pets (cents), 0 for none */
+  petFeeCents: number
   /** Kurbeitrag in the letter (cents), 0 for none */
   taxCents: number
   guest: RentalGuestInput
@@ -25,6 +30,8 @@ const PERIOD =
   /vom\s+(\d{1,2})\.(\d{1,2})\.(\d{4})[\s\S]*?bis\s+(?:zum\s+)?(\d{1,2})\.(\d{1,2})\.(\d{4})/
 const ADULTS = /(\d+)\s+Erwachsene/
 const CHILDREN = /(\d+)\s+Kind(?:er)?(?:\s*\(([^)]*)\))?/
+const PETS = /(\d+|eine[mnr]?|ein|mit)\s+(?:Hund|Katze|Haustier)/gi
+const PET_LINE = /Hund|Katze|Haustier/i
 const AMOUNT = /(\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:Euro|EUR|€)/g
 const SALUTATION = /^(?:Frau|Herrn?|Familie|Fam\.)\s*/
 const PLACE_DATE = /,\s*\d{1,2}\.\s*[A-Za-zäöüÄÖÜ]+\s+\d{4}\s*$/
@@ -33,6 +40,21 @@ const iso = (day: string, month: string, year: string): string =>
   `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`
 
 const cents = (amount: string): number => Number(amount.replace(/\./g, '').replace(',', ''))
+
+/**
+ * The channel in the letter's opening sentence ("online Buchung über das Portal booking.com").
+ * An online booking without a portal's name comes from the local tourism portal.
+ */
+function readChannel(opening: string, guestEmail: string): RentalChannel | null {
+  if (/booking\.com/i.test(opening) || /@guest\.booking\.com$/i.test(guestEmail)) {
+    return 'booking_com'
+  }
+  if (/airbnb/i.test(opening)) return 'airbnb'
+  if (/feratel|tourismusportal/i.test(opening)) return 'feratel'
+  if (/website|webseite|homepage|internetseite/i.test(opening)) return 'website'
+  if (/e-?mail|\b(?:per|via) mail|telefon/i.test(opening)) return 'direct'
+  return /\bonline/i.test(opening) ? 'feratel' : null
+}
 
 /** The last amount of a line, 0 for none */
 function lastAmount(line: string): number {
@@ -81,11 +103,26 @@ export function readConfirmation(text: string): ConfirmationDraft | null {
     ages.length === count && ages[index] <= 17 ? ages[index] : null
   )
 
-  const taxCents = lines
-    .filter((line) => /^\s*Kurbeitrag/i.test(line))
-    .reduce((sum, line) => sum + lastAmount(line), 0)
-  const totalLine = lines.find((line) => /Gesamtpreis|Gesamtbetrag|Endpreis/i.test(line))
-  const total = totalLine ? lastAmount(totalLine) : 0
+  // Only the price list counts: the text below it names Kurbeitrag and pets again
+  const totalAt = lines.findIndex((line) => /Gesamtpreis|Gesamtbetrag|Endpreis/i.test(line))
+  const total = totalAt < 0 ? 0 : lastAmount(lines[totalAt])
+  const priceLines = totalAt < 0 ? lines : lines.slice(0, totalAt)
+  const sumOf = (what: RegExp): number =>
+    priceLines
+      .filter((line) => what.test(line) && /(?:Euro|EUR|€)\s*$/.test(line))
+      .reduce((sum, line) => sum + lastAmount(line), 0)
+  const taxCents = sumOf(/^\s*Kurbeitrag/i)
+  const petFeeCents = sumOf(PET_LINE)
+
+  const opening = flat.slice(
+    Math.max(0, flat.indexOf('Sehr geehrte')),
+    period.index! + period[0].length
+  )
+  const petsNamed = [...opening.matchAll(PETS)].reduce(
+    (sum, match) => sum + (Number(match[1]) || 1),
+    0
+  )
+  const guest = readGuest(lines)
 
   return {
     unitName: unit[1].trim(),
@@ -93,8 +130,11 @@ export function readConfirmation(text: string): ConfirmationDraft | null {
     departure: iso(period[4], period[5], period[6]),
     adults: Number(flat.match(ADULTS)?.[1] ?? 0),
     childrenAges,
+    pets: petsNamed || (petFeeCents > 0 ? 1 : 0),
+    channel: readChannel(opening, guest.email),
     priceCents: total > 0 ? total - taxCents : null,
+    petFeeCents,
     taxCents,
-    guest: readGuest(lines)
+    guest
   }
 }

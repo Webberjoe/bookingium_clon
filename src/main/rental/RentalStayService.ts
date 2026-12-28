@@ -40,7 +40,9 @@ import {
   RentalSeason,
   SELF_PAID_CHANNELS,
   type OccupancyStay,
+  transferCents,
   type RentalConflictDto,
+  type RentalPriceParts,
   type RentalPriceQuestion,
   type RentalQuote,
   type RentalRelease,
@@ -68,6 +70,8 @@ type StayRow = {
   commission_cents: number | null
   cancellation_fee_cents: number | null
   releases: string
+  pet_fee_cents: number | null
+  tax_cents: number | null
   arrival: string
 }
 
@@ -103,6 +107,8 @@ function toDto(row: StayRow): RentalStayDto {
     commissionCents: row.commission_cents,
     cancellationFeeCents: row.cancellation_fee_cents,
     grossCents: bookingPrice(row.deal_memo_id).grossCents,
+    petFeeCents: row.pet_fee_cents,
+    taxCents: row.tax_cents,
     releases: parseReleases(row.releases)
   }
 }
@@ -231,6 +237,15 @@ function commissionOf(grossCents: number | null, percent: number | null): number
   return grossCents === null || !percent ? null : Math.round((grossCents * percent) / 100)
 }
 
+/** What a portal collects: the price without the pets' surcharge, which the guest pays the house */
+function portalPrice(dealMemoId: number): number | null {
+  const { grossCents } = bookingPrice(dealMemoId)
+  const row = getSqlite()
+    .prepare('SELECT pet_fee_cents AS fee FROM rental_stay WHERE deal_memo_id = ?')
+    .get(dealMemoId) as { fee: number | null } | undefined
+  return grossCents === null ? null : grossCents - (row?.fee ?? 0)
+}
+
 function paymentBasis(dealMemoId: number): PaymentBasis {
   const memo = getSqlite()
     .prepare('SELECT venue_id, guarantee_cents FROM deal_memo WHERE id = ?')
@@ -238,7 +253,7 @@ function paymentBasis(dealMemoId: number): PaymentBasis {
   const unit = memo.venue_id === null ? DEFAULT_RENTAL_UNIT : getUnit(memo.venue_id)
   return {
     netCents: memo.guarantee_cents,
-    commissionCents: commissionOf(bookingPrice(dealMemoId).grossCents, unit.commissionPercent)
+    commissionCents: commissionOf(portalPrice(dealMemoId), unit.commissionPercent)
   }
 }
 
@@ -306,6 +321,8 @@ export function moveStay(
       if (moved || stay.channel !== old.channel) set('blocked_at = NULL')
       if (moved || otherGuest || otherPersons) set('registered_at = NULL')
       if (otherArrival || otherGuest) set("arrival_time = ''")
+      // An entered Kurbeitrag held for the old nights only
+      if (otherUnit || stay.nights !== old.nights) set('tax_cents = NULL')
       if (otherGuest) {
         const guest = getGuest(now.band_id)
         set(
@@ -337,13 +354,32 @@ function isPaid(dealMemoId: number): boolean {
   )
 }
 
-/** Sets what the guest pays (gross, cents; null clears it); payment and commission follow */
-export function setPrice(dealMemoId: number, grossCents: number | null): void {
+/**
+ * Sets what the guest pays (gross, cents; null clears it) and, where given, the pets' part of it
+ * and the Kurbeitrag; payment and commission follow
+ */
+export function setPrice(
+  dealMemoId: number,
+  grossCents: number | null,
+  parts: RentalPriceParts = {}
+): void {
   const sqlite = getSqlite()
   arrivalOf(dealMemoId)
+  if ((parts.petFeeCents ?? 0) > (grossCents ?? 0)) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: 'Der Aufpreis für Haustiere ist höher als der Preis, in dem er enthalten ist.'
+    })
+  }
   sqlite.transaction(() => {
     const before = paymentBasis(dealMemoId)
     writePrice(dealMemoId, grossCents, lodgingVatRate())
+    const set = (column: 'pet_fee_cents' | 'tax_cents', cents: number | null): void =>
+      void sqlite
+        .prepare(`UPDATE rental_stay SET ${column} = ? WHERE deal_memo_id = ?`)
+        .run(cents, dealMemoId)
+    if (parts.petFeeCents !== undefined) set('pet_fee_cents', parts.petFeeCents)
+    if (parts.taxCents !== undefined) set('tax_cents', parts.taxCents)
     settlePayment(dealMemoId, before)
   })()
 }
@@ -386,6 +422,7 @@ export function saveStay(
     channel_ref: input.channelRef
   }
   const basis = before ?? paymentBasis(dealMemoId)
+  const old = getStay(dealMemoId)
   const sqlite = getSqlite()
   sqlite.transaction(() => {
     const updated = sqlite
@@ -416,10 +453,33 @@ export function saveStay(
           .run(guestAddressLine(guest), guestTravellers(guest), dealMemoId)
       }
     }
+    if (old) dropOutdated(old, input)
     fillPrice(dealMemoId)
     settlePayment(dealMemoId, basis)
   })()
   return getStay(dealMemoId)!
+}
+
+/** Takes back entered amounts a changed stay makes wrong: Kurbeitrag, pets, the payment's tick */
+function dropOutdated(old: RentalStayDto, input: RentalStayInput): void {
+  const set = (sql: string): void =>
+    void getSqlite()
+      .prepare(`UPDATE rental_stay SET ${sql} WHERE deal_memo_id = ?`)
+      .run(old.dealMemoId)
+  if (
+    input.adults !== old.adults ||
+    input.childrenAges.join() !== old.childrenAges.join() ||
+    input.departure !== old.departure
+  ) {
+    set('tax_cents = NULL')
+  }
+  if (input.pets !== old.pets) set('pet_fee_cents = NULL')
+  // Ticked for a portal's booking, only Kurbeitrag and pets were received, not the whole price
+  if (COMMISSION_CHANNELS.includes(old.channel) && SELF_PAID_CHANNELS.includes(input.channel)) {
+    getSqlite()
+      .prepare("DELETE FROM event_step_done WHERE deal_memo_id = ? AND step = 'deposit'")
+      .run(old.dealMemoId)
+  }
 }
 
 /** Stores what is asked or settled around a stay (arrival time, Meldeschein, commission, Storno) */
@@ -487,7 +547,7 @@ function settlePayment(dealMemoId: number, before: PaymentBasis): void {
   } else if (row.commission_cents === null || row.commission_cents === before.commissionCents) {
     sqlite
       .prepare('UPDATE rental_stay SET commission_cents = ? WHERE deal_memo_id = ?')
-      .run(commissionOf(bookingPrice(dealMemoId).grossCents, unit.commissionPercent), dealMemoId)
+      .run(commissionOf(portalPrice(dealMemoId), unit.commissionPercent), dealMemoId)
   }
 
   if (isPaid(dealMemoId)) return
@@ -770,7 +830,7 @@ export function unitLimits(venueId: number): RentalUnitLimits {
   }
 }
 
-/** The price of a booking's stay by its unit's price list; null without a stay */
+/** A booking's stay by its unit's price list, an entered Kurbeitrag first; null without a stay */
 export function quoteOf(dealMemoId: number): RentalQuote | null {
   const stay = getStay(dealMemoId)
   if (!stay) return null
@@ -778,7 +838,8 @@ export function quoteOf(dealMemoId: number): RentalQuote | null {
     .prepare('SELECT date, venue_id FROM deal_memo WHERE id = ?')
     .get(dealMemoId) as { date: string; venue_id: number | null }
   const unit = memo.venue_id ? getUnit(memo.venue_id) : DEFAULT_RENTAL_UNIT
-  return quoteStay(stay, memo.date, stay.nights, unit)
+  const quote = quoteStay(stay, memo.date, stay.nights, unit)
+  return { ...quote, taxCents: stay.taxCents ?? quote.taxCents }
 }
 
 /**
@@ -975,7 +1036,7 @@ export function invoiceLines(dealMemoId: number): {
 }
 
 export type RentalOpenItemRow = {
-  kind: 'registration' | 'block' | 'arrival' | 'release' | 'cancellation'
+  kind: 'registration' | 'block' | 'arrival' | 'release' | 'cancellation' | 'deposit'
   eventId: number
   eventName: string
   eventDate: string
@@ -996,6 +1057,8 @@ export const ARRIVAL_TIME_DAYS = 7
  * - block: the stay is still ahead and not blocked in the unit's other channels; only when the
  *   unit's price list names a channel other than the booking's own
  * - release: nights still blocked elsewhere although the booking moved or was cancelled
+ * - deposit: Kurbeitrag and pets of a portal's booking, which the guest transfers to the house;
+ *   once the stay is over only where the amount was entered, not merely worked out
  * A booking only asked for has just the blocking: nothing is due from the guest yet.
  */
 export function rentalOpenItems(today: string, eventId?: number): RentalOpenItemRow[] {
@@ -1050,6 +1113,33 @@ export function rentalOpenItems(today: string, eventId?: number): RentalOpenItem
       // Due right away: until it is blocked, the other channels can sell the same nights
       items.push({ ...base, kind: 'block', date: row.date < today ? row.date : today })
     }
+  }
+  const portalStays = getSqlite()
+    .prepare(
+      `SELECT d.id AS eventId, d.name AS eventName, d.date AS eventDate, b.name AS bandName,
+         COALESCE(u.payment_days_before, ${DEFAULT_RENTAL_UNIT.paymentDaysBefore}) AS days
+       FROM rental_stay s JOIN deal_memo d ON d.id = s.deal_memo_id
+       LEFT JOIN band b ON b.id = d.band_id
+       LEFT JOIN rental_unit u ON u.venue_id = d.venue_id
+       WHERE d.status = 'confirmed' AND d.archived_at IS NULL
+         AND s.channel IN (${COMMISSION_CHANNELS.map((channel) => `'${channel}'`).join(', ')})
+         AND (@eventId IS NULL OR d.id = @eventId)
+         AND (s.departure > @today OR s.tax_cents > 0 OR s.pet_fee_cents > 0)`
+    )
+    .all({ today, eventId: eventId ?? null }) as Array<{
+    eventId: number
+    eventName: string
+    eventDate: string
+    bandName: string | null
+    days: number
+  }>
+  for (const { days, ...base } of portalStays) {
+    const date = addDaysIso(base.eventDate, -days)
+    const stay = date <= today ? getStay(base.eventId) : null
+    if (!stay) continue
+    const taxCents = quoteOf(base.eventId)?.taxCents ?? null
+    const cents = transferCents(stay.channel, { ...stay, taxCents })
+    if (cents > 0) items.push({ ...base, kind: 'deposit', date, depositAmount: cents / 100 })
   }
   const left = getSqlite()
     .prepare(

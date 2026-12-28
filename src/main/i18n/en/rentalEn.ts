@@ -319,7 +319,6 @@ export const rentalEn: Record<string, string> = {
   'kein Telefon': 'no phone',
   'keine E-Mail': 'no e-mail',
   'keine gewählt': 'none chosen',
-  'kommt zusätzlich auf die Rechnung': 'is added to the invoice',
   'noch kein Preis': 'no price yet',
   'noch nicht eingetragen': 'not entered yet',
   'nur angefragt': 'requested only',
@@ -552,11 +551,6 @@ export const rentalEn: Record<string, string> = {
 
   // Booking confirmation (PDF) import
   'Aus Buchungsbestätigung (PDF) übernehmen': 'Take over from a booking confirmation (PDF)',
-  'Aus Buchungsbestätigung übernommen.': 'Taken over from a booking confirmation.',
-  'Aus Buchungsbestätigung übernommen. Kurbeitrag laut Bestätigung: {{amount}}':
-    'Taken over from a booking confirmation. Visitor tax as confirmed: {{amount}}',
-  'Achtung: Diese Buchung gibt es vermutlich schon („{{name}}“, gleiche Unterkunft und Anreise).':
-    'Careful: this booking probably exists already ("{{name}}", same property and arrival).',
   'Die Unterkunft „{{name}}“ gibt es noch nicht: bitte oben wählen.':
     'There is no property "{{name}}" yet: please choose one above.',
   'Buchungsbestätigung konnte nicht gelesen werden': 'Booking confirmation could not be read',
@@ -763,6 +757,14 @@ export const rentalEn: Record<string, string> = {
   'Buchung gilt weiter': 'Booking still stands',
   'Die Rechnung lautet wegen der gerundeten MwSt. auf {{amount}}. Mit {{amount}} als Preis stimmen Bestätigung und Rechnung überein.':
     'Because of rounded VAT the invoice comes to {{amount}}. With {{amount}} as the price, confirmation and invoice agree.',
+  'Vermietung: Die Buchungsbestätigung (PDF) bringt jetzt auch Portal, Hund und Kurbeitrag mit und bleibt als Original an der Buchung. Noch einmal eingelesen, aktualisiert sie die Buchung, statt eine zweite anzulegen; in der E-Mail steht, ob sie schon übernommen ist.':
+    'Rentals: the booking confirmation (PDF) now also brings portal, dog and tourist tax, and stays with the booking as the original. Read again, it updates the booking instead of adding a second one; the e-mail says whether it has been taken over already.',
+  'Vermietung: Früher importierte Buchungen ergänzt Bookingium mit einem Klick auf der Seite „Heute“ aus Ihren E-Mails. Es wird nichts gelöscht, und Ihre Eingaben bleiben.':
+    'Rentals: Bookingium completes bookings imported earlier from your e-mails, with one click on the “Today” page. Nothing is deleted, and your entries stay.',
+  'Vermietung: Die Kostenaufstellung zeigt, was über das Portal läuft und was der Gast an Sie überweist (Kurbeitrag, Aufpreis Haustier).':
+    'Rentals: the cost breakdown shows what runs through the portal and what the guest transfers to you (tourist tax, pet surcharge).',
+  'Vermietung: Abgaben wie Bettenpauschale, Verwaltung und Webseitengebühr in der Jahresauswertung eintragen und den Reingewinn sehen.':
+    'Rentals: enter charges such as the charge per bed, the property manager and the website fee in the yearly report and see the net profit.',
   'Vermietung: Sperrzeiten je Unterkunft, und die Kalender von Booking.com, Airbnb und Co. werden gelesen. Bookingium meldet, was dort belegt ist und hier fehlt oder dort verschwunden ist – geändert wird nichts von selbst.':
     'Rental: blocked periods per property, and the calendars of Booking.com, Airbnb and others are read. Bookingium reports what is taken there and missing here, or has vanished there – nothing changes by itself.',
   'Vermietung: Die Buchungsbestätigung nennt Zahlbetrag und Konto mit QR-Code. Beim Stornieren fragt Bookingium nach der Gebühr und erinnert, bis sie berechnet ist.':
@@ -772,5 +774,77 @@ export const rentalEn: Record<string, string> = {
   'Allgemein: Positionen einmal eintragen – Angebot, Auftragsbestätigung, Preis und Rechnung übernehmen sie. Aufträge haben Uhrzeiten, können mehrere Tage dauern und sich wiederholen.':
     'General: enter the items once – offer, order confirmation, price and invoice take them over. Jobs have times, can last several days and repeat.',
   'Behoben: Fehler bei Preisen, Steuern und beim Umbuchen, und die Rechnungsnummer aus DATEV wird wieder angenommen.':
-    'Fixed: errors in prices, taxes and rebooking, and the invoice number from DATEV is accepted again.'
+    'Fixed: errors in prices, taxes and rebooking, and the invoice number from DATEV is accepted again.',
+
+  // Confirmations, cost breakdown and the year's profit
+  'Buchungsbestätigung (Original)': 'Booking confirmation (original)',
+  'Kurbeitrag und Aufpreis Haustier erhalten': 'Tourist tax and pet surcharge received',
+  'Kurbeitrag erhalten': 'Tourist tax received',
+  Original: 'Original',
+  'davon Aufpreis Haustier': 'of which pet surcharge',
+  'Kurbeitrag (zusätzlich)': 'Tourist tax (on top)',
+  'Buchungsbestätigung schon übernommen': 'Booking confirmation already taken over',
+  'Buchungsbestätigung: Zu dieser Anreise gibt es schon „{{name}}“':
+    'Booking confirmation: there is already “{{name}}” for this arrival',
+  'Buchungsbestätigung noch nicht übernommen': 'Booking confirmation not taken over yet',
+  'Buchung aktualisieren…': 'Update booking…',
+  'Buchung aktualisieren': 'Update booking',
+  'Aufpreis Haustier': 'Pet surcharge',
+  'nicht eingetragen': 'not entered',
+  'davon über {{channel}}': 'of which via {{channel}}',
+  'davon überweist der Gast an Sie': 'of which the guest transfers to you',
+  '€ im Jahr': '€ per year',
+  '€ im Monat': '€ per month',
+  '€ je Bett und Jahr': '€ per bed and year',
+  '€ je Aufenthalt': '€ per stay',
+  '% vom Umsatz': '% of revenue',
+  Bettenpauschale: 'Charge per bed',
+  'Verwaltung (Provision)': 'Property manager (commission)',
+  Webseitengebühr: 'Website fee',
+  'Bitte eine Bezeichnung eintragen.': 'Please enter a name.',
+  'Bitte eine Zahl eintragen, z. B. 12,50.': 'Please enter a number, e.g. 12.50.',
+  'Mehr als 100 % vom Umsatz geht nicht.': 'More than 100 % of the revenue is not possible.',
+  'Abgaben und Reingewinn': 'Charges and net profit',
+  'Abgabe eintragen': 'Add charge',
+  'Provision der Portale': 'Portals’ commission',
+  'Enthaltene MwSt.': 'VAT included',
+  '{{name}} ändern': 'Change {{name}}',
+  Reingewinn: 'Net profit',
+  '{{count}} Portal-Aufenthalte ohne Provision: Der Reingewinn ist zu hoch. Der Prozentsatz steht bei der Unterkunft unter „Preise“.':
+    '{{count}} portal stays without a commission: the net profit is too high. The percentage is set on the property under “Prices”.',
+  'Anzahl der Betten fehlt bei {{names}}: bitte bei der Unterkunft eintragen.':
+    'The number of beds is missing for {{names}}: please enter it on the property.',
+  Höhe: 'Amount',
+  Berechnung: 'Calculation',
+  'Aus {{year}} übernehmen': 'Take over from {{year}}',
+  'Vor Einkommensteuer. Der Kurbeitrag ist nicht dabei, er geht an die Gemeinde. Abgaben gelten je Jahr, eine Änderung lässt frühere Jahre unverändert.':
+    'Before income tax. The tourist tax is not included, it goes to the municipality. Charges apply per year; a change leaves earlier years as they were.',
+  'Original konnte nicht geöffnet werden': 'The original could not be opened',
+  'Buchung aktualisiert': 'Booking updated',
+  'Die Original-Bestätigung konnte nicht abgelegt werden':
+    'The original confirmation could not be stored',
+  'Bitte bei der Buchung unter „Dokumente“ hinzufügen.':
+    'Please add it to the booking under “Documents”.',
+  'Original ansehen': 'View original',
+  'Zu dieser Unterkunft und Anreise gibt es schon „{{name}}“.':
+    'There is already “{{name}}” for this property and arrival.',
+  'Was soll mit der Bestätigung geschehen?': 'What should happen with the confirmation?',
+  'Bestehende Buchung aktualisieren': 'Update the existing booking',
+  'Notizen, Dokumente und Rechnungen bleiben': 'Notes, documents and invoices stay',
+  'Als neue Buchung anlegen': 'Create as a new booking',
+  'In der Bestätigung steht nicht, worüber gebucht wurde: bitte unten „Woher kommt die Buchung?“ prüfen.':
+    'The confirmation does not say where it was booked: please check “Where does the booking come from?” below.',
+  '{{count}} Buchungen ergänzt': '{{count}} bookings completed',
+  'Frühere Buchungen ergänzen': 'Complete earlier bookings',
+  'Zu diesen Buchungen wurde keine passende Bestätigung in den E-Mails gefunden. Bitte die PDF bei „Neue Buchung“ einlesen, die Buchung wird dann aktualisiert.':
+    'No matching confirmation was found in the e-mails for these bookings. Please read the PDF under “New booking”; the booking is then updated.',
+  'Portal, Haustiere, Kurbeitrag und die Original-Bestätigung werden aus Ihren E-Mails nachgetragen. Es wird nichts gelöscht, und Ihre Änderungen bleiben.':
+    'Portal, pets, tourist tax and the original confirmation are added from your e-mails. Nothing is deleted, and your changes stay.',
+  'Nicht alle E-Mails konnten gelesen werden. Bitte später noch einmal versuchen.':
+    'Not all e-mails could be read. Please try again later.',
+  'Zeitraum oder Gäste weichen von der Bestätigung ab':
+    'Dates or guests differ from the confirmation',
+  'E-Mails werden durchsucht…': 'Searching e-mails…',
+  'Noch einmal suchen': 'Search again',
+  'Aus E-Mails ergänzen': 'Complete from e-mails'
 }

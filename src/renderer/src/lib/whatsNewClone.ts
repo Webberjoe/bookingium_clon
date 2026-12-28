@@ -4,6 +4,20 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.11': [
+    t(
+      'Vermietung: Die Buchungsbestätigung (PDF) bringt jetzt auch Portal, Hund und Kurbeitrag mit und bleibt als Original an der Buchung. Noch einmal eingelesen, aktualisiert sie die Buchung, statt eine zweite anzulegen; in der E-Mail steht, ob sie schon übernommen ist.'
+    ),
+    t(
+      'Vermietung: Früher importierte Buchungen ergänzt Bookingium mit einem Klick auf der Seite „Heute“ aus Ihren E-Mails. Es wird nichts gelöscht, und Ihre Eingaben bleiben.'
+    ),
+    t(
+      'Vermietung: Die Kostenaufstellung zeigt, was über das Portal läuft und was der Gast an Sie überweist (Kurbeitrag, Aufpreis Haustier).'
+    ),
+    t(
+      'Vermietung: Abgaben wie Bettenpauschale, Verwaltung und Webseitengebühr in der Jahresauswertung eintragen und den Reingewinn sehen.'
+    )
+  ],
   '2026.12.10': [
     t(
       'Vermietung: Sperrzeiten je Unterkunft, und die Kalender von Booking.com, Airbnb und Co. werden gelesen. Bookingium meldet, was dort belegt ist und hier fehlt oder dort verschwunden ist – geändert wird nichts von selbst.'

@@ -15,6 +15,7 @@ import type { MessageDetail } from '../../../../main/mailclient/core/types'
 import { NOT_LOADED_NOTE } from './completion'
 import { formatSize } from './format'
 import { CompanyEnrichmentHint } from '@/components/company/CompanyEnrichmentHint'
+import { ConfirmationHint } from '@/components/rental/ConfirmationHint'
 import { t } from '../../../../main/i18n/translate'
 import { isModuleShown } from '../../../../main/edition/edition'
 
@@ -214,6 +215,21 @@ export function MessageAttachments({
             ))}
         </ul>
       )}
+
+      {/* Branchenprofil (clone): a Buchungsbestätigung, and whether it is a booking already */}
+      {toBooking &&
+        accountId &&
+        message.complete &&
+        message.attachments
+          .filter((a) => !a.isInline && /\.pdf$/i.test(a.filename ?? ''))
+          .slice(0, 3)
+          .map((a) => (
+            <ConfirmationHint
+              key={a.partId}
+              source={{ kind: 'attachment', accountId, messageId: message.id, partId: a.partId }}
+              onImport={() => void toBooking(a.partId)}
+            />
+          ))}
 
       {/* #236: an invoice of a known company with empty fields; only once downloaded */}
       {accountId &&
