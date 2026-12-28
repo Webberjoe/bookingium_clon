@@ -4,10 +4,10 @@
 
 # Bookingium
 
-**Concert booking and band management — local-first, on your desktop.**
+**Booking management for holiday flats, trades and services, and bands — local-first, on your desktop.**
 
-Events, contracts, invoices, bands, venues and contacts, all on-device.
-German UI.
+Bookings, guests or customers, documents and invoices, all on-device.
+German UI, English available.
 
 ![Electron](https://img.shields.io/badge/Electron-47848F?logo=electron&logoColor=white)
 ![React](https://img.shields.io/badge/React-20232A?logo=react&logoColor=61DAFB)
@@ -15,21 +15,37 @@ German UI.
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?logo=sqlite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?logo=tailwindcss&logoColor=white)
 ![Platforms](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey)
-[![CI](https://github.com/bennischober/bookingium-app/actions/workflows/ci.yml/badge.svg)](https://github.com/bennischober/bookingium-app/actions/workflows/ci.yml)
+[![CI](https://github.com/Webberjoe/bookingium_clon/actions/workflows/ci.yml/badge.svg)](https://github.com/Webberjoe/bookingium_clon/actions/workflows/ci.yml)
 
-[Features](#features) · [Getting started](#getting-started) · [Quality gates](#quality-gates) · [Packaging](#packaging) · [Docs](#documentation) · [Issues](https://github.com/bennischober/bookingium-app/issues)
+[Editions](#three-editions-in-one-app) · [Features](#features) · [Getting started](#getting-started) · [Quality gates](#quality-gates) · [Packaging](#packaging) · [Docs](#documentation) · [Issues](https://github.com/Webberjoe/bookingium_clon/issues)
 
 </div>
 
 ---
 
+## Three editions in one app
+
+Each computer picks its line of business (Einstellungen › Allgemein › Branche); wording, menu and
+pages follow it. Details: [`docs/CLONE.md`](docs/CLONE.md).
+
+- **Vermietung** (holiday flats, rooms): occupancy plan, bookings with guests, pets, Kurbeitrag and
+  portal commission, calendars of Booking.com, Airbnb and others, booking confirmations (PDF) read
+  into a booking, cleaning plan, and a yearly report down to the net profit
+- **Allgemein** (trades and services): customers, jobs over one or several days, offers, order
+  confirmations and invoices
+- **Musik**: concert booking and band management, the original
+  [Bookingium](https://github.com/bennischober/bookingium-app) this repository builds on
+
 ## Why Bookingium
 
 - **Local-first** — one SQLite file and plain folders on your machine. No account, no cloud, no subscription.
-- **Built for German booking agencies** — concert contracts, invoices with ZUGFeRD/XRechnung and payment QR codes, German UI.
+- **Built for Germany** — contracts and confirmations, invoices with ZUGFeRD/XRechnung and payment QR codes, German UI.
 - **Everything in one place** — from the first inquiry to the signed contract, the invoice and the follow-up.
 
 ## Features
+
+The list below describes the music edition; the other two share its invoices, documents, mail,
+backups and sync.
 
 - **Events** with detail page: overview, itinerary, financials, documents;
   concert contracts as print-ready PDFs (incl. signature images)

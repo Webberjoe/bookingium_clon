@@ -8,6 +8,7 @@ import { formatMoney } from '@/lib/invoiceLabels'
 import { toast } from '@/lib/toast'
 import { trpcReact } from '@/lib/trpc'
 import { t, uiLocale } from '../../../../main/i18n/translate'
+import { CostSection } from './CostSection'
 import { taxByMonth, totalsOf } from './reportSums'
 
 const money = (cents: number): string => formatMoney(cents / 100, 'EUR')
@@ -138,6 +139,8 @@ export function YearReport() {
           </p>
         </div>
       </Section>
+
+      <CostSection year={year} units={data.units} />
 
       <Section
         title={t('Kurbeitrag je Monat')}

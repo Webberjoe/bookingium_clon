@@ -1,10 +1,19 @@
-import { cleaningPlan, markCleaned, yearReport } from '../../rental/RentalReportService'
+import {
+  cleaningPlan,
+  copyCosts,
+  deleteCost,
+  listCosts,
+  markCleaned,
+  saveCost,
+  yearReport
+} from '../../rental/RentalReportService'
+import { RentalCostInput } from '../../rental/costs'
 import { initTRPC, TRPCError } from '@trpc/server'
 import { readSourceFile } from '../sourceFiles'
 import { ReceiptSource } from '../schemas/receipt.schema'
 import { pdfText } from '../../einvoice/pdfText'
 import { z } from 'zod'
-import { BrowserWindow, dialog } from 'electron'
+import { BrowserWindow, dialog, shell } from 'electron'
 import { localIsoDate } from '../../utils/localDate'
 import { RentalBlockInput, RentalFeedInput } from '../../rental/availability'
 import {
@@ -31,6 +40,7 @@ import {
   nightsBetween,
   RentalBookingInput,
   RentalGuestInput,
+  RentalPriceParts,
   RentalSetupInput,
   RentalStayDetails,
   RentalStayInput,
@@ -51,11 +61,14 @@ import {
   updateUnit,
   cancelBooking,
   createBooking,
+  keepOriginal,
   matchConfirmation,
   setup,
   setupState,
-  updateBooking
+  updateBooking,
+  updateFromConfirmation
 } from '../../rental/RentalBookingService'
+import { refillBookings, refillCandidates } from '../../rental/confirmationRefill'
 import {
   conflictsOf,
   jobVatRate,
@@ -136,6 +149,14 @@ export const rentalRouter = t.router({
     .input(z.number().int().min(2000).max(2100))
     .query(({ input }) => yearReport(input)),
 
+  /** What a year costs beyond the commission, taken off in the report */
+  costs: t.procedure.input(RentalCostInput.shape.year).query(({ input }) => listCosts(input)),
+  saveCost: t.procedure.input(RentalCostInput).mutation(({ input }) => saveCost(input)),
+  deleteCost: t.procedure.input(Id).mutation(({ input }) => deleteCost(input)),
+  copyCosts: t.procedure
+    .input(RentalCostInput.shape.year)
+    .mutation(({ input }) => copyCosts(input)),
+
   /** The price of a booking's stay by its unit's price list */
   quote: t.procedure.input(Id).query(({ input }) => quoteOf(input)),
 
@@ -176,10 +197,43 @@ export const rentalRouter = t.router({
   /** The price list of a unit (defaults while none is stored) */
   getUnit: t.procedure.input(Id).query(({ input }) => getUnit(input)),
 
-  /** A booking with its stay in one step: unit, dates, guest, guests, channel, price */
+  /**
+   * A booking with its stay in one step: unit, dates, guest, guests, channel, price. `original`:
+   * the letter it was read from, kept with it; `updateId`: a stored booking takes the letter's data
+   */
   createBooking: t.procedure
-    .input(RentalBookingInput)
-    .mutation(({ input }) => createBooking(input)),
+    .input(
+      RentalBookingInput.extend({
+        original: ReceiptSource.optional(),
+        updateId: Id.optional()
+      })
+    )
+    .mutation(async ({ input: { original, updateId, ...input } }) => {
+      const booking = updateId
+        ? await updateFromConfirmation(updateId, input)
+        : await createBooking(input)
+      const originalKept = original ? await keepOriginal(booking.id, original) : true
+      return { ...booking, originalKept }
+    }),
+
+  /** The booking in a mail's PDF and whether it is stored already; null: no confirmation */
+  checkConfirmation: t.procedure.input(ReceiptSource).query(async ({ input }) => {
+    const { bytes } = await readSourceFile(input, ['pdf'], 'Bitte eine PDF-Datei wählen.')
+    return matchConfirmation(await pdfText(bytes))
+  }),
+
+  /** Bookings imported before the reader knew portal, pets and Kurbeitrag */
+  refillCandidates: t.procedure.query(() => refillCandidates()),
+
+  /** Completes them from the letters in the mailbox */
+  refillBookings: t.procedure.mutation(() => refillBookings()),
+
+  /** Shows a picked confirmation in the PDF program, to compare while entering */
+  openConfirmation: t.procedure.input(z.string().min(1)).mutation(async ({ input }) => {
+    await readSourceFile({ kind: 'file', path: input }, ['pdf'], 'Bitte eine PDF-Datei wählen.')
+    const error = await shell.openPath(input)
+    if (error) throw new TRPCError({ code: 'BAD_REQUEST', message: error })
+  }),
 
   /** A Buchungsbestätigung (PDF letter, a file or a mail attachment) read into a draft booking */
   readConfirmation: t.procedure.input(ReceiptSource).mutation(async ({ input }) => {
@@ -217,12 +271,16 @@ export const rentalRouter = t.router({
     )
     .mutation(({ input }) => cancelBooking(input.dealMemoId, input.feeCents || null)),
 
-  /** What the guest pays (gross, cents), null to clear it */
+  /** What the guest pays (gross, cents), null to clear it; with the pets' part and Kurbeitrag */
   setPrice: t.procedure
     .input(
-      z.object({ dealMemoId: Id, grossCents: z.number().int().min(0).max(100_000_000).nullable() })
+      z.object({
+        dealMemoId: Id,
+        grossCents: z.number().int().min(0).max(100_000_000).nullable(),
+        parts: RentalPriceParts.optional()
+      })
     )
-    .mutation(({ input }) => setPrice(input.dealMemoId, input.grossCents)),
+    .mutation(({ input }) => setPrice(input.dealMemoId, input.grossCents, input.parts)),
 
   /** The price of a stay that is not stored yet, by the unit's price list */
   quoteFor: t.procedure

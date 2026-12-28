@@ -4,9 +4,14 @@ import 'reflect-metadata'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { getTestDb, setupTestDb } from './helpers/setup'
 import { setEdition } from '../src/main/edition/edition'
-import { DEFAULT_RENTAL_UNIT, EMPTY_GUEST, ensureRentalTables } from '../src/main/rental/stay'
+import {
+  DEFAULT_RENTAL_UNIT,
+  EMPTY_GUEST,
+  EMPTY_UNIT_DETAILS,
+  ensureRentalTables
+} from '../src/main/rental/stay'
 import type { RentalStayInput } from '../src/main/rental/stay'
-import { saveUnit } from '../src/main/rental/RentalStayService'
+import { saveUnit, saveUnitDetails, setPrice } from '../src/main/rental/RentalStayService'
 import { saveBlock } from '../src/main/rental/RentalCalendarService'
 import { createGuest } from '../src/main/rental/RentalGuestService'
 import {
@@ -14,9 +19,16 @@ import {
   createBooking,
   updateBooking
 } from '../src/main/rental/RentalBookingService'
-import { cleaningPlan, markCleaned, yearReport } from '../src/main/rental/RentalReportService'
+import {
+  cleaningPlan,
+  copyCosts,
+  listCosts,
+  markCleaned,
+  saveCost,
+  yearReport
+} from '../src/main/rental/RentalReportService'
 import { cleaningText } from '../src/renderer/src/components/rental/cleaning'
-import { taxByMonth, totalsOf } from '../src/renderer/src/components/rental/reportSums'
+import { profitOf, taxByMonth, totalsOf } from '../src/renderer/src/components/rental/reportSums'
 
 setupTestDb()
 
@@ -129,5 +141,45 @@ describe('Auswertung', () => {
     expect(taxByMonth(old.tax, unit, true)[0].cents).toBe(2000 + 800)
     expect(taxByMonth(old.tax, -1)).toEqual([])
     expect(totalsOf(old.units).nights).toBe(6)
+  })
+
+  it('takes commission, VAT and the entered costs off the revenue', async () => {
+    saveUnit(unit, { ...DEFAULT_RENTAL_UNIT, commissionPercent: 10 })
+    saveUnitDetails(unit, { ...EMPTY_UNIT_DETAILS, beds: 4 })
+    // 1000.00 on Booking.com, 50.00 of it for the dog and paid to the house: 10 % of 950.00
+    const id = await book('2050-03-30', '2050-04-02', null, { channel: 'booking_com', pets: 1 })
+    setPrice(id, 100000, { petFeeCents: 5000, taxCents: 1000 })
+    const report = yearReport(2050)
+    expect(report.units[0]).toMatchObject({
+      revenueCents: 100000,
+      commissionCents: 9500,
+      withoutCommission: 0,
+      vatCents: 6542,
+      beds: 4
+    })
+    // The entered Kurbeitrag, spread over two months, adds up again
+    expect(report.tax.map((row) => row.cents)).toEqual([667, 333])
+
+    const cost = { id: null, year: 2050 }
+    saveCost({ ...cost, label: 'Bettenpauschale', basis: 'bed', amount: 2000 })
+    saveCost({ ...cost, label: 'Verwaltung', basis: 'percent', amount: 1250 })
+    saveCost({ ...cost, label: 'Webseite', basis: 'month', amount: 500 })
+    saveCost({ ...cost, label: 'Wäsche', basis: 'stay', amount: 1500 })
+    expect(() => saveCost({ ...cost, label: 'webseite', basis: 'year', amount: 1 })).toThrow(
+      /gibt es in diesem Jahr schon/
+    )
+    const { costs, profitCents } = profitOf(report.units, listCosts(2050))
+    expect(costs.map((row) => row.cents)).toEqual([8000, 12500, 6000, 1500])
+    expect(profitCents).toBe(100000 - 9500 - 6542 - 28000)
+
+    saveCost({ ...cost, year: 2051, label: 'Webseite', basis: 'year', amount: 7000 })
+    copyCosts(2051)
+    copyCosts(2051)
+    expect(listCosts(2051).map((row) => [row.label, row.amount])).toEqual([
+      ['Webseite', 7000],
+      ['Bettenpauschale', 2000],
+      ['Verwaltung', 1250],
+      ['Wäsche', 1500]
+    ])
   })
 })

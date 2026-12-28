@@ -45,6 +45,10 @@ export type RentalStayDto = RentalStayInput & {
   blockedAt: string | null
   /** What the guest pays, to the cent; null while the booking has no price */
   grossCents: number | null
+  /** The part of the price charged for pets; null while not entered */
+  petFeeCents: number | null
+  /** Kurbeitrag entered or read from a confirmation; null: by the unit's rates */
+  taxCents: number | null
   /** Nights still blocked in other channels although the booking moved away or was cancelled */
   releases: RentalRelease[]
 } & RentalStayDetails
@@ -247,6 +251,20 @@ export function channelsToBlock(
   return BLOCKABLE_CHANNELS.filter((channel) => channel !== own && unitChannels.includes(channel))
 }
 
+/**
+ * What the guest transfers to the house: everything, or - where the portal collects the stay
+ * itself - only the Kurbeitrag and the pets' surcharge.
+ */
+export function transferCents(
+  channel: RentalChannel,
+  amounts: { grossCents: number | null; petFeeCents: number | null; taxCents: number | null }
+): number {
+  const tax = amounts.taxCents ?? 0
+  return COMMISSION_CHANNELS.includes(channel)
+    ? tax + (amounts.petFeeCents ?? 0)
+    : tax + (amounts.grossCents ?? 0)
+}
+
 /** Channels where the guest pays the house, not the channel: they get a payment due date */
 export const SELF_PAID_CHANNELS: readonly RentalChannel[] = ['direct', 'website', 'feratel']
 
@@ -377,6 +395,15 @@ export function guestAddressLine(
     .join(', ')
 }
 
+/** Parts of what a guest pays, apart from the price; left out: unchanged */
+export const RentalPriceParts = z.object({
+  /** The part of the price charged for pets */
+  petFeeCents: Cents.optional(),
+  /** Kurbeitrag; null: by the unit's rates */
+  taxCents: Cents.optional()
+})
+export type RentalPriceParts = z.infer<typeof RentalPriceParts>
+
 /** What a booking is made of in the rental edition: unit, stay, guest, price */
 export const RentalBookingInput = z.object({
   venueId: z.number().int().positive(),
@@ -387,7 +414,8 @@ export const RentalBookingInput = z.object({
   status: z.enum(['pending', 'confirmed']),
   /** What the guest pays (gross), in cents; null = from the unit's price list */
   priceCents: z.number().int().min(0).max(100_000_000).nullable(),
-  notes: z.string().trim().max(4000)
+  notes: z.string().trim().max(4000),
+  parts: RentalPriceParts.optional()
 })
 export type RentalBookingInput = z.infer<typeof RentalBookingInput>
 
@@ -545,6 +573,14 @@ CREATE TABLE IF NOT EXISTS rental_block (
   reason TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS rental_block_venue_idx ON rental_block (venue_id, from_day);
+CREATE TABLE IF NOT EXISTS rental_cost (
+  id INTEGER PRIMARY KEY NOT NULL,
+  year INTEGER NOT NULL,
+  label TEXT NOT NULL COLLATE NOCASE,
+  basis TEXT NOT NULL,
+  amount INTEGER NOT NULL CHECK (amount >= 0)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rental_cost_label_idx ON rental_cost (year, label);
 CREATE TABLE IF NOT EXISTS rental_feed (
   id INTEGER PRIMARY KEY NOT NULL,
   venue_id INTEGER NOT NULL REFERENCES venue(id) ON DELETE CASCADE,
@@ -585,7 +621,10 @@ CREATE TABLE IF NOT EXISTS rental_feed_cache (
     price_gross_cents: 'INTEGER',
     releases: "TEXT NOT NULL DEFAULT '[]'",
     // the departure the unit was cleaned after; another departure is to be cleaned again
-    cleaned_for: 'TEXT'
+    cleaned_for: 'TEXT',
+    // 2026.12.11: the pets' part of the price, and a Kurbeitrag other than by the unit's rates
+    pet_fee_cents: 'INTEGER',
+    tax_cents: 'INTEGER'
   })
   // Bookings of the portal its calendar had, and those that went missing from it (JSON, keys)
   addMissingColumns(sqlite, 'rental_feed_cache', {

@@ -8,6 +8,7 @@ import { PortalGaps } from '@/components/rental/PortalGaps'
 import { PortalLosses } from '@/components/rental/PortalLosses'
 import { CHANNEL_LABELS } from '@/components/rental/stayForm'
 import type { Period } from '../../../../main/rental/availability'
+import { RefillBookings } from '@/components/rental/RefillBookings'
 import { UnitName } from '@/components/rental/UnitDot'
 import { unitTint, useUnitColor } from '@/components/rental/unitColor'
 import {
@@ -93,6 +94,8 @@ export default function RentalTodayPage() {
       </header>
 
       {setup && <FirstSteps setup={setup} onBook={() => setPrefill({})} />}
+
+      <RefillBookings />
 
       <PortalLosses />
 

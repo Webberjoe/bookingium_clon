@@ -64,7 +64,7 @@ test('a booking on one screen, its to-dos, and pages without music words', async
       timeout: 15_000
     })
     await expect(page.getByText('Bezahlt über Booking.com')).toBeVisible()
-    await expect(page.getByText('240,00 €')).toBeVisible()
+    await expect(page.getByTestId('cost-breakdown')).toContainText('240,00 €')
     const arrival = page.getByRole('checkbox', { name: /Ankunftszeit vereinbart/ })
     await arrival.check()
     await expect(arrival).toBeChecked()

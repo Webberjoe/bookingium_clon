@@ -109,6 +109,7 @@ export const ALIAS_KEYS: Readonly<Record<string, readonly AliasKey[]>> = {
   rental_unit: [{ columns: ['venue_id'] }],
   rental_guest: [{ columns: ['band_id'] }],
   rental_feed: [{ columns: ['venue_id', 'channel'] }],
+  rental_cost: [{ columns: ['year', 'label'], nocase: ['label'] }],
   event_ticket_quota: [{ columns: ['deal_memo_id'] }],
   ticket_report: [{ columns: ['deal_memo_id', 'report_date'] }],
   event_step_done: [{ columns: ['deal_memo_id', 'step'] }],

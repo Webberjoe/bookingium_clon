@@ -30,6 +30,7 @@ export const DocumentType = z.enum([
   'invoice',
   'deposit', // receipt or invoice of a prepayment (Vorkasse)
   'settlement', // show settlement, provided by the Veranstalter
+  'booking_confirmation', // Branchenprofil (clone): the original a rental booking was read from
   'label_copy', // #289: a release's label copy (PDF report or Excel template)
   'other'
 ])
@@ -45,6 +46,7 @@ export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
   invoice: t('Rechnung'),
   deposit: t('Vorkasse'),
   settlement: t('Abrechnung'),
+  booking_confirmation: t('Buchungsbestätigung (Original)'),
   label_copy: t('Labelcopy'),
   other: t('Sonstiges')
 }

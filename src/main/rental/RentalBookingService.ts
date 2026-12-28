@@ -8,11 +8,15 @@ import { getSqlite } from '../db'
 import { DealMemoService } from '../services/DealMemoService'
 import { CompanyService } from '../services/CompanyService'
 import { VenueService } from '../services/VenueService'
+import { DocumentService } from '../services/DocumentService'
+import { attachmentFileName, readSourceFile } from '../api/sourceFiles'
+import type { ReceiptSource } from '../api/schemas/receipt.schema'
 import { CreateDealMemoInput } from '../api/schemas/deal_memo.schema'
 import { CreateCompanyInput } from '../api/schemas/company.schema'
 import { CreateVenueInput } from '../api/schemas/venue.schema'
 import {
   bookingBefore,
+  getStay,
   getUnit,
   moveStay,
   saveStay,
@@ -82,7 +86,9 @@ export async function createBooking(
   )
   try {
     saveStay(memo.id, input.stay)
-    if (input.priceCents !== null) setPrice(memo.id, input.priceCents)
+    if (input.priceCents !== null || input.parts) {
+      setPrice(memo.id, input.priceCents ?? getStay(memo.id)!.grossCents, input.parts)
+    }
   } catch (error) {
     await dealMemos().deleteDealMemo(memo.id)
     throw error
@@ -119,6 +125,66 @@ export async function updateBooking(input: {
     ...(autoName ? { name: bookingName(guestName(input.guestId), unitName(input.venueId)) } : {})
   })
   return moveStay(input.dealMemoId, input.stay, before)
+}
+
+/**
+ * Brings a stored booking in line with its confirmation letter: stay, price, Kurbeitrag. Nothing
+ * else changes - notes, ticks, documents and invoices stay, and so does a price the letter lacks.
+ */
+export async function updateFromConfirmation(
+  dealMemoId: number,
+  input: RentalBookingInput
+): Promise<{ id: number; name: string }> {
+  const { venueId, arrival, guestId, stay } = input
+  await updateBooking({ dealMemoId, venueId, arrival, guestId, stay })
+  setPrice(dealMemoId, input.priceCents ?? getStay(dealMemoId)!.grossCents, input.parts)
+  const { name } = getSqlite()
+    .prepare('SELECT name FROM deal_memo WHERE id = ?')
+    .get(dealMemoId) as { name: string }
+  return { id: dealMemoId, name }
+}
+
+/**
+ * Keeps the letter a booking was read from with the booking's documents, once. False when that
+ * fails (the file is gone): the booking itself is stored already.
+ */
+export async function keepOriginal(dealMemoId: number, source: ReceiptSource): Promise<boolean> {
+  try {
+    const documents = container.resolve(DocumentService)
+    const { bytes, fileName } = await readSourceFile(
+      source,
+      ['pdf'],
+      'Bitte eine PDF-Datei wählen.'
+    )
+    const stored = await documents.listByOwner('event', dealMemoId)
+    if (
+      stored.some(
+        (doc) => doc.document_type === 'booking_confirmation' && doc.file_size === bytes.length
+      )
+    ) {
+      return true
+    }
+    const owner = {
+      ownerType: 'event' as const,
+      ownerId: dealMemoId,
+      documentType: 'booking_confirmation' as const
+    }
+    if (source.kind === 'file') {
+      await documents.upload({ ...owner, sourcePath: source.path })
+    } else {
+      await documents.saveFromMail({
+        ...owner,
+        bytes,
+        fileName: (await attachmentFileName(source)) || fileName || 'Buchungsbestätigung.pdf',
+        messageId: source.storeMessageId ?? null,
+        mailAccountId: source.accountId
+      })
+    }
+    return true
+  } catch (error) {
+    console.error('Buchungsbestätigung konnte nicht abgelegt werden:', error)
+    return false
+  }
 }
 
 /**
@@ -274,8 +340,15 @@ export type ConfirmationMatch = ConfirmationDraft & {
   venueId: number | null
   /** A stored guest of the same name (the same town first), null for a new one */
   guestId: number | null
-  /** A booking of the same unit and arrival: probably this one, imported before */
-  duplicate: { id: number; name: string } | null
+  /** A booking of the same unit and arrival, `sameGuest`: this one, imported before */
+  duplicate: {
+    id: number
+    name: string
+    guestId: number
+    sameGuest: boolean
+    channelRef: string
+    childrenAges: number[]
+  } | null
 }
 
 /** A confirmation letter's booking with the unit, guest and booking it matches; nothing stored */
@@ -296,13 +369,28 @@ export function matchConfirmation(text: string): ConfirmationMatch | null {
   )
   const guest =
     sameName.find((row) => row.city.toLowerCase() === draft.guest.city.toLowerCase()) ?? sameName[0]
-  const duplicate = venue
-    ? ((sqlite
+  const same = venue
+    ? (sqlite
         .prepare(
-          `SELECT id, name FROM deal_memo
-           WHERE venue_id = ? AND date = ? AND status != 'cancelled' LIMIT 1`
+          `SELECT d.id, d.name, d.band_id AS guestId, b.name AS guestName FROM deal_memo d
+           JOIN band b ON b.id = d.band_id
+           WHERE d.venue_id = ? AND d.date = ? AND d.status != 'cancelled'
+           ORDER BY b.name = ? COLLATE NOCASE DESC, d.id LIMIT 1`
         )
-        .get(venue.id, draft.arrival) as { id: number; name: string } | undefined) ?? null)
+        .get(venue.id, draft.arrival, draft.guest.name) as
+        | { id: number; name: string; guestId: number; guestName: string }
+        | undefined)
+    : undefined
+  const stored = same ? getStay(same.id) : null
+  const duplicate = same
+    ? {
+        id: same.id,
+        name: same.name,
+        guestId: same.guestId,
+        sameGuest: same.guestName.toLowerCase() === draft.guest.name.toLowerCase(),
+        channelRef: stored?.channelRef ?? '',
+        childrenAges: stored?.childrenAges ?? []
+      }
     : null
   return { ...draft, venueId: venue?.id ?? null, guestId: guest?.id ?? null, duplicate }
 }

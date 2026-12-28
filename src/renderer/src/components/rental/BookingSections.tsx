@@ -18,6 +18,7 @@ import { EntityCombobox } from '@/components/ui/entity-combobox'
 import { InvoiceEditSheet } from '@/components/invoice/InvoiceEditSheet'
 import { InvoiceStatusBadge } from '@/components/invoice/InvoiceStatusBadge'
 import { useEventSteps } from '@/hooks/useEventSteps'
+import { openDocument } from '@/components/documents/documentFiles'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { confirmAction } from '@/lib/confirm'
@@ -26,6 +27,7 @@ import { formatMoney, invoiceNumberLabel } from '@/lib/invoiceLabels'
 import { cn, formatShortDate } from '@/lib/utils'
 import { BookingFields } from './BookingFields'
 import { GuestFields } from './GuestFields'
+import { CostBreakdown } from './CostBreakdown'
 import { NightStrip } from './NightStrip'
 import { UnitName } from './UnitDot'
 import { ConflictNotice, StayWarning } from './StayNotices'
@@ -41,6 +43,8 @@ import {
   type BookingFormValues
 } from './bookingForm'
 import {
+  addDaysIso,
+  transferCents,
   invoicedGross,
   channelsToBlock,
   COMMISSION_CHANNELS,
@@ -55,6 +59,9 @@ import { currentEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 const money = (cents: number): string => formatMoney(cents / 100, 'EUR')
+
+const euros = (cents: number | null): string =>
+  cents === null ? '' : (cents / 100).toFixed(2).replace('.', ',')
 
 /** A section of the booking page: a heading, an optional action, the content */
 export function Section({
@@ -145,6 +152,7 @@ export function BookingChecklist({
   const unit = trpcReact.rental.getUnit.useQuery(booking.venueId ?? 0, {
     enabled: booking.venueId !== null
   }).data
+  const quote = trpcReact.rental.quote.useQuery(booking.id).data
   // A tick flips at once; the stored state takes over once the save is back
   const [flipped, setFlipped] = useState<Record<string, boolean>>({})
   const refresh = (): void => {
@@ -170,6 +178,20 @@ export function BookingChecklist({
   const today = localIsoDate()
   const due = booking.deposits[0]?.dueDate ?? null
   const otherChannels = channelsToBlock(unit?.channels ?? [], stay.channel)
+  // Without a price nobody knows the amount yet
+  const transfer = transferCents(stay.channel, { ...stay, taxCents: quote?.taxCents ?? null })
+  const paid = steps.done.get('deposit')
+  const paymentDetail = (day: string | null): string =>
+    [
+      stay.grossCents !== null || COMMISSION_CHANNELS.includes(stay.channel) ? money(transfer) : '',
+      paid
+        ? t('vermerkt am {{date}}', { date: formatShortDate(paid) })
+        : day
+          ? t('fällig am {{date}}', { date: formatShortDate(day) })
+          : ''
+    ]
+      .filter(Boolean)
+      .join(', ')
   const items: Array<{
     key: string
     label: string
@@ -202,15 +224,10 @@ export function BookingChecklist({
     })
   }
   if (SELF_PAID_CHANNELS.includes(stay.channel)) {
-    const paid = steps.done.get('deposit')
     items.push({
       key: 'paid',
       label: t('Zahlung erhalten'),
-      detail: paid
-        ? t('vermerkt am {{date}}', { date: formatShortDate(paid) })
-        : due
-          ? t('fällig am {{date}}', { date: formatShortDate(due) })
-          : undefined,
+      detail: paymentDetail(due) || undefined,
       done: paid !== undefined,
       late: paid === undefined && due !== null && due < today,
       toggle: (done) => steps.set('deposit', done)
@@ -222,6 +239,19 @@ export function BookingChecklist({
       detail: t('Der Kanal zahlt nach der Abreise aus.'),
       done: true
     })
+    if (transfer > 0) {
+      const day = addDaysIso(booking.date, -(unit?.paymentDaysBefore ?? 7))
+      items.push({
+        key: 'transfer',
+        label: stay.petFeeCents
+          ? t('Kurbeitrag und Aufpreis Haustier erhalten')
+          : t('Kurbeitrag erhalten'),
+        detail: paymentDetail(day),
+        done: paid !== undefined,
+        late: paid === undefined && day < today,
+        toggle: (done) => steps.set('deposit', done)
+      })
+    }
   }
   items.push({
     key: 'arrival',
@@ -473,6 +503,7 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
             <span className="text-muted-foreground tabular-nums"> · {stay.channelRef}</span>
           )}
         </dd>
+        <OriginalConfirmation dealMemoId={booking.id} />
       </dl>
       <div className="mt-3 space-y-2">
         {stay && limits && <StayWarning problems={stayLimitProblems(stay, limits, stay.nights)} />}
@@ -486,6 +517,34 @@ export function StaySection({ booking, stay }: { booking: Booking; stay: RentalS
         )}
       </div>
     </Section>
+  )
+}
+
+/** The confirmation letter the booking was read from, to compare; nothing without one */
+function OriginalConfirmation({ dealMemoId }: { dealMemoId: number }) {
+  const documents = trpcReact.document.listByOwner.useQuery({
+    ownerType: 'event',
+    ownerId: dealMemoId
+  }).data
+  const originals = (documents ?? []).filter((doc) => doc.documentType === 'booking_confirmation')
+  if (originals.length === 0) return null
+  return (
+    <>
+      <dt className="text-muted-foreground">{t('Original')}</dt>
+      <dd className="space-y-1">
+        {originals.map((doc) => (
+          <button
+            key={doc.id}
+            type="button"
+            className="flex items-center gap-1.5 text-left text-primary hover:underline"
+            onClick={() => void openDocument(doc.filePath)}
+          >
+            <FileText className="h-4 w-4 shrink-0" />
+            {doc.displayName ?? doc.fileName}
+          </button>
+        ))}
+      </dd>
+    </>
   )
 }
 
@@ -609,6 +668,8 @@ export function PaymentSection({
 }) {
   const utils = trpcReact.useUtils()
   const [price, setPrice] = useState<string | null>(null)
+  const [petFee, setPetFee] = useState('')
+  const [tax, setTax] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [openInvoiceId, setOpenInvoiceId] = useState<number | null>(null)
   const quote = trpcReact.rental.quote.useQuery(booking.id).data
@@ -690,13 +751,40 @@ export function PaymentSection({
               />
               <span className="text-sm text-muted-foreground">{job ? t('€ netto') : '€'}</span>
             </div>
+            {stay && !job && (
+              <div className="flex flex-wrap gap-4">
+                {stay.pets > 0 && (
+                  <div className="w-44 space-y-1.5">
+                    <Label htmlFor="booking-gross-pets">{t('davon Aufpreis Haustier')}</Label>
+                    <Input
+                      id="booking-gross-pets"
+                      inputMode="decimal"
+                      value={petFee}
+                      onChange={(event) => setPetFee(event.target.value)}
+                    />
+                  </div>
+                )}
+                <div className="w-44 space-y-1.5">
+                  <Label htmlFor="booking-gross-tax">{t('Kurbeitrag (zusätzlich)')}</Label>
+                  <Input
+                    id="booking-gross-tax"
+                    inputMode="decimal"
+                    placeholder={stay.taxCents === null ? euros(quote?.taxCents ?? null) : ''}
+                    value={tax}
+                    onChange={(event) => setTax(event.target.value)}
+                  />
+                </div>
+              </div>
+            )}
             {problem && <p className="text-sm text-destructive">{problem}</p>}
             <SaveCancel
               saving={savePrice.isPending || saveNet.isPending}
               onCancel={() => setPrice(null)}
               onSave={() => {
                 const cents = centsOf(price)
-                if (cents === undefined)
+                const petFeeCents = centsOf(petFee)
+                const taxCents = centsOf(tax)
+                if (cents === undefined || petFeeCents === undefined || taxCents === undefined)
                   return setProblem(t('Preis bitte in Euro, z. B. 840 oder 840,50.'))
                 setProblem(null)
                 if (job) {
@@ -705,38 +793,49 @@ export function PaymentSection({
                     guaranteeAmount: cents === null ? null : cents / 100,
                     guaranteeVatRate: booking.guaranteeVatRate ?? jobVatRate ?? null
                   })
-                } else savePrice.mutate({ dealMemoId: booking.id, grossCents: cents })
+                } else {
+                  savePrice.mutate({
+                    dealMemoId: booking.id,
+                    grossCents: cents,
+                    ...(stay ? { parts: { petFeeCents, taxCents } } : {})
+                  })
+                }
               }}
             />
           </div>
         ) : (
           <div className="flex flex-wrap items-start justify-between gap-3">
+            {stay && !job && gross !== null && (
+              <div className="w-full max-w-sm">
+                <CostBreakdown
+                  channel={stay.channel}
+                  grossCents={gross}
+                  petFeeCents={stay.petFeeCents}
+                  taxCents={quote?.taxCents ?? null}
+                />
+              </div>
+            )}
             <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-              <dt className="text-muted-foreground">{t('Preis')}</dt>
-              <dd className="text-base font-semibold tabular-nums">
-                {gross === null ? t('noch kein Preis') : money(gross)}
-                {job && gross !== null && (
-                  <span className="ml-1.5 text-sm font-normal text-muted-foreground">
-                    {t('netto')}
-                  </span>
-                )}
-                {quote?.totalCents != null && gross !== null && quote.totalCents !== gross && (
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
+              {stay && !job && gross !== null ? (
+                quote?.totalCents != null &&
+                quote.totalCents !== gross && (
+                  <dd className="col-span-2 text-muted-foreground">
                     {t('Preisliste: {{amount}}', { amount: money(quote.totalCents) })}
-                  </span>
-                )}
-              </dd>
-              {quote?.taxCents ? (
+                  </dd>
+                )
+              ) : (
                 <>
-                  <dt className="text-muted-foreground">{t('Kurbeitrag')}</dt>
-                  <dd className="tabular-nums">
-                    {money(quote.taxCents)}{' '}
-                    <span className="text-muted-foreground">
-                      {t('kommt zusätzlich auf die Rechnung')}
-                    </span>
+                  <dt className="text-muted-foreground">{t('Preis')}</dt>
+                  <dd className="text-base font-semibold tabular-nums">
+                    {gross === null ? t('noch kein Preis') : money(gross)}
+                    {job && gross !== null && (
+                      <span className="ml-1.5 text-sm font-normal text-muted-foreground">
+                        {t('netto')}
+                      </span>
+                    )}
                   </dd>
                 </>
-              ) : null}
+              )}
               {booking.deposits[0]?.dueDate &&
                 stay &&
                 SELF_PAID_CHANNELS.includes(stay.channel) && (
@@ -751,9 +850,11 @@ export function PaymentSection({
             ) : (
               <EditButton
                 label={t('Preis ändern')}
-                onClick={() =>
-                  setPrice(gross === null ? '' : (gross / 100).toFixed(2).replace('.', ','))
-                }
+                onClick={() => {
+                  setPrice(euros(gross))
+                  setPetFee(euros(stay?.petFeeCents ?? null))
+                  setTax(euros(stay?.taxCents ?? null))
+                }}
               />
             )}
           </div>

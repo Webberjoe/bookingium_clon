@@ -4,9 +4,11 @@
 
 import { TRPCError } from '@trpc/server'
 import { getSqlite } from '../db'
+import { nextRowId } from '../sync/ids'
+import type { RentalCost, RentalCostInput } from './costs'
 import { listBlocks } from './RentalCalendarService'
 import { bookingPrice, getStay, getUnit, getUnitDetails } from './RentalStayService'
-import { addDaysIso, nightsBetween, quoteStay } from './stay'
+import { addDaysIso, COMMISSION_CHANNELS, netOf, nightsBetween, quoteStay } from './stay'
 
 /** Cleanings not ticked stay on the plan this many days after the departure */
 const OVERDUE_DAYS = 7
@@ -95,6 +97,12 @@ export type UnitReport = {
   stays: number
   revenueCents: number
   commissionCents: number
+  /** Ended portal stays whose commission is not known: too little is taken off */
+  withoutCommission: number
+  /** VAT in the revenue and the fees; 0 for a small business */
+  vatCents: number
+  /** Beds by the unit's description, null while not entered */
+  beds: number | null
   /** Fees of bookings cancelled whose stay would have ended in the year */
   feeCents: number
   /** Ended stays without a price: the revenue is not complete */
@@ -137,6 +145,9 @@ export function yearReport(year: number): RentalReport {
         stays: 0,
         revenueCents: 0,
         commissionCents: 0,
+        withoutCommission: 0,
+        vatCents: 0,
+        beds: getUnitDetails(id).beds,
         feeCents: 0,
         withoutPrice: 0
       }
@@ -169,22 +180,31 @@ export function yearReport(year: number): RentalReport {
     if (!unit || !stay) continue
     const endsHere = booking.departure >= start && booking.departure < end
     if (booking.status === 'cancelled') {
-      if (endsHere) unit.feeCents += stay.cancellationFeeCents ?? 0
+      if (endsHere) {
+        const fee = stay.cancellationFeeCents ?? 0
+        unit.feeCents += fee
+        unit.vatCents += fee - netOf(fee, bookingPrice(booking.id).vatRate)
+      }
       continue
     }
     unit.nights += nightsWithin(booking.arrival, booking.departure)
     if (endsHere) {
-      const { grossCents } = bookingPrice(booking.id)
+      const { grossCents, netCents } = bookingPrice(booking.id)
       unit.stays += 1
       unit.revenueCents += grossCents ?? 0
+      unit.vatCents += (grossCents ?? 0) - (netCents ?? 0)
       unit.commissionCents += stay.commissionCents ?? 0
+      if (stay.commissionCents === null && COMMISSION_CHANNELS.includes(stay.channel)) {
+        unit.withoutCommission += 1
+      }
       if (grossCents === null) unit.withoutPrice += 1
     }
 
     const prices = getUnit(booking.venueId)
-    if (prices.taxAdultNightCents === null) continue
+    if (prices.taxAdultNightCents === null && stay.taxCents === null) continue
     const paying = stay.childrenAges.filter((age) => age >= prices.taxChildFromAge).length
-    for (let day = booking.arrival; day < booking.departure; day = addDaysIso(day, 1)) {
+    for (let night = 0; night < stay.nights; night++) {
+      const day = addDaysIso(booking.arrival, night)
       if (day < start || day >= end) continue
       const month = day.slice(0, 7)
       const key = `${month} ${booking.venueId}`
@@ -199,7 +219,12 @@ export function yearReport(year: number): RentalReport {
       row.adultNights += stay.adults
       row.childNights += paying
       row.freeNights += stay.childrenAges.length - paying
-      row.cents += quoteStay(stay, day, 1, prices).taxCents ?? 0
+      // An entered Kurbeitrag is spread over the nights so that they add up to it
+      row.cents +=
+        stay.taxCents === null
+          ? (quoteStay(stay, day, 1, prices).taxCents ?? 0)
+          : Math.round((stay.taxCents * (night + 1)) / stay.nights) -
+            Math.round((stay.taxCents * night) / stay.nights)
       tax.set(key, row)
     }
   }
@@ -207,4 +232,53 @@ export function yearReport(year: number): RentalReport {
     units: [...units.values()],
     tax: [...tax.values()].sort((a, b) => a.month.localeCompare(b.month))
   }
+}
+
+/** The costs entered for a year */
+export function listCosts(year: number): RentalCost[] {
+  return getSqlite()
+    .prepare('SELECT id, year, label, basis, amount FROM rental_cost WHERE year = ? ORDER BY id')
+    .all(year) as RentalCost[]
+}
+
+export function saveCost({ id, ...cost }: RentalCostInput): void {
+  const sqlite = getSqlite()
+  const taken = sqlite
+    .prepare('SELECT 1 FROM rental_cost WHERE year = ? AND label = ? AND id IS NOT ?')
+    .get(cost.year, cost.label, id)
+  if (taken) {
+    throw new TRPCError({
+      code: 'BAD_REQUEST',
+      message: `„${cost.label}“ gibt es in diesem Jahr schon.`
+    })
+  }
+  if (id === null) {
+    sqlite
+      .prepare(
+        `INSERT INTO rental_cost (id, year, label, basis, amount)
+         VALUES (@id, @year, @label, @basis, @amount)`
+      )
+      .run({ ...cost, id: nextRowId() })
+    return
+  }
+  sqlite
+    .prepare(
+      'UPDATE rental_cost SET label = @label, basis = @basis, amount = @amount WHERE id = @id'
+    )
+    .run({ label: cost.label, basis: cost.basis, amount: cost.amount, id })
+}
+
+export function deleteCost(id: number): void {
+  getSqlite().prepare('DELETE FROM rental_cost WHERE id = ?').run(id)
+}
+
+/** Takes over the costs of the year before that this year does not have yet */
+export function copyCosts(year: number): void {
+  const sqlite = getSqlite()
+  sqlite.transaction(() => {
+    const here = new Set(listCosts(year).map((cost) => cost.label.toLowerCase()))
+    for (const cost of listCosts(year - 1)) {
+      if (!here.has(cost.label.toLowerCase())) saveCost({ ...cost, id: null, year })
+    }
+  })()
 }

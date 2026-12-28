@@ -254,12 +254,15 @@ describe('rental price list', () => {
     const kinds = (today: string) => rentalOpenItems(today, id).map((item) => item.kind)
 
     expect(kinds('2027-09-01')).toEqual(['block'])
-    expect(kinds('2027-10-02')).toEqual(['registration', 'block'])
+    // Booking.com collects the stay; the Kurbeitrag comes from the guest
+    expect(kinds('2027-10-02')).toEqual(['registration', 'block', 'deposit'])
     markStay(id, 'blocked', '2027-09-01')
     markStay(id, 'registered', '2027-10-01')
-    expect(kinds('2027-10-02')).toEqual([])
+    expect(kinds('2027-10-02')).toEqual(['deposit'])
     markStay(id, 'registered', null)
-    expect(kinds('2027-10-02')).toEqual(['registration'])
+    expect(kinds('2027-10-02')).toEqual(['registration', 'deposit'])
+    // Over: an amount only worked out by the unit's rates is not asked for any more
+    expect(kinds('2027-10-06')).toEqual(['registration'])
   })
 
   it('leaves the Meldeschein out where a Verwaltung does it', () => {
