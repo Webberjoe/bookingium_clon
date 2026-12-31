@@ -14,6 +14,7 @@ import { relationRouter } from './routers/relation.router'
 import { dealMemoRouter } from './routers/deal_memo.router'
 import { rentalRouter } from './routers/rental.router'
 import { constructionRouter } from './routers/construction.router'
+import { financeRouter } from './routers/finance.router'
 import { itineraryRouter } from './routers/itinerary.router'
 import { hotelRouter } from './routers/hotel.router'
 import { documentRouter } from './routers/document.router'
@@ -84,6 +85,7 @@ export const router = t.router({
   // Branchenprofil (clone): stays of the rental edition
   rental: rentalRouter,
   construction: constructionRouter,
+  finance: financeRouter,
   itinerary: itineraryRouter,
   hotel: hotelRouter,
   release: releaseRouter,

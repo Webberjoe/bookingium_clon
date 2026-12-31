@@ -34,6 +34,9 @@ import {
   type ReceiptDto,
   type ReceiptSource
 } from '../../../../main/api/schemas/receipt.schema'
+import { ExpenseKindField } from '@/components/finance/ExpenseKindField'
+import { useStaffAccess } from '@/hooks/useStaffAccess'
+import type { ExpenseKind } from '../../../../main/finance/finance'
 import { fieldsOf, formStateOf, formStateOfReceipt, type ReceiptFormState } from './receiptForm'
 import { t } from '../../../../main/i18n/translate'
 
@@ -68,6 +71,19 @@ export function ReceiptDialog({
   const [draft, setDraft] = useState<ReceiptDraft | null>(null)
   const [state, setState] = useState<ReceiptFormState | null>(null)
   const [creatingCompany, setCreatingCompany] = useState(false)
+  // Branchenprofil (clone): what it is spent on, for the Auswertung; undefined: not touched
+  const { locked } = useStaffAccess()
+  const [kind, setKind] = useState<ExpenseKind | null | undefined>(undefined)
+  const storedKind = trpcReact.finance.receiptKind.useQuery(receipt?.id ?? 0, {
+    enabled: open && !locked && receipt != null
+  }).data
+  const saveKind = trpcReact.finance.setKind.useMutation({
+    onSettled: () => void utils.finance.invalidate(),
+    onError: (error) =>
+      void toast.error(t('Kostenart konnte nicht gespeichert werden'), {
+        description: error.message
+      })
+  })
 
   const read = trpcReact.receipt.read.useMutation({
     onSuccess: (result) => {
@@ -92,6 +108,10 @@ export function ReceiptDialog({
   })
 
   const done = (saved: ReceiptDto, message: string) => {
+    if (kind !== undefined) {
+      saveKind.mutate({ receiptId: saved.id, companyId: null, name: '', kind })
+    }
+    void utils.finance.invalidate()
     void utils.receipt.invalidate()
     toast.success(message, { description: saved.fileName })
     onSaved?.(saved)
@@ -152,6 +172,7 @@ export function ReceiptDialog({
     if (startedFor.current === key) return
     startedFor.current = key
     setDraft(null)
+    setKind(undefined)
     setState(receipt ? formStateOfReceipt(receipt) : null)
     if (source) read.mutate(source)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opened file or receipt
@@ -340,6 +361,14 @@ export function ReceiptDialog({
                   onChange={(e) => set({ supplierName: e.target.value })}
                 />
               </div>
+              {!locked && (
+                <div className="col-span-2">
+                  <ExpenseKindField
+                    value={kind === undefined ? (storedKind ?? null) : kind}
+                    onChange={setKind}
+                  />
+                </div>
+              )}
               <div className="col-span-2">
                 <Label htmlFor="receipt-reference" className="mb-1 block">
                   {t('Rechnungs- / Belegnummer')}

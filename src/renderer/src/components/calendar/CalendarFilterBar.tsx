@@ -22,11 +22,15 @@ export function CalendarFilterBar({
   const subscriptions = trpcReact.calendar.listSubscriptions.useQuery()
   const bands = trpcReact.band.getListItems.useQuery()
   const tours = trpcReact.dealMemo.listTours.useQuery()
+  // Branchenprofil (clone): the construction edition's projects
+  const construction = isModuleShown('construction')
+  const projects = trpcReact.construction.overview.useQuery(undefined, { enabled: construction })
 
   const sourceOptions: MultiSelectOption[] = [
     { value: 'events', label: t('Events') },
     // Branchenprofil (clone)
     ...(isModuleShown('agency') ? [{ value: 'agency', label: t('Agenturbuchungen') }] : []),
+    ...(construction ? [{ value: 'site', label: t('Vorgänge und Fristen') }] : []),
     { value: 'appointments', label: t('Termine') },
     { value: 'followUps', label: t('Wiedervorlagen') },
     ...(subscriptions.data ?? [])
@@ -64,6 +68,20 @@ export function CalendarFilterBar({
           placeholder={t('Alle Bands')}
           searchPlaceholder={t('Band suchen…')}
         />
+        {construction && (
+          <MultiSelect
+            aria-label={t('Projekte anzeigen')}
+            className="w-56"
+            value={filter.projects}
+            onChange={(selected) => onChange({ ...filter, projects: selected })}
+            options={(projects.data ?? []).map((project) => ({
+              value: String(project.id),
+              label: project.name
+            }))}
+            placeholder={t('Alle Projekte')}
+            searchPlaceholder={t('Projekt suchen…')}
+          />
+        )}
         {isFieldShown('project') && (
           <MultiSelect
             aria-label={t('Touren anzeigen')}

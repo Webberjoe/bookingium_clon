@@ -24,7 +24,9 @@ export function NoteDialog({
   /** The project a new note starts with; null on the page of all notes */
   projectId?: number | null
   note: Note | null
-  preset?: Partial<Pick<NoteInput, 'taskId' | 'costId' | 'partyId' | 'todo'>>
+  preset?: Partial<
+    Pick<NoteInput, 'taskId' | 'costId' | 'partyId' | 'companyId' | 'customerId' | 'todo'>
+  >
   onClose: () => void
 }) {
   const [form, setForm] = useState<NoteInput>({
@@ -39,6 +41,8 @@ export function NoteDialog({
     taskId: note?.taskId ?? null,
     costId: note?.costId ?? null,
     partyId: note?.partyId ?? null,
+    companyId: note?.companyId ?? null,
+    customerId: note?.customerId ?? null,
     ...preset
   })
   const [problem, setProblem] = useState<string | null>(null)
@@ -47,13 +51,15 @@ export function NoteDialog({
   const linked = trpcReact.construction.project.useQuery(form.projectId ?? 0, {
     enabled: form.projectId !== null
   }).data
+  const companies = trpcReact.company.getListItems.useQuery().data ?? []
+  const customers = trpcReact.band.getListItems.useQuery().data ?? []
   const after = useAfterChange(onClose)
   const save = trpcReact.construction.saveNote.useMutation(after)
   const remove = trpcReact.construction.deleteNote.useMutation(after)
   const set = (changes: Partial<NoteInput>): void => setForm({ ...form, ...changes })
 
   const link = (
-    key: 'taskId' | 'costId' | 'partyId',
+    key: 'taskId' | 'costId' | 'partyId' | 'companyId' | 'customerId',
     label: string,
     entries: ReadonlyArray<{ id: number; name: string }>
   ): React.ReactNode => (
@@ -73,7 +79,7 @@ export function NoteDialog({
   return (
     <EntryDialog
       title={note ? t('Notiz ändern') : t('Neue Notiz')}
-      description={t('Verknüpft erscheint sie auch beim Vorgang, bei den Kosten oder der Stelle.')}
+      description={t('Eine Notiz erscheint überall dort, womit sie verknüpft ist.')}
       problem={problem}
       saving={save.isPending || remove.isPending}
       onSave={() => {
@@ -121,7 +127,14 @@ export function NoteDialog({
             value={form.projectId}
             // What is linked belongs to the project before
             onChange={(value) =>
-              set({ projectId: value, taskId: null, costId: null, partyId: null })
+              set({
+                projectId: value,
+                taskId: null,
+                costId: null,
+                partyId: null,
+                // A project brings its Auftraggeber along
+                customerId: value === null ? form.customerId : null
+              })
             }
             options={(projects.data ?? []).map((project) => ({
               value: project.id,
@@ -157,6 +170,11 @@ export function NoteDialog({
           {link('partyId', t('Beteiligte'), linked.parties)}
         </div>
       )}
+      <div className="grid gap-4 sm:grid-cols-2">
+        {/* Someone involved stands for their company already */}
+        {form.partyId === null && link('companyId', t('Firma'), companies)}
+        {form.projectId === null && link('customerId', t('Auftraggeber'), customers)}
+      </div>
     </EntryDialog>
   )
 }

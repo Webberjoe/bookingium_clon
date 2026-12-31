@@ -22,7 +22,8 @@ export function EntryDialog({
   onSave,
   onClose,
   onDelete,
-  deleteQuestion,
+  deleteQuestion = '',
+  saveLabel = t('Speichern'),
   children
 }: {
   title: string
@@ -33,7 +34,8 @@ export function EntryDialog({
   onClose: () => void
   /** Only for a stored entry */
   onDelete?: () => void
-  deleteQuestion: string
+  deleteQuestion?: string
+  saveLabel?: string
   children: React.ReactNode
 }) {
   return (
@@ -72,7 +74,7 @@ export function EntryDialog({
               {t('Abbrechen')}
             </Button>
             <Button type="submit" disabled={saving}>
-              {t('Speichern')}
+              {saveLabel}
             </Button>
           </DialogFooter>
         </form>

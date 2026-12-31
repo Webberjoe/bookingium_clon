@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { Label } from '@/components/ui/label'
+import { MultiSelect } from '@/components/ui/multi-select'
 import { SearchableSelect } from '@/components/ui/searchable-select'
 import { localIsoDate } from '@/lib/followUps'
 import { trpcReact } from '@/lib/trpc'
@@ -31,8 +32,10 @@ export function TaskDialog({
     plannedEnd: task?.plannedEnd ?? '',
     actualStart: task?.actualStart ?? '',
     actualEnd: task?.actualEnd ?? '',
+    expectedStart: task?.expectedStart ?? '',
+    expectedEnd: task?.expectedEnd ?? '',
     progress: String(task?.progress ?? 0),
-    predecessorId: task?.predecessorId ?? null,
+    predecessorIds: task?.predecessorIds ?? [],
     partyId: task?.partyId ?? null
   })
   const [problem, setProblem] = useState<string | null>(null)
@@ -64,6 +67,9 @@ export function TaskDialog({
       // A milestone is reached on one day
       actualStart: (form.milestone ? form.actualEnd : form.actualStart) || null,
       actualEnd,
+      expectedStart: (!form.actualStart && form.expectedStart) || null,
+      // A milestone is expected on one day, too
+      expectedEnd: (form.milestone ? form.expectedStart : form.expectedEnd) || null,
       progress: form.milestone && !actualEnd ? 0 : progress
     }
     const wrong = taskProblem(input)
@@ -72,11 +78,19 @@ export function TaskDialog({
     save.mutate(input)
   }
   const date = (
-    key: 'plannedStart' | 'plannedEnd' | 'actualStart' | 'actualEnd',
-    label: string
+    key:
+      | 'plannedStart'
+      | 'plannedEnd'
+      | 'expectedStart'
+      | 'expectedEnd'
+      | 'actualStart'
+      | 'actualEnd',
+    label: string,
+    hint?: string
   ) => (
     <TextField
       label={label}
+      hint={hint}
       type="date"
       value={form[key]}
       onChange={(day) => set({ [key]: day })}
@@ -117,6 +131,8 @@ export function TaskDialog({
         <div className="grid gap-4 sm:grid-cols-2">
           {date('plannedStart', t('Soll'))}
           {date('actualEnd', t('Erreicht am'))}
+          {!form.actualEnd &&
+            date('expectedStart', t('Erwartet am'), t('Nur wenn es vom Soll abweicht'))}
         </div>
       ) : (
         <>
@@ -125,6 +141,13 @@ export function TaskDialog({
             {date('plannedEnd', t('Soll: Ende'))}
             {date('actualStart', t('Ist: Beginn'))}
             {date('actualEnd', t('Ist: Ende'))}
+            {!form.actualEnd && !form.actualStart && date('expectedStart', t('Erwartet: Beginn'))}
+            {!form.actualEnd &&
+              date(
+                'expectedEnd',
+                t('Erwartet: Ende'),
+                t('Leer lassen, wenn es so lange dauert wie geplant')
+              )}
           </div>
           {!form.actualEnd && (
             <TextField
@@ -142,14 +165,13 @@ export function TaskDialog({
       )}
       <div className="space-y-1.5">
         <Label htmlFor={`${id}-before`}>{t('Beginnt nach')}</Label>
-        <SearchableSelect
+        <MultiSelect
           id={`${id}-before`}
-          value={form.predecessorId}
-          onChange={(predecessorId) => set({ predecessorId })}
+          value={form.predecessorIds.map(String)}
+          onChange={(ids) => set({ predecessorIds: ids.map(Number) })}
           options={data.tasks
             .filter((other) => other.id !== task?.id)
-            .map((other) => ({ value: other.id, label: other.name, hint: other.phase }))}
-          noneLabel={t('Keinem anderen Vorgang')}
+            .map((other) => ({ value: String(other.id), label: other.name }))}
           placeholder={t('Keinem anderen Vorgang')}
         />
       </div>

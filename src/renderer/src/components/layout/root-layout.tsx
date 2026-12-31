@@ -13,6 +13,7 @@ import { Outlet, useNavigate, useRouter, useRouterState } from '@tanstack/react-
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bell, Download, Mail } from 'lucide-react'
+import { SampleDataBar } from './SampleDataBar'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import SearchButton from '@/components/ui/search-command-button'
@@ -129,6 +130,7 @@ export default function RootLayout() {
           frame instead of widening the window and squeezing the sidebar */}
       <AppSidebar collapsible="none" collapsed={collapsed} className="shrink-0" />
       <SidebarInset className="min-h-0 min-w-0">
+        {window.api.isSampleData() && <SampleDataBar />}
         <header className="flex h-16 shrink-0 items-center gap-4 border-b px-4">
           <div className="flex min-w-0 items-center gap-2">
             <SidebarToggle collapsed={collapsed} onToggle={toggleSidebar} />

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { BrickWall, CalendarRange, Coins, Users } from 'lucide-react'
+import { Link } from '@tanstack/react-router'
+import { BrickWall, Building2, CalendarRange, Coins, UserRound, Users } from 'lucide-react'
 import { ChoiceButtons } from '@/components/rental/BookingFields'
 import { Input } from '@/components/ui/input'
 import { SearchableSelect } from '@/components/ui/searchable-select'
@@ -11,6 +12,9 @@ import { t } from '../../../../main/i18n/translate'
 import { useAfterChange } from './useAfterChange'
 import { BAD_TEXT, NOTE_KIND_LABELS, shortDay, type ProjectTab } from './labels'
 import { groupNotes, type NoteView } from './noteGroups'
+
+const ABOUT =
+  'mt-1 inline-flex items-center gap-1.5 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export type NoteLink = { tab: ProjectTab; note: Note }
 
@@ -39,7 +43,16 @@ export function Notes({
   const shown = notes.filter(
     (note) =>
       (kind === null || note.kind === kind) &&
-      [note.title, note.text, note.projectName, note.taskName, note.costName, note.partyName]
+      [
+        note.title,
+        note.text,
+        note.projectName,
+        note.taskName,
+        note.costName,
+        note.partyName,
+        note.companyName,
+        note.customerName
+      ]
         .join('\n')
         .toLowerCase()
         .includes(words)
@@ -186,12 +199,28 @@ function NoteEntry({
                   key={tab}
                   type="button"
                   onClick={() => onLink({ tab, note })}
-                  className="mt-1 inline-flex items-center gap-1.5 rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={ABOUT}
                 >
                   <Icon aria-hidden className="h-3.5 w-3.5" />
                   {text}
                 </button>
               )
+          )}
+          {note.companyId !== null && (
+            <Link
+              to="/companies/$companyId"
+              params={{ companyId: String(note.companyId) }}
+              className={ABOUT}
+            >
+              <Building2 aria-hidden className="h-3.5 w-3.5" />
+              {note.companyName}
+            </Link>
+          )}
+          {note.customerId !== null && (
+            <Link to="/band/$bandId" params={{ bandId: String(note.customerId) }} className={ABOUT}>
+              <UserRound aria-hidden className="h-3.5 w-3.5" />
+              {note.customerName}
+            </Link>
           )}
         </div>
       </div>

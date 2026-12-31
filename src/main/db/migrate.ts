@@ -8,6 +8,7 @@ import { schema } from './schema'
 import { dropSyncTriggers } from '../sync/store'
 import { ensureRentalTables } from '../rental/stay'
 import { ensureConstructionTables } from '../construction/tables'
+import { ensureFinanceTables } from '../finance/FinanceService'
 
 let migrationsFolderOverride: string | null = null
 
@@ -219,6 +220,7 @@ export function runMigrations(options: RunMigrationsOptions = {}): void {
     // Branchenprofil (clone): the clone's own tables, outside the main app's numbered migrations
     ensureRentalTables(sqlite)
     ensureConstructionTables(sqlite)
+    ensureFinanceTables(sqlite)
     const violations = sqlite.pragma('foreign_key_check') as unknown[]
     if (violations.length > 0) {
       throw new Error(`Migration left ${violations.length} foreign key violation(s)`)
@@ -239,6 +241,7 @@ export function migrateOtherDatabase(sqlite: Database.Database): void {
     migrate(drizzle(sqlite, { schema }), { migrationsFolder })
     ensureRentalTables(sqlite)
     ensureConstructionTables(sqlite)
+    ensureFinanceTables(sqlite)
     const violations = sqlite.pragma('foreign_key_check') as unknown[]
     if (violations.length > 0) {
       throw new Error(`Migration left ${violations.length} foreign key violation(s)`)

@@ -10,7 +10,7 @@ import { migrateDatabase } from './app/migrateDatabase'
 import { checkForUpdates, startUpdates } from './app/updates'
 import { setUpReminders } from './app/reminders'
 import { setUpLanguage } from './app/language'
-import { setUpEdition } from './app/edition'
+import { isSampleData, setUpEdition } from './app/edition'
 import { keepInTray, setUpTray } from './app/tray'
 import {
   createMainWindow,
@@ -52,11 +52,11 @@ if (process.env.BOOKINGIUM_USER_DATA) {
 } else {
   app.setPath('userData', join(app.getPath('appData'), 'bookingium-branchen'))
 }
+// Branchenprofil (clone): the industry and its own data folder; everything below reads userData
+setUpEdition()
 startErrorLogging()
 // #254: the UI language of this computer, before any window loads
 setUpLanguage()
-// Branchenprofil (clone): the industry this computer's UI is set up for
-setUpEdition()
 // One app per data folder: a second one would open the same database and mail
 // store. The lock is taken per userData, so tests with their own folder still run
 // next to the app. A second start brings the running window to the front instead.
@@ -128,7 +128,8 @@ app.whenReady().then(async () => {
   // Demo data belongs to development and the e2e app, which both run unpackaged.
   // An installed app starts with an empty database.
   // BOOKINGIUM_NO_SEED=1: an empty database like an installed app (e2e of the first start)
-  if (!app.isPackaged && process.env.BOOKINGIUM_NO_SEED !== '1') {
+  // Branchenprofil (clone): the sample data folder is filled everywhere
+  if (isSampleData() || (!app.isPackaged && process.env.BOOKINGIUM_NO_SEED !== '1')) {
     await seedDatabase().catch((error) => {
       console.error('Database seeding failed:', error)
     })
@@ -159,11 +160,14 @@ app.whenReady().then(async () => {
   createMainWindow()
   // Automatic backups: checked after startup, then hourly; each run copies in the background
   // #54: the key of password-encrypted backups is sealed by the system between runs
-  container.resolve(BackupService).start(app.getVersion(), {
-    available: () => safeStorage.isEncryptionAvailable(),
-    seal: (plain) => safeStorage.encryptString(plain).toString('base64'),
-    open: (sealed) => safeStorage.decryptString(Buffer.from(sealed, 'base64'))
-  })
+  // Branchenprofil (clone): sample data needs none
+  if (!isSampleData()) {
+    container.resolve(BackupService).start(app.getVersion(), {
+      available: () => safeStorage.isEncryptionAvailable(),
+      seal: (plain) => safeStorage.encryptString(plain).toString('base64'),
+      open: (sealed) => safeStorage.decryptString(Buffer.from(sealed, 'base64'))
+    })
+  }
   // #49: the installed app updates itself from GitHub Releases (installed when it closes)
   startUpdates()
   startMailClient()

@@ -102,8 +102,17 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'construction'
     ],
     hiddenFields: ['ticketPrices', 'posters', 'bandProfile', 'genres'],
-    // Heute, Kalender, Aufträge, Kunden, Rechnungen, Einsatzorte, Einstellungen
-    mainRoutes: ['/', '/calendar', '/events', '/band', '/invoices', '/clubs', '/settings']
+    // Heute, Kalender, Aufträge, Kunden, Rechnungen, Auswertung, Einsatzorte, Einstellungen
+    mainRoutes: [
+      '/',
+      '/calendar',
+      '/events',
+      '/band',
+      '/invoices',
+      '/reports',
+      '/clubs',
+      '/settings'
+    ]
   },
   // Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft für einen Zeitraum
   rental: {
@@ -126,8 +135,17 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'construction'
     ],
     hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile', 'genres'],
-    // Heute, Belegungsplan, Buchungen, Gäste, Rechnungen, Unterkünfte, Einstellungen
-    mainRoutes: ['/', '/occupancy', '/events', '/band', '/invoices', '/clubs', '/settings']
+    // Heute, Belegungsplan, Buchungen, Gäste, Rechnungen, Auswertung, Unterkünfte, Einstellungen
+    mainRoutes: [
+      '/',
+      '/occupancy',
+      '/events',
+      '/band',
+      '/invoices',
+      '/reports',
+      '/clubs',
+      '/settings'
+    ]
   },
   // Bauprojekte: the general edition's jobs as projects, plus the module construction
   construction: {
@@ -151,7 +169,7 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
     ],
     // project: the tour field; here the job itself is the project
     hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile', 'genres'],
-    // Heute, Kalender, Projekte, Notizen, Organisation, Auftraggeber, Rechnungen, Baustellen
+    // Heute, Kalender, Projekte, Notizen, Organisation, Auftraggeber, Rechnungen, Auswertung, Baustellen
     mainRoutes: [
       '/',
       '/calendar',
@@ -159,7 +177,9 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       '/notes',
       '/organisation',
       '/band',
+      '/companies',
       '/invoices',
+      '/reports',
       '/clubs',
       '/settings'
     ]

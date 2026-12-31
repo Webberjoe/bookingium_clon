@@ -23,7 +23,8 @@ import ProductionPage from '@/pages/ProductionPage'
 import ProductionDetailPage from '@/pages/ProductionDetailPage'
 import { isProductionTab, type ProductionTab } from '@/components/production/productionFormat'
 import AvailabilityPage from '@/pages/AvailabilityPage'
-import ReportPage from '@/pages/ReportPage'
+import FinancePage from '@/pages/FinancePage'
+import { validateFinanceSearch } from '@/components/finance/filterState'
 import EventPage from '@/pages/EventPage'
 import EventHubPage from '@/pages/EventHubPage'
 import BandDetailPage from '@/pages/BandDetailPage'
@@ -75,6 +76,7 @@ import RentalUnitsPage from '@/pages/rental/RentalUnitsPage'
 import RentalUnitPage from '@/pages/rental/RentalUnitPage'
 import ConstructionProjectPage from '@/pages/construction/ConstructionProjectPage'
 import NotesPage from '@/pages/construction/NotesPage'
+import ProjectReportPrintPage from '@/pages/construction/ProjectReportPrintPage'
 import OrganisationPage from '@/pages/construction/OrganisationPage'
 import { isProjectTab, type ProjectTab } from '@/components/construction/labels'
 import GeneralJobPage from '@/pages/general/GeneralJobPage'
@@ -212,7 +214,8 @@ const availabilityRoute = createRoute({
 const reportRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.reports.path,
-  component: ReportPage
+  validateSearch: validateFinanceSearch,
+  component: FinancePage
 })
 
 const clubRoute = createRoute({
@@ -424,6 +427,13 @@ const letterPrintRoute = createRoute({
   component: EditionLetterPrintPage
 })
 
+// Branchenprofil (clone): the construction edition's Projektbericht
+const projectReportRoute = createRoute({
+  getParentRoute: () => printLayoutRoute,
+  path: '/events/$eventId/report/print',
+  component: ProjectReportPrintPage
+})
+
 const offerPrintRoute = createRoute({
   getParentRoute: () => printLayoutRoute,
   path: '/events/$eventId/offer/print',
@@ -494,6 +504,7 @@ const routeTree = rootRoute.addChildren([
     contractPrintRoute,
     offerPrintRoute,
     letterPrintRoute,
+    projectReportRoute,
     managementContractPrintRoute,
     bandAgreementPrintRoute
   ]),

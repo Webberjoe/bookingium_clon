@@ -96,6 +96,8 @@ function Branch({ party, ...props }: ChartProps & { party: Party }) {
 
 function Place({ party, duties, onOpen, onAdd }: Omit<ChartProps, 'parties'> & { party: Party }) {
   const lines = duties?.(party) ?? []
+  const phone = party.phone || party.companyPhone
+  const email = party.email || party.companyEmail
   return (
     <div className="group relative w-56 rounded-lg border bg-card">
       <button
@@ -110,8 +112,8 @@ function Place({ party, duties, onOpen, onAdd }: Omit<ChartProps, 'parties'> & {
         {party.companyName && party.companyName !== party.name && (
           <Contact icon={Building2}>{party.companyName}</Contact>
         )}
-        {party.phone && <Contact icon={Phone}>{party.phone}</Contact>}
-        {party.email && <Contact icon={Mail}>{party.email}</Contact>}
+        {phone && <Contact icon={Phone}>{phone}</Contact>}
+        {email && <Contact icon={Mail}>{email}</Contact>}
         {lines.length > 0 && (
           <span className="mt-2 block space-y-0.5 border-t pt-2 text-[13px] leading-5">
             {lines.map((line) => (

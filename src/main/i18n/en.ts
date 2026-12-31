@@ -47,6 +47,7 @@ import { settingsEn } from './en/settingsEn'
 import { editionEn } from './en/editionEn'
 import { rentalEn } from './en/rentalEn'
 import { constructionEn } from './en/constructionEn'
+import { financeEn } from './en/financeEn'
 import { settlementEn } from './en/settlementEn'
 import { staffEn } from './en/staffEn'
 import { shortcutsHelpEn } from './en/shortcutsHelpEn'
@@ -103,7 +104,6 @@ const COMMON: Record<string, string> = {
   'Konnte nicht geladen werden': 'Could not be loaded',
   'Erneut versuchen': 'Try again',
   // date-fns pattern for a short date
-  'dd.MM.yyyy': 'dd/MM/yyyy',
   // Fragments inside other texts
   ', zuletzt synchronisiert {{when}}': ', last synchronised {{when}}',
   'seit {{date}} ': 'since {{date}} ',
@@ -180,6 +180,7 @@ export const EN: Readonly<Record<string, string>> = {
   ...editionEn,
   ...rentalEn,
   ...constructionEn,
+  ...financeEn,
   ...settlementEn,
   ...staffEn,
   ...shortcutsHelpEn,

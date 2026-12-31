@@ -29,6 +29,7 @@ import { shareRecords } from '../repositories/staffGrants'
 import { MergeService } from './MergeService'
 import type { StaffGrantEntity } from '../api/schemas/staff.schema'
 import { readdirSync, rmSync } from 'fs'
+import { isExtraWorkspace } from '../app/workspace'
 import { BackupService, backupLocations } from './BackupService'
 import type {
   SyncBriefDto,
@@ -252,6 +253,8 @@ export class SyncService {
   private suggestions(): Promise<SyncFolderDto[]> {
     // e2e runs never look into the real OneDrive of the computer they run on
     if (process.env.BOOKINGIUM_NO_SYNC_DISCOVERY === '1') return Promise.resolve([])
+    // Branchenprofil (clone): the group found would be the other industry's
+    if (isExtraWorkspace()) return Promise.resolve([])
     if (!this.suggested || Date.now() - this.suggested.at > SUGGEST_TTL_MS) {
       const folders = findSyncFolders(cloudRoots(process.env, homedir()))
         .then((found) =>

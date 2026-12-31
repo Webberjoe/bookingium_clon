@@ -685,7 +685,7 @@ DROP TABLE rental_guest_old;`)
   })()
 }
 
-function addMissingColumns(
+export function addMissingColumns(
   sqlite: Database.Database,
   table: string,
   columns: Record<string, string>

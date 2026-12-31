@@ -13,6 +13,13 @@ import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { formatShortDate } from '@/lib/utils'
 import { guestInputOf } from '@/components/rental/bookingForm'
+import { FollowUpButton, RecordFollowUps } from '@/components/follow-ups/RecordFollowUps'
+import { DocumentsPanel } from '@/components/documents/DocumentsPanel'
+import { MailHistoryPanel } from '@/components/mail/MailHistoryPanel'
+import { RecordInvoicesTable } from '@/components/invoice/RecordInvoicesTable'
+import { NotesAbout } from '@/components/construction/NotesAbout'
+import { useHasMailAccount } from '@/hooks/useHasMailAccount'
+import { isModuleShown } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 /** Branchenprofil (clone), rental edition: one guest - contact, notes and every stay */
@@ -23,6 +30,11 @@ export default function RentalGuestPage() {
   const utils = trpcReact.useUtils()
   const guest = trpcReact.rental.getGuest.useQuery(id, { enabled: Number.isInteger(id) })
   const bookings = trpcReact.dealMemo.listByBand.useQuery(id, { enabled: Number.isInteger(id) })
+  const invoices = trpcReact.invoice.listByBand.useQuery(id, { enabled: Number.isInteger(id) })
+  const projectNotes = trpcReact.construction.notesOfCustomer.useQuery(id, {
+    enabled: Number.isInteger(id) && isModuleShown('construction')
+  })
+  const hasMailAccount = useHasMailAccount()
   const [notes, setNotes] = useState<string | null>(null)
   // A new booking (rental) or job (general) for this guest or customer
   const [booking, setBooking] = useState(false)
@@ -59,6 +71,7 @@ export default function RentalGuestPage() {
     )
   }
   const data = guest.data
+  const record = { type: 'band' as const, id: data.id, name: data.name }
   const list = [...(bookings.data ?? [])].sort((a, b) => b.date.localeCompare(a.date))
 
   return (
@@ -76,6 +89,7 @@ export default function RentalGuestPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <h1 className="text-2xl font-bold">{data.name}</h1>
           <div className="flex items-center gap-2">
+            <FollowUpButton record={record} />
             <Button className="gap-1.5" onClick={() => setBooking(true)}>
               <Plus className="h-4 w-4" />
               {t('Neue Buchung für diesen Gast')}
@@ -102,6 +116,7 @@ export default function RentalGuestPage() {
         </div>
       </div>
 
+      <RecordFollowUps record={record} />
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <GuestSection guest={data} />
         <Section
@@ -169,6 +184,28 @@ export default function RentalGuestPage() {
           </ul>
         )}
       </Section>
+
+      {isModuleShown('construction') && (
+        <Section title={t('Notizen zu Projekten')}>
+          <NotesAbout notes={projectNotes.data ?? []} about={{ customerId: data.id }} />
+        </Section>
+      )}
+      <Section title={t('Rechnungen')}>
+        <RecordInvoicesTable
+          label={t('Rechnungen an {{name}}', { name: data.name })}
+          query={invoices}
+          recipient={false}
+          empty={t('Noch keine Rechnung.')}
+        />
+      </Section>
+      <Section title={t('Dokumente')}>
+        <DocumentsPanel ownerType="band" ownerId={data.id} />
+      </Section>
+      {hasMailAccount && (
+        <Section title={t('E-Mails')}>
+          <MailHistoryPanel entityType="band" entityId={data.id} />
+        </Section>
+      )}
 
       <CreateEventWizard
         isOpen={booking}

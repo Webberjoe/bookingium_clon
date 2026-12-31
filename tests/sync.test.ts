@@ -21,6 +21,7 @@ import { join, resolve } from 'path'
 import { tmpdir } from 'os'
 import { schema } from '../src/main/db/schema'
 import { ensureConstructionTables } from '../src/main/construction/tables'
+import { ensureFinanceTables } from '../src/main/finance/FinanceService'
 import { HEARTBEAT_MS, SyncEngine, createGroup } from '../src/main/sync/engine'
 import { prepareJoin } from '../src/main/sync/join'
 import { FolderTransport } from '../src/main/sync/transport'
@@ -320,6 +321,7 @@ describe('two computers', { timeout: 60_000 }, () => {
     const b = openComputer('laptop')
     const project = (c: Computer, name: string, at: string): void => {
       ensureConstructionTables(c.sqlite)
+      ensureFinanceTables(c.sqlite)
       const customer = band(c, `Bauherr ${name}`, company(c, `Bauherr ${name}`))
       const { id } = c.db
         .insert(schema.deal_memo)
@@ -337,11 +339,17 @@ describe('two computers', { timeout: 60_000 }, () => {
         INSERT INTO build_task (id, project_id, name, planned_start, planned_end, party_id, created_at)
           VALUES (1, ${id}, 'Dach', '2041-05-01', '2041-05-02', 1, '${at}'),
                  (2, ${id}, 'Rohbau', '2041-04-01', '2041-04-02', 1, '${at}');
-        UPDATE build_task SET predecessor_id = 2 WHERE id = 1;
+        INSERT INTO build_task_link (id, task_id, before_id, created_at) VALUES (1, 1, 2, '${at}');
         INSERT INTO build_cost (id, project_id, cost_group, name, party_id, created_at)
           VALUES (1, ${id}, 300, 'Dach', 1, '${at}');
+        INSERT INTO build_invoice (id, cost_id, day, number, net_cents, created_at)
+          VALUES (1, 1, '2041-05-02', 'R ${name}', 100, '${at}');
         INSERT INTO build_note (id, project_id, day, kind, title, task_id, cost_id, party_id, created_at)
-          VALUES (1, ${id}, '2041-05-01', 'note', 'Notiz ${name}', 1, 1, 1, '${at}');`)
+          VALUES (1, ${id}, '2041-05-01', 'note', 'Notiz ${name}', 1, 1, 1, '${at}');
+        INSERT INTO receipt (id, supplier_name, file_name, file_path, file_size, created_at)
+          VALUES (1, 'Lieferant ${name}', '${name}', '${name}', 1, '${at}');
+        INSERT INTO expense_kind (id, receipt_id, supplier_name, kind, created_at)
+          VALUES (1, 1, '', 'office', '${at}'), (2, NULL, 'lieferant muster', 'material', '${at}');`)
     }
     project(a, 'Nord', '2026-11-01 09:00:00')
     project(b, 'Süd', '2026-11-01 10:00:00')
@@ -354,10 +362,12 @@ describe('two computers', { timeout: 60_000 }, () => {
         c.sqlite
           .prepare(
             `SELECT d.name AS project, n.title, t.name AS task, before.name AS after,
-                    k.name AS cost, p.name AS party, boss.name AS boss
+                    k.name AS cost, i.number AS invoice, p.name AS party, boss.name AS boss
              FROM build_note n JOIN deal_memo d ON d.id = n.project_id
-             JOIN build_task t ON t.id = n.task_id JOIN build_task before ON before.id = t.predecessor_id
-             JOIN build_cost k ON k.id = n.cost_id JOIN build_party p ON p.id = n.party_id
+             JOIN build_task t ON t.id = n.task_id JOIN build_task_link l ON l.task_id = t.id
+             JOIN build_task before ON before.id = l.before_id
+             JOIN build_cost k ON k.id = n.cost_id JOIN build_invoice i ON i.cost_id = k.id
+             JOIN build_party p ON p.id = n.party_id
              JOIN build_party boss ON boss.id = p.parent_id ORDER BY d.name`
           )
           .all()
@@ -368,10 +378,27 @@ describe('two computers', { timeout: 60_000 }, () => {
           task: 'Dach',
           after: 'Rohbau',
           cost: 'Dach',
+          invoice: `R ${name}`,
           party: `Gewerk ${name}`,
           boss: `Leitung ${name}`
         }))
       )
+    }
+
+    // Each receipt keeps its Kostenart, the supplier both know has one
+    for (const c of [a, b2]) {
+      expect(
+        c.sqlite
+          .prepare(
+            `SELECT coalesce(r.supplier_name, e.supplier_name) AS name, e.kind
+             FROM expense_kind e LEFT JOIN receipt r ON r.id = e.receipt_id ORDER BY name`
+          )
+          .all()
+      ).toEqual([
+        { name: 'Lieferant Nord', kind: 'office' },
+        { name: 'Lieferant Süd', kind: 'office' },
+        { name: 'lieferant muster', kind: 'material' }
+      ])
     }
 
     // An edit arrives, a deleted project takes its rows along on both

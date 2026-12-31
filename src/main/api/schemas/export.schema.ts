@@ -45,6 +45,17 @@ export const ExportListInput = z.object({
 })
 export type ExportListInput = z.infer<typeof ExportListInput>
 
+/** Branchenprofil (clone): a table a page has put together itself (Auswertung) */
+export const ExportTableInput = z.object({
+  name: z.string().trim().min(1).max(200),
+  columns: z
+    .array(z.object({ header: z.string(), kind: z.enum(['text', 'number', 'date', 'money']) }))
+    .min(1),
+  /** Dates as YYYY-MM-DD, amounts in euros */
+  rows: z.array(z.array(z.union([z.string(), z.number(), z.null()])))
+})
+export type ExportTableInput = z.infer<typeof ExportTableInput>
+
 export const ExportResultDto = z.object({
   canceled: z.boolean(),
   // The written file; for all lists the folder holding one file each
