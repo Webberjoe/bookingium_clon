@@ -7,7 +7,7 @@
 import { TRPCError } from '@trpc/server'
 import { getSqlite } from '../db'
 import { nextRowId } from '../sync/ids'
-import { currentEdition } from '../edition/edition'
+import { isJobEdition } from '../edition/edition'
 import { countryCodeOf } from '../einvoice/codes'
 import { localIsoDate } from '../utils/localDate'
 import { defaultVatRate, isSmallBusiness, smallBusinessNote } from '../einvoice/legal'
@@ -847,7 +847,7 @@ export function quoteOf(dealMemoId: number): RentalQuote | null {
  * (general edition) ends the same way: with the day after its last.
  */
 export function listDepartures(): Array<{ dealMemoId: number; departure: string }> {
-  if (currentEdition() === 'general') {
+  if (isJobEdition()) {
     return getSqlite()
       .prepare(
         `SELECT j.deal_memo_id AS dealMemoId, date(j.end_date, '+1 day') AS departure
@@ -967,7 +967,7 @@ export function invoiceLines(dealMemoId: number): {
   periodEndDate: string
   recipientBandId: number
 } | null {
-  if (currentEdition() === 'general') return jobInvoiceLines(dealMemoId)
+  if (isJobEdition()) return jobInvoiceLines(dealMemoId)
   const stay = getStay(dealMemoId)
   if (!stay) return null
   const memo = getSqlite()

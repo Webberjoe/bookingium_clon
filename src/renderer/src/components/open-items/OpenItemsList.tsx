@@ -17,7 +17,7 @@ import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema
 import { localIsoDate } from '@/lib/followUps'
 import { openItemKey, openItemTab, openItemText } from './openItemText'
 import { t } from '../../../../main/i18n/translate'
-import { currentEdition } from '../../../../main/edition/edition'
+import { currentEdition, isJobEdition } from '../../../../main/edition/edition'
 
 /** The row: a link to the event tab, or a checkbox label while selecting */
 function Row({
@@ -104,7 +104,7 @@ export function OpenItemsList({
               className="text-[15px] font-medium underline-offset-4 hover:underline"
             >
               {points[0].eventName}
-              {points[0].bandName && currentEdition() === 'general' && (
+              {points[0].bandName && isJobEdition() && (
                 <span className="font-normal text-muted-foreground"> · {points[0].bandName}</span>
               )}
             </Link>

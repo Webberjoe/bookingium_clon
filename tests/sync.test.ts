@@ -20,6 +20,7 @@ import {
 import { join, resolve } from 'path'
 import { tmpdir } from 'os'
 import { schema } from '../src/main/db/schema'
+import { ensureConstructionTables } from '../src/main/construction/tables'
 import { HEARTBEAT_MS, SyncEngine, createGroup } from '../src/main/sync/engine'
 import { prepareJoin } from '../src/main/sync/join'
 import { FolderTransport } from '../src/main/sync/transport'
@@ -312,6 +313,79 @@ describe('two computers', { timeout: 60_000 }, () => {
     expect(a.sqlite.prepare('SELECT id FROM band WHERE id = ?').get(newB)).toBeTruthy()
     a.sqlite.close()
     b2.sqlite.close()
+  })
+
+  it('carries a building project with its links, also where both have the same ids', async () => {
+    const a = openComputer('buero')
+    const b = openComputer('laptop')
+    const project = (c: Computer, name: string, at: string): void => {
+      ensureConstructionTables(c.sqlite)
+      const customer = band(c, `Bauherr ${name}`, company(c, `Bauherr ${name}`))
+      const { id } = c.db
+        .insert(schema.deal_memo)
+        .values({ name, band_id: customer, date: '2041-05-01', status: 'confirmed' })
+        .returning()
+        .get()
+      // The same id in the same second would count as the same record
+      for (const table of ['company', 'band', 'deal_memo'])
+        c.sqlite.prepare(`UPDATE ${table} SET created_at = ?`).run(at)
+      // The superior and the predecessor have the higher id, as after a later change
+      c.sqlite.exec(`
+        INSERT INTO build_party (id, project_id, name, created_at) VALUES
+          (1, ${id}, 'Gewerk ${name}', '${at}'), (2, ${id}, 'Leitung ${name}', '${at}');
+        UPDATE build_party SET parent_id = 2 WHERE id = 1;
+        INSERT INTO build_task (id, project_id, name, planned_start, planned_end, party_id, created_at)
+          VALUES (1, ${id}, 'Dach', '2041-05-01', '2041-05-02', 1, '${at}'),
+                 (2, ${id}, 'Rohbau', '2041-04-01', '2041-04-02', 1, '${at}');
+        UPDATE build_task SET predecessor_id = 2 WHERE id = 1;
+        INSERT INTO build_cost (id, project_id, cost_group, name, party_id, created_at)
+          VALUES (1, ${id}, 300, 'Dach', 1, '${at}');
+        INSERT INTO build_note (id, project_id, day, kind, title, task_id, cost_id, party_id, created_at)
+          VALUES (1, ${id}, '2041-05-01', 'note', 'Notiz ${name}', 1, 1, 1, '${at}');`)
+    }
+    project(a, 'Nord', '2026-11-01 09:00:00')
+    project(b, 'Süd', '2026-11-01 10:00:00')
+    await setUp(a)
+    const b2 = await join_(b)
+    await sync(b2, a, b2)
+
+    for (const c of [a, b2]) {
+      expect(
+        c.sqlite
+          .prepare(
+            `SELECT d.name AS project, n.title, t.name AS task, before.name AS after,
+                    k.name AS cost, p.name AS party, boss.name AS boss
+             FROM build_note n JOIN deal_memo d ON d.id = n.project_id
+             JOIN build_task t ON t.id = n.task_id JOIN build_task before ON before.id = t.predecessor_id
+             JOIN build_cost k ON k.id = n.cost_id JOIN build_party p ON p.id = n.party_id
+             JOIN build_party boss ON boss.id = p.parent_id ORDER BY d.name`
+          )
+          .all()
+      ).toEqual(
+        ['Nord', 'Süd'].map((name) => ({
+          project: name,
+          title: `Notiz ${name}`,
+          task: 'Dach',
+          after: 'Rohbau',
+          cost: 'Dach',
+          party: `Gewerk ${name}`,
+          boss: `Leitung ${name}`
+        }))
+      )
+    }
+
+    // An edit arrives, a deleted project takes its rows along on both
+    b2.sqlite.exec("UPDATE build_task SET progress = 40 WHERE name = 'Dach'")
+    await sync(b2, a)
+    expect(
+      a.sqlite.prepare("SELECT min(progress) AS p FROM build_task WHERE name = 'Dach'").get()
+    ).toEqual({ p: 40 })
+    a.sqlite.pragma('foreign_keys = ON')
+    a.sqlite.exec("DELETE FROM deal_memo WHERE name = 'Nord'")
+    await sync(a, b2)
+    expect(b2.sqlite.prepare('SELECT title FROM build_note').all()).toEqual([
+      { title: 'Notiz Süd' }
+    ])
   })
 
   it('merges concurrent edits per field; the newer edit of the same field wins', async () => {

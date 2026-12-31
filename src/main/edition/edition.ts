@@ -9,7 +9,7 @@
 
 import { z } from 'zod'
 
-export const EditionId = z.enum(['music', 'general', 'rental'])
+export const EditionId = z.enum(['music', 'general', 'rental', 'construction'])
 export type EditionId = z.infer<typeof EditionId>
 
 /** Parts of the app an edition can leave out; their data stays */
@@ -42,7 +42,9 @@ export const EditionModule = z.enum([
   'availability',
   // Eigene Events (Eigenveranstaltung): festivals and concerts the agency runs itself, with acts,
   // timetable, passes, shifts and budget (main app 1.14)
-  'production'
+  'production',
+  // Building projects: organisation chart, schedule, costs and linked notes
+  'construction'
 ])
 export type EditionModule = z.infer<typeof EditionModule>
 
@@ -75,7 +77,7 @@ export type EditionInfo = {
 export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
   music: {
     id: 'music',
-    hiddenModules: ['occupancy'],
+    hiddenModules: ['occupancy', 'construction'],
     hiddenFields: []
   },
   general: {
@@ -96,7 +98,8 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'availability',
       // A promoter's settlement of ticket sales: no jobs have one
       'settlement',
-      'production'
+      'production',
+      'construction'
     ],
     hiddenFields: ['ticketPrices', 'posters', 'bandProfile', 'genres'],
     // Heute, Kalender, Aufträge, Kunden, Rechnungen, Einsatzorte, Einstellungen
@@ -119,11 +122,47 @@ export const EDITIONS: Readonly<Record<EditionId, EditionInfo>> = {
       'advancing',
       'settlement',
       'availability',
-      'production'
+      'production',
+      'construction'
     ],
     hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile', 'genres'],
     // Heute, Belegungsplan, Buchungen, Gäste, Rechnungen, Unterkünfte, Einstellungen
     mainRoutes: ['/', '/occupancy', '/events', '/band', '/invoices', '/clubs', '/settings']
+  },
+  // Bauprojekte: the general edition's jobs as projects, plus the module construction
+  construction: {
+    id: 'construction',
+    hiddenModules: [
+      'hotels',
+      'map',
+      'festivals',
+      'contract',
+      'itinerary',
+      'agency',
+      'management',
+      'tours',
+      'releases',
+      'marketing',
+      'advancing',
+      'occupancy',
+      'availability',
+      'settlement',
+      'production'
+    ],
+    // project: the tour field; here the job itself is the project
+    hiddenFields: ['ticketPrices', 'posters', 'project', 'bandProfile', 'genres'],
+    // Heute, Kalender, Projekte, Notizen, Organisation, Auftraggeber, Rechnungen, Baustellen
+    mainRoutes: [
+      '/',
+      '/calendar',
+      '/events',
+      '/notes',
+      '/organisation',
+      '/band',
+      '/invoices',
+      '/clubs',
+      '/settings'
+    ]
   }
 }
 
@@ -142,6 +181,11 @@ export function currentEdition(): EditionId {
 /** Main: at startup and when the choice changes. Renderer: in i18nSetup.ts. Tests. */
 export function setEdition(edition: EditionId): void {
   current = edition
+}
+
+/** The editions built on jobs (rental_job): general, and construction with its projects */
+export function isJobEdition(edition: EditionId = current): boolean {
+  return edition === 'general' || edition === 'construction'
 }
 
 export function isModuleShown(module: EditionModule, edition: EditionId = current): boolean {

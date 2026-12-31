@@ -76,6 +76,14 @@ const ROUTE_DETAILS: Record<StaticRoute, { description: string; aliases?: string
     description: t('Welche Unterkunft wann belegt ist'),
     aliases: ['belegung', 'occupancy', 'frei']
   },
+  '/notes': {
+    description: t('Notizen und Aufgaben aller Projekte'),
+    aliases: ['notes', 'todo', 'bautagebuch', 'mangel']
+  },
+  '/organisation': {
+    description: t('Organigramm des eigenen Unternehmens'),
+    aliases: ['organigramm', 'hierarchie', 'struktur']
+  },
   '/events': {
     description: t('Alle Events und Deal Memos öffnen'),
     aliases: ['gigs', 'shows', 'event hub']

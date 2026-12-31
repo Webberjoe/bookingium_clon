@@ -1,5 +1,5 @@
 import { RENTAL_STATUS_LABELS } from '@/components/rental/stayForm'
-import { currentEdition } from '../../../../main/edition/edition'
+import { currentEdition, isJobEdition } from '../../../../main/edition/edition'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 import { formatShortDate } from '@/lib/utils'
 
@@ -16,7 +16,7 @@ export const STATUS_STYLES: Record<string, string> = {
 export const STATUS_LABELS: Record<string, string> =
   currentEdition() === 'rental'
     ? RENTAL_STATUS_LABELS
-    : currentEdition() === 'general'
+    : isJobEdition()
       ? { confirmed: t('Zugesagt'), pending: t('Angefragt'), cancelled: t('Abgesagt') }
       : { confirmed: t('Bestätigt'), pending: t('Ausstehend'), cancelled: t('Storniert') }
 

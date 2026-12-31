@@ -20,5 +20,12 @@ export const EDITION_OPTIONS: ReadonlyArray<{ id: EditionId; label: string; desc
       id: 'rental',
       label: t('Vermietung'),
       description: t('Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft.')
+    },
+    {
+      id: 'construction',
+      label: t('Bau'),
+      description: t(
+        'Bauprojekte: Organigramm, Kosten nach DIN 276, Terminplan mit Soll-Ist-Abgleich, Notizen.'
+      )
     }
   ]

@@ -8,6 +8,7 @@ import { vatIdOf } from '../einvoice/codes'
 import { sqlTimestamp } from './timestamps'
 import { currentEdition } from '../edition/edition'
 import { seedRental } from '../rental/seedRental'
+import { seedConstruction } from '../construction/seedConstruction'
 import {
   address,
   contact,
@@ -60,6 +61,11 @@ export async function seedDatabase() {
     }
 
     // Branchenprofil (clone): the rental edition gets a house with Ferienwohnungen instead
+    if (currentEdition() === 'construction') {
+      console.log('Seeding database with construction sample data...')
+      await seedConstruction()
+      return
+    }
     if (currentEdition() === 'rental') {
       console.log('Seeding database with rental sample data...')
       await seedRental()

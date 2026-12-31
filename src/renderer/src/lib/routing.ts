@@ -1,4 +1,5 @@
 import {
+  BrickWall,
   BriefcaseBusiness,
   Building2,
   CalendarCheck,
@@ -10,6 +11,7 @@ import {
   FileText,
   Guitar,
   Handshake,
+  HardHat,
   Hotel,
   House,
   Inbox,
@@ -22,6 +24,8 @@ import {
   PartyPopper,
   MapPin,
   Music2,
+  Network,
+  NotebookPen,
   Plane,
   ClipboardList,
   Receipt,
@@ -43,7 +47,8 @@ import {
 const EDITION_ICONS = {
   music: { events: Music2, bands: Guitar, clubs: MapPin },
   general: { events: BriefcaseBusiness, bands: Handshake, clubs: MapPin },
-  rental: { events: CalendarCheck, bands: Luggage, clubs: House }
+  rental: { events: CalendarCheck, bands: Luggage, clubs: House },
+  construction: { events: BrickWall, bands: Handshake, clubs: HardHat }
 }[currentEdition()]
 
 /**
@@ -101,6 +106,14 @@ export const ROUTES = {
     group: t('Planung'),
     icon: EDITION_ICONS.events,
     shortcut: '3'
+  },
+  // Branchenprofil (clone), construction: notes and to-dos of all projects, the own company's chart
+  notes: { path: '/notes', title: t('Notizen'), group: t('Planung'), icon: NotebookPen },
+  organisation: {
+    path: '/organisation',
+    title: t('Organisation'),
+    group: t('Planung'),
+    icon: Network
   },
   // #232: advancing and ticket sales of a tour's shows
   tours: {
@@ -204,7 +217,9 @@ const ROUTE_MODULES: Partial<Record<string, EditionModule>> = {
   [ROUTES.releases.path]: 'releases',
   [ROUTES.occupancy.path]: 'occupancy',
   [ROUTES.availability.path]: 'availability',
-  [ROUTES.productions.path]: 'production'
+  [ROUTES.productions.path]: 'production',
+  [ROUTES.notes.path]: 'construction',
+  [ROUTES.organisation.path]: 'construction'
 }
 
 /** Whether a page is part of the current edition; fixed per page load, so fine at module scope */

@@ -7,12 +7,12 @@ export interface DocumentAPI {
   getLanguage: () => string
   /** #254: stores the UI language and reloads this window */
   setLanguage: (language: 'de' | 'en') => Promise<void>
-  /** Branchenprofil: the stored edition ('music', 'general' or 'rental') */
+  /** Branchenprofil: the stored edition ('music', 'general', 'rental' or 'construction') */
   getEdition: () => string
   /** Whether an edition was ever chosen on this computer */
   isEditionStored: () => boolean
   /** Stores the edition and reloads this window */
-  setEdition: (edition: 'music' | 'general' | 'rental') => Promise<void>
+  setEdition: (edition: 'music' | 'general' | 'rental' | 'construction') => Promise<void>
   /** Local path of a file dropped from the file manager ('' if it has none) */
   getPathForFile: (file: File) => string
   openDocument: (filePath: string) => Promise<{ success: boolean; error?: string }>

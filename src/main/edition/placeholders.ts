@@ -12,6 +12,12 @@ const ALIASES: Readonly<Record<EditionId, Readonly<Record<string, string>>>> = {
     Veranstaltungsort: 'Einsatzort',
     LoPro: 'Ansprechpartner'
   },
+  construction: {
+    Band: 'Auftraggeber',
+    Event: 'Projekt',
+    Veranstaltungsort: 'Baustelle',
+    LoPro: 'Ansprechpartner'
+  },
   rental: {
     Band: 'Gast',
     Event: 'Buchung',

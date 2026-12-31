@@ -1,4 +1,4 @@
-import { currentEdition } from '../edition/edition'
+import { currentEdition, isJobEdition } from '../edition/edition'
 import { listDepartures } from '../rental/RentalStayService'
 import { getJobDetails } from '../rental/jobDetails'
 import { addDaysIso } from '../rental/stay'
@@ -141,7 +141,7 @@ export class CalendarFeedService {
 
     return rows.map((row) => {
       const departure = departures.get(row.event.id)
-      const job = edition === 'general' ? getJobDetails(row.event.id) : undefined
+      const job = isJobEdition(edition) ? getJobDetails(row.event.id) : undefined
       const street = [row.street, row.streetNumber].filter(Boolean).join(' ')
       const place = [row.zipCode, row.city].filter(Boolean).join(' ')
       return {

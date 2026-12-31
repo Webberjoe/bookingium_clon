@@ -17,13 +17,13 @@ German UI, English available.
 ![Platforms](https://img.shields.io/badge/Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-lightgrey)
 [![CI](https://github.com/Webberjoe/bookingium_clon/actions/workflows/ci.yml/badge.svg)](https://github.com/Webberjoe/bookingium_clon/actions/workflows/ci.yml)
 
-[Editions](#three-editions-in-one-app) · [Features](#features) · [Getting started](#getting-started) · [Quality gates](#quality-gates) · [Packaging](#packaging) · [Docs](#documentation) · [Issues](https://github.com/Webberjoe/bookingium_clon/issues)
+[Editions](#four-editions-in-one-app) · [Features](#features) · [Getting started](#getting-started) · [Quality gates](#quality-gates) · [Packaging](#packaging) · [Docs](#documentation) · [Issues](https://github.com/Webberjoe/bookingium_clon/issues)
 
 </div>
 
 ---
 
-## Three editions in one app
+## Four editions in one app
 
 Each computer picks its line of business (Einstellungen › Allgemein › Branche); wording, menu and
 pages follow it. Details: [`docs/CLONE.md`](docs/CLONE.md).
@@ -33,6 +33,8 @@ pages follow it. Details: [`docs/CLONE.md`](docs/CLONE.md).
   into a booking, cleaning plan, and a yearly report down to the net profit
 - **Allgemein** (trades and services): customers, jobs over one or several days, offers, order
   confirmations and invoices
+- **Bau** (construction): projects with schedule (plan against actual), costs by DIN 276,
+  organisation chart and linked notes, on top of what Allgemein does
 - **Musik**: concert booking and band management, the original
   [Bookingium](https://github.com/bennischober/bookingium-app) this repository builds on
 

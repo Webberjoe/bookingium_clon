@@ -10,9 +10,11 @@ import { localIsoDate } from '@/lib/followUps'
 import { formatMoney } from '@/lib/invoiceLabels'
 import { cn } from '@/lib/utils'
 import { stayCovers } from '@/components/rental/stayDays'
-import { MAX_JOB_DAYS } from '../../../../main/rental/job'
+import { maxJobDays } from '../../../../main/rental/job'
 import { addDaysIso } from '../../../../main/rental/stay'
 import type { DealMemoListItemDto } from '../../../../main/api/schemas/deal_memo.schema'
+import { isModuleShown } from '../../../../main/edition/edition'
+import { ProjectOverview } from '@/components/construction/ProjectOverview'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 
 const HORIZON = 7
@@ -32,10 +34,12 @@ function weekdayDate(day: string): string {
 export default function GeneralTodayPage() {
   const navigate = useNavigate()
   const today = localIsoDate()
+  // Building projects go on for months: listing them day by day says nothing
+  const isProjects = isModuleShown('construction')
   const [prefill, setPrefill] = useState<JobPrefill | null>(null)
   const jobs = trpcReact.dealMemo.listBetween.useQuery({
     // Jobs begun earlier may still go on
-    from: addDaysIso(today, -MAX_JOB_DAYS),
+    from: addDaysIso(today, -maxJobDays()),
     to: addDaysIso(today, HORIZON)
   }).data
   const ends = new Map(
@@ -84,53 +88,59 @@ export default function GeneralTodayPage() {
         />
       )}
 
-      <section aria-labelledby="jobs-today" className="space-y-3">
-        <h2 id="jobs-today" className="text-lg font-semibold">
-          {t('Aufträge heute')}
-        </h2>
-        {todays.length === 0 ? (
-          <p className="text-[15px] text-muted-foreground">
-            {t('Heute steht kein Auftrag an.')}{' '}
-            <button
-              type="button"
-              className="font-medium text-primary underline underline-offset-4"
-              onClick={() => setPrefill({ date: today })}
-            >
-              {t('Auftrag für heute eintragen')}
-            </button>
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {todays.map((job) => (
-              <JobLine key={job.id} job={job} large />
-            ))}
-          </ul>
-        )}
-      </section>
+      {isProjects && <ProjectOverview />}
 
-      <section aria-labelledby="jobs-next" className="space-y-3">
-        <h2 id="jobs-next" className="text-lg font-semibold">
-          {t('Die nächsten 7 Tage')}
-        </h2>
-        {days.length === 0 ? (
-          <p className="text-[15px] text-muted-foreground">
-            {t('Keine Aufträge in den nächsten 7 Tagen.')}
-          </p>
-        ) : (
-          <ol className="divide-y rounded-xl border">
-            {days.map((group) => (
-              <li key={group.day} className="grid gap-2 px-4 py-3 sm:grid-cols-[11rem_1fr]">
-                <span className="text-[15px] font-medium">{weekdayDate(group.day)}</span>
-                <ul className="space-y-1.5">
-                  {group.jobs.map((job) => (
-                    <JobLine key={job.id} job={job} />
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
+      {!isProjects && (
+        <>
+          <section aria-labelledby="jobs-today" className="space-y-3">
+            <h2 id="jobs-today" className="text-lg font-semibold">
+              {t('Aufträge heute')}
+            </h2>
+            {todays.length === 0 ? (
+              <p className="text-[15px] text-muted-foreground">
+                {t('Heute steht kein Auftrag an.')}{' '}
+                <button
+                  type="button"
+                  className="font-medium text-primary underline underline-offset-4"
+                  onClick={() => setPrefill({ date: today })}
+                >
+                  {t('Auftrag für heute eintragen')}
+                </button>
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {todays.map((job) => (
+                  <JobLine key={job.id} job={job} large />
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section aria-labelledby="jobs-next" className="space-y-3">
+            <h2 id="jobs-next" className="text-lg font-semibold">
+              {t('Die nächsten 7 Tage')}
+            </h2>
+            {days.length === 0 ? (
+              <p className="text-[15px] text-muted-foreground">
+                {t('Keine Aufträge in den nächsten 7 Tagen.')}
+              </p>
+            ) : (
+              <ol className="divide-y rounded-xl border">
+                {days.map((group) => (
+                  <li key={group.day} className="grid gap-2 px-4 py-3 sm:grid-cols-[11rem_1fr]">
+                    <span className="text-[15px] font-medium">{weekdayDate(group.day)}</span>
+                    <ul className="space-y-1.5">
+                      {group.jobs.map((job) => (
+                        <JobLine key={job.id} job={job} />
+                      ))}
+                    </ul>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
 
       <OpenItemsCard />
 

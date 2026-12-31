@@ -4,6 +4,7 @@
 import { z } from 'zod'
 import { lineNetCents } from '../einvoice/amounts'
 import { INVOICE_UNITS } from '../einvoice/codes'
+import { currentEdition } from '../edition/edition'
 import { t } from '../i18n/translate'
 import { addDaysIso } from './stay'
 
@@ -13,8 +14,8 @@ const Time = z
   .or(z.literal(''))
 
 const MAX_CENTS = 100_000_000
-/** One job runs at most this long; more is a typo in the year */
-export const MAX_JOB_DAYS = 366
+/** One job runs at most this long; more is a typo in the year. A building project takes years */
+export const maxJobDays = (): number => (currentEdition() === 'construction' ? 3653 : 366)
 
 export const JobTimes = z.object({
   /** The last day; null for a job of one day */
@@ -57,8 +58,10 @@ export const NO_JOB_DETAILS: JobDetails = { endDate: null, startTime: '', endTim
 export function jobTimesProblem(date: string, times: JobTimes): string | null {
   const { endDate, startTime, endTime } = times
   if (endDate !== null && endDate < date) return t('Der letzte Tag liegt vor dem ersten.')
-  if (endDate !== null && endDate >= addDaysIso(date, MAX_JOB_DAYS)) {
-    return t('Der Auftrag dauert länger als ein Jahr. Bitte das Datum prüfen.')
+  if (endDate !== null && endDate >= addDaysIso(date, maxJobDays())) {
+    return currentEdition() === 'construction'
+      ? t('Das Projekt dauert länger als zehn Jahre. Bitte das Datum prüfen.')
+      : t('Der Auftrag dauert länger als ein Jahr. Bitte das Datum prüfen.')
   }
   if (endTime && !startTime) return t('Bitte auch den Beginn eintragen.')
   const oneDay = endDate === null || endDate === date

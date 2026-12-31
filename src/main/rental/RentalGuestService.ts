@@ -10,7 +10,8 @@ import { BandService } from '../services/BandService'
 import { CreateCompanyInput, UpdateCompanyInput } from '../api/schemas/company.schema'
 import { CreateBandInput } from '../api/schemas/band.schema'
 import { countryCodeOf } from '../einvoice/codes'
-import { currentEdition } from '../edition/edition'
+import { isJobEdition } from '../edition/edition'
+import { TERMS } from '../api/terms'
 import {
   bookingName,
   guestTravellers,
@@ -218,10 +219,9 @@ export async function deleteGuest(bandId: number): Promise<void> {
   if (n > 0) {
     throw new TRPCError({
       code: 'BAD_REQUEST',
-      message:
-        currentEdition() === 'general'
-          ? 'Ein Kunde mit Aufträgen kann nicht gelöscht werden.'
-          : 'Ein Gast mit Buchungen kann nicht gelöscht werden.'
+      message: isJobEdition()
+        ? `Ein ${TERMS.band.singular} mit ${TERMS.event.pluralDative} kann nicht gelöscht werden.`
+        : 'Ein Gast mit Buchungen kann nicht gelöscht werden.'
     })
   }
   await bands().deleteBand(bandId)

@@ -261,6 +261,21 @@ const RENTAL_TERMS_EN: Readonly<Record<TermKey, Term>> = {
   festival: englishNoun('Room', 'Rooms')
 }
 
+/** The construction edition: a client's building project on a site */
+const CONSTRUCTION_TERMS_DE: Readonly<Record<TermKey, Term>> = {
+  ...TERMS_DE,
+  band: noun({ singular: 'Auftraggeber', plural: 'Auftraggeber', gender: 'm' }),
+  club: noun({ singular: 'Baustelle', plural: 'Baustellen', gender: 'f' }),
+  event: noun({ singular: 'Projekt', plural: 'Projekte', gender: 'n' })
+}
+
+const CONSTRUCTION_TERMS_EN: Readonly<Record<TermKey, Term>> = {
+  ...TERMS_EN,
+  band: englishNoun('Client', 'Clients'),
+  club: englishNoun('Building site', 'Building sites'),
+  event: englishNoun('Project', 'Projects')
+}
+
 function termsOf(): Readonly<Record<TermKey, Term>> {
   const english = getLanguage() === 'en'
   switch (currentEdition()) {
@@ -268,6 +283,8 @@ function termsOf(): Readonly<Record<TermKey, Term>> {
       return english ? GENERAL_TERMS_EN : GENERAL_TERMS_DE
     case 'rental':
       return english ? RENTAL_TERMS_EN : RENTAL_TERMS_DE
+    case 'construction':
+      return english ? CONSTRUCTION_TERMS_EN : CONSTRUCTION_TERMS_DE
     default:
       return english ? TERMS_EN : TERMS_DE
   }
