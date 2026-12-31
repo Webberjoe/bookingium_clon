@@ -10,7 +10,7 @@ import type { OpenItemDto } from '../../../../main/api/schemas/open_items.schema
 import type { EventStepRef } from '../../../../main/api/schemas/event_step.schema'
 import { OpenItemsList } from './OpenItemsList'
 import { openItemKey } from './openItemText'
-import { currentEdition } from '../../../../main/edition/edition'
+import { currentEdition, isJobEdition } from '../../../../main/edition/edition'
 import { t } from '../../../../main/i18n/translate'
 
 const MARKS = { registration: 'registered', block: 'blocked', release: 'released' } as const
@@ -142,7 +142,12 @@ export function OpenItemsCard() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
         <CardTitle>
-          {currentEdition() === 'music' ? t('Offene Punkte') : t('Zu erledigen')}
+          {currentEdition() === 'music'
+            ? t('Offene Punkte')
+            : currentEdition() === 'construction'
+              ? // The to-dos stand with the projects above
+                t('Zahlungen und Abrechnung')
+              : t('Zu erledigen')}
           {count > 0 && <span className="ml-2 font-normal text-muted-foreground">{count}</span>}
         </CardTitle>
         {open.length > 0 && !selected && (
@@ -161,11 +166,13 @@ export function OpenItemsCard() {
               ? t(
                   'Nichts zu tun: alle Zahlungen da, Ankunftszeiten vereinbart, Meldescheine ausgefüllt und Rechnungen gestellt.'
                 )
-              : currentEdition() === 'general'
-                ? t('Nichts zu tun: keine Zahlung fällig, jeder vergangene Auftrag abgerechnet.')
-                : t(
-                    'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.'
-                  )}
+              : currentEdition() === 'construction'
+                ? t('Keine Zahlung fällig, alle vergangenen Projekte abgerechnet.')
+                : isJobEdition()
+                  ? t('Nichts zu tun: keine Zahlung fällig, jeder vergangene Auftrag abgerechnet.')
+                  : t(
+                      'Nichts offen: alle Verträge zurück, keine Vorkasse fällig, jede vergangene Show abgerechnet, jede Show der nächsten Wochen mit Hotel und keine Wiedervorlage fällig.'
+                    )}
           </p>
         ) : (
           <>

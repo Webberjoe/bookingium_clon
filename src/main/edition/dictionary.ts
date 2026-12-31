@@ -54,6 +54,7 @@ const GERMAN_ARTICLES: Record<
   beim: { m: 'beim', f: 'bei der', n: 'beim', noun: 'obl' },
   zum: { m: 'zum', f: 'zur', n: 'zum', noun: 'obl' },
   vom: { m: 'vom', f: 'von der', n: 'vom', noun: 'obl' },
+  dieser: { m: 'dieser', f: 'diese', n: 'dieses', noun: 'sg' },
   neuer: { m: 'neuer', f: 'neue', n: 'neues', noun: 'sg' },
   neuen: { m: 'neuen', f: 'neue', n: 'neues', noun: 'obl' },
   einenNeuen: { m: 'einen neuen', f: 'eine neue', n: 'ein neues', noun: 'obl' },
@@ -107,6 +108,7 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         start: 'dem Dashboard',
         aufenthalte: 'Aufträge',
         zuletzt: 'Letzter Auftrag',
+        naechster: 'Nächster Auftrag',
         namensBeispiel: 'z. B. Muster GmbH oder Anna Muster',
         notizBeispiel: 'z. B. Termine am liebsten vormittags',
         listeHinweis: 'Alle Kunden mit Kontakt und Aufträgen.',
@@ -130,6 +132,7 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         start: 'the dashboard',
         stays: 'Jobs',
         last: 'Last job',
+        next: 'Next job',
         nameExample: 'e.g. Muster Ltd or Anna Muster',
         noteExample: 'e.g. prefers morning appointments',
         listHint: 'Every customer with contact details and jobs.',
@@ -157,6 +160,7 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         start: 'der Startseite „Heute“',
         aufenthalte: 'Aufenthalte',
         zuletzt: 'Zuletzt da',
+        naechster: 'Kommt wieder',
         namensBeispiel: 'z. B. Familie Muster oder Anna Muster',
         notizBeispiel: 'z. B. Stammgast, mag die Wohnung im Erdgeschoss',
         listeHinweis: 'Alle Gäste mit Kontakt und Aufenthalten.',
@@ -181,11 +185,62 @@ export const NOUNS: Readonly<Record<Exclude<EditionId, 'music'>, EditionNouns>> 
         start: 'the “Today” page',
         stays: 'Stays',
         last: 'Last stay',
+        next: 'Coming again',
         nameExample: 'e.g. Muster family or Anna Muster',
         noteExample: 'e.g. regular guest, likes the ground-floor apartment',
         listHint: 'Every guest with contact details and stays.',
         listSources: 'guests and media',
         listColumn: 'Guests, media'
+      }
+    }
+  },
+  construction: {
+    de: {
+      K: germanNoun({ sg: 'Auftraggeber', pl: 'Auftraggeber', gender: 'm' }),
+      A: germanNoun({ sg: 'Projekt', pl: 'Projekte', gender: 'n' }),
+      O: germanNoun({ sg: 'Baustelle', pl: 'Baustellen', gender: 'f', compound: 'Baustellen' }),
+      W: {
+        kapazitaet: 'Kapazität',
+        personen: 'Personen',
+        betreiber: 'Eigentümer',
+        konditionen: 'Konditionen',
+        absprachen: 'Konditionen',
+        keineAbsprachen: 'Keine Konditionen hinterlegt',
+        absprachenBeispiel: 'z. B. Pauschalvertrag, Abschläge nach Baufortschritt…',
+        absprachenHinweis: 'Die Preisvereinbarung für dieses Projekt.',
+        start: 'der Startseite „Heute“',
+        aufenthalte: 'Projekte',
+        zuletzt: 'Letztes Projekt',
+        naechster: 'Nächstes Projekt',
+        namensBeispiel: 'z. B. Wohnbau Muster GmbH oder Anna Muster',
+        notizBeispiel: 'z. B. Freigaben nur schriftlich',
+        listeHinweis: 'Alle Auftraggeber mit Kontakt und Projekten.',
+        verteilerQuellen: 'Auftraggebern, Baustellen und Medien',
+        verteilerSpalte: 'Auftraggeber, Baustellen, Medien'
+      }
+    },
+    en: {
+      k: englishNoun('client', 'clients'),
+      a: englishNoun('project', 'projects'),
+      o: englishNoun('building site', 'building sites'),
+      w: {
+        capacity: 'Capacity',
+        people: 'people',
+        operator: 'Owner',
+        terms: 'Terms',
+        agreements: 'Terms',
+        noAgreements: 'No terms entered',
+        agreementsExample: 'e.g. lump-sum contract, instalments by progress…',
+        agreementsHint: 'The price agreement for this project.',
+        start: 'the “Today” page',
+        stays: 'Projects',
+        last: 'Last project',
+        next: 'Next project',
+        nameExample: 'e.g. Muster Housing Ltd or Anna Muster',
+        noteExample: 'e.g. approvals in writing only',
+        listHint: 'Every client with contact details and projects.',
+        listSources: 'clients, building sites and media',
+        listColumn: 'Clients, building sites, media'
       }
     }
   }
@@ -211,6 +266,79 @@ type Entry = readonly [de: string, en: string]
 
 /** German source string -> [German template, English template] */
 export const TEMPLATES: Readonly<Record<string, Entry>> = {
+  // The job pages (general and construction): written with the general edition's nouns
+  Auftrag: ['[A.sg]', '[a.Sg]'],
+  Kunde: ['[K.sg]', '[k.Sg]'],
+  Einsatzort: ['[O.sg]', '[o.Sg]'],
+  'Einsatzort (optional)': ['[O.sg] (optional)', '[o.Sg] (optional)'],
+  'Einsatzort wählen…': ['[O.sg] wählen…', 'Choose [o.a]…'],
+  'Neuer Auftrag': ['[A.Neuer]', 'New [a.sg]'],
+  'Neuer Kunde': ['[K.Neuer]', 'New [k.sg]'],
+  'Neuen Kunden anlegen': ['[K.Neuen] anlegen', 'Add a new [k.sg]'],
+  '+ Neuen Kunden anlegen': ['+ [K.Neuen] anlegen', '+ Add a new [k.sg]'],
+  'Kunden suchen…': ['[K.obl] suchen…', 'Search [k.pl]…'],
+  'Kein Kunde mit diesem Namen.': ['[K.Kein] mit diesem Namen.', 'No [k.sg] with this name.'],
+  'Bitte einen Kunden wählen oder neu anlegen.': [
+    'Bitte [K.einen] wählen oder neu anlegen.',
+    'Please choose [k.a] or add a new one.'
+  ],
+  'Alles auf einer Seite. Nur Kunde und Datum sind Pflicht.': [
+    'Alles auf einer Seite. Nur [K.sg] und Datum sind Pflicht.',
+    'Everything on one page. Only [k.sg] and date are required.'
+  ],
+  'Auftrag speichern': ['[A.sg] speichern', 'Save [a.sg]'],
+  'Auftrag gespeichert': ['[A.sg] gespeichert', '[a.Sg] saved'],
+  'Auftrag konnte nicht gespeichert werden': [
+    '[A.sg] konnte nicht gespeichert werden',
+    '[a.Sg] could not be saved'
+  ],
+  'Auftrag gelöscht': ['[A.sg] gelöscht', '[a.Sg] deleted'],
+  'Auftrag konnte nicht gelöscht werden': [
+    '[A.sg] konnte nicht gelöscht werden',
+    '[a.Sg] could not be deleted'
+  ],
+  'Auftrag wird geladen…': ['[A.sg] wird geladen…', 'Loading [a.sg]…'],
+  'Auftrag nicht gefunden.': ['[A.sg] nicht gefunden.', '[a.Sg] not found.'],
+  'Alle Aufträge': ['Alle [A.pl]', 'All [a.pl]'],
+  'Zu allen Aufträgen': ['Zu allen [A.plDat]', 'To all [a.pl]'],
+  'Auftrag absagen?': ['[A.sg] absagen?', 'Cancel [a.sg]?'],
+  'Der Auftrag bleibt mit dem Vermerk „Abgesagt“ erhalten und lässt sich wieder zusagen.': [
+    '[A.Der] bleibt mit dem Vermerk „Abgesagt“ erhalten und lässt sich wieder zusagen.',
+    'The [a.sg] stays, marked “Cancelled”, and can be confirmed again.'
+  ],
+  'Auftrag „{{name}}“ löschen?': ['[A.sg] „{{name}}“ löschen?', 'Delete [a.sg] “{{name}}”?'],
+  'Dieser Auftrag ist abgesagt.': ['[A.Dieser] ist abgesagt.', 'This [a.sg] is cancelled.'],
+  'Auftrag im Ausland': ['[A.sg] im Ausland', '[a.Sg] abroad'],
+  'Auftrag wiederholen': ['[A.sg] wiederholen', 'Repeat [a.sg]'],
+  '1 Auftrag anlegen': ['1 [A.sg] anlegen', 'Create 1 [a.sg]'],
+  '{{count}} Aufträge anlegen': ['{{count}} [A.pl] anlegen', 'Create {{count}} [a.pl]'],
+  '1 Auftrag angelegt': ['1 [A.sg] angelegt', '1 [a.sg] created'],
+  '{{count}} Aufträge angelegt': ['{{count}} [A.pl] angelegt', '{{count}} [a.pl] created'],
+  'Kunde, Ort, Uhrzeit, Positionen und Preis werden übernommen. Jeder Termin wird ein eigener Auftrag.':
+    [
+      '[K.sg], Ort, Uhrzeit, Positionen und Preis werden übernommen. Für jeden Termin entsteht [A.ein].',
+      '[k.Sg], place, times, lines and price are taken over. Every date becomes [a.a] of its own.'
+    ],
+  'Aufträge heute': ['[A.pl] heute', '[a.Pl] today'],
+  'Heute steht kein Auftrag an.': ['Heute steht [A.kein] an.', 'No [a.sg] today.'],
+  'Auftrag für heute eintragen': ['[A.sg] für heute eintragen', 'Enter [a.a] for today'],
+  'Keine Aufträge in den nächsten 7 Tagen.': [
+    'Keine [A.pl] in den nächsten 7 Tagen.',
+    'No [a.pl] in the next 7 days.'
+  ],
+  'Den ersten Kunden anlegen': ['[K.Einen] anlegen', 'Add the first [k.sg]'],
+  'Den ersten Auftrag eintragen': ['[A.Einen] eintragen', 'Enter the first [a.sg]'],
+  'Letzter Auftrag': ['[W.zuletzt]', '[w.last]'],
+  'Nächster Auftrag': ['[W.naechster]', '[w.next]'],
+  'Nichts zu tun: keine Zahlung fällig, jeder vergangene Auftrag abgerechnet.': [
+    'Nichts zu tun: keine Zahlung fällig, alle vergangenen [A.pl] abgerechnet.',
+    'Nothing to do: no payment due, all past [a.pl] billed.'
+  ],
+  'Noch keine Rechnung. Bookingium füllt sie mit Kunde und Preis vor.': [
+    'Noch keine Rechnung. Bookingium füllt sie mit [K.sg] und Preis vor.',
+    'No invoice yet. Bookingium fills it in with the [k.sg] and the price.'
+  ],
+
   // Single nouns and labels
   Clubs: ['[O.pl]', '[o.Pl]'],
   Festivals: ['[O.pl]', '[o.Pl]'],

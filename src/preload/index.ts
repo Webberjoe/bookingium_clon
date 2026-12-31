@@ -17,7 +17,7 @@ const api = {
   isEditionStored: (): boolean => ipcRenderer.sendSync('edition:isStored'),
 
   /** Stores the edition and reloads this window */
-  setEdition: (edition: 'music' | 'general' | 'rental'): Promise<void> =>
+  setEdition: (edition: 'music' | 'general' | 'rental' | 'construction'): Promise<void> =>
     ipcRenderer.invoke('edition:set', edition),
 
   // Local path of a dropped file (File.path no longer exists since Electron 32)

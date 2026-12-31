@@ -33,7 +33,7 @@ import { PersonQuickCreateDialog } from '@/components/quick-create/PersonQuickCr
 import { personFromSearch, type PersonPrefill } from '@/components/quick-create/personPrefill'
 import type { DealMemoListItemDto } from 'src/main/api/schemas/deal_memo.schema'
 import { t } from '../../../../main/i18n/translate'
-import { currentEdition } from '../../../../main/edition/edition'
+import { currentEdition, isJobEdition } from '../../../../main/edition/edition'
 import { RentalBookingDialog } from '@/components/rental/RentalBookingDialog'
 import { JobDialog } from '@/components/general/JobDialog'
 
@@ -61,7 +61,7 @@ interface CreateEventWizardProps {
  */
 export function CreateEventWizard(props: CreateEventWizardProps) {
   // Branchenprofil (clone): the general edition asks for a job on one screen as well
-  if (currentEdition() === 'general') {
+  if (isJobEdition()) {
     return (
       <JobDialog
         isOpen={props.isOpen}

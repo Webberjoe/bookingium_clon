@@ -7,7 +7,7 @@ import { fromCents } from '../einvoice/amounts'
 import { countryCodeOf } from '../einvoice/codes'
 import { SettingsService } from './SettingsService'
 import type { OpenItemDto } from '../api/schemas/open_items.schema'
-import { currentEdition, isFieldShown, isModuleShown } from '../edition/edition'
+import { currentEdition, isFieldShown, isModuleShown, isJobEdition } from '../edition/edition'
 import { listDepartures, rentalOpenItems } from '../rental/RentalStayService'
 
 /** The local calendar day as 2026-10-21 */
@@ -315,7 +315,7 @@ export class OpenItemsService {
         (open.kind !== 'advancing' || isModuleShown('advancing')) &&
         // papers for shows abroad are kept on the tour (TourPapers) or the show; a job abroad
         // of the general edition needs an A1-Bescheinigung (PapersSection)
-        (open.kind !== 'papers' || isModuleShown('tours') || currentEdition() === 'general') &&
+        (open.kind !== 'papers' || isModuleShown('tours') || isJobEdition()) &&
         (open.kind !== 'tickets' || isFieldShown('ticketPrices'))
     )
 

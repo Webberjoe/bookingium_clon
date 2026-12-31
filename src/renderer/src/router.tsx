@@ -73,6 +73,10 @@ import RentalGuestPage from '@/pages/rental/RentalGuestPage'
 import GeneralTodayPage from '@/pages/general/GeneralTodayPage'
 import RentalUnitsPage from '@/pages/rental/RentalUnitsPage'
 import RentalUnitPage from '@/pages/rental/RentalUnitPage'
+import ConstructionProjectPage from '@/pages/construction/ConstructionProjectPage'
+import NotesPage from '@/pages/construction/NotesPage'
+import OrganisationPage from '@/pages/construction/OrganisationPage'
+import { isProjectTab, type ProjectTab } from '@/components/construction/labels'
 import GeneralJobPage from '@/pages/general/GeneralJobPage'
 
 // Branchenprofil (clone): the rental edition's own start, booking and guest pages. The edition
@@ -80,6 +84,8 @@ import GeneralJobPage from '@/pages/general/GeneralJobPage'
 const rental = currentEdition() === 'rental'
 // The general edition shares the guest pages (as customers) and has a start page of its own
 const simple = currentEdition() !== 'music'
+// The construction edition is the general one with a project page of its own
+const construction = currentEdition() === 'construction'
 
 const hashHistory = createHashHistory()
 // Back/forward buttons in the top bar
@@ -267,6 +273,18 @@ const occupancyRoute = createRoute({
   component: OccupancyPage
 })
 
+const notesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.notes.path,
+  component: NotesPage
+})
+
+const organisationRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: ROUTES.organisation.path,
+  component: OrganisationPage
+})
+
 const mapRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: ROUTES.map.path,
@@ -308,10 +326,16 @@ const eventHubRoute = createRoute({
   path: '/events/$eventId',
   // The active tab lives in the URL, so returning from a print page (or any
   // back navigation) reopens the tab the user was on
-  validateSearch: (search: Record<string, unknown>): { tab?: EventTab } => ({
-    tab: isEventTab(search.tab) ? search.tab : undefined
+  validateSearch: (search: Record<string, unknown>): { tab?: EventTab | ProjectTab } => ({
+    tab: isEventTab(search.tab) || isProjectTab(search.tab) ? search.tab : undefined
   }),
-  component: rental ? RentalBookingPage : simple ? GeneralJobPage : EventHubPage
+  component: rental
+    ? RentalBookingPage
+    : construction
+      ? ConstructionProjectPage
+      : simple
+        ? GeneralJobPage
+        : EventHubPage
 })
 
 const bandDetailRoute = createRoute({
@@ -451,6 +475,8 @@ const routeTree = rootRoute.addChildren([
     contactListRoute,
     mapRoute,
     occupancyRoute,
+    notesRoute,
+    organisationRoute,
     mailRoute,
     eventRoute,
     invoiceRoute,

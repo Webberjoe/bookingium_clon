@@ -19,7 +19,7 @@ import { ChoiceButtons } from './BookingFields'
 import { GuestFields } from './GuestFields'
 import { centsOf } from './bookingForm'
 import { CHANNEL_LABELS } from './stayForm'
-import { currentEdition, type EditionId } from '../../../../main/edition/edition'
+import { currentEdition, type EditionId, isJobEdition } from '../../../../main/edition/edition'
 import {
   COMMISSION_CHANNELS,
   EMPTY_GUEST,
@@ -45,7 +45,7 @@ export function SetupAssistant() {
   const empty = state.units === 0 && state.bookings === 0 && !state.hasHost
   if (!window.api.isEditionStored() && empty) return <ChooseEdition />
   // The general edition only asks for the own data, the rental one for the house as well
-  const general = currentEdition() === 'general' && !state.hasHost
+  const general = isJobEdition() && !state.hasHost
   if (general || (currentEdition() === 'rental' && state.units === 0)) {
     return (
       <RentalSetup

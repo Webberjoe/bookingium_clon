@@ -8,6 +8,9 @@ export const editionEn: Record<string, string> = {
   'Aufträge für Kunden, z. B. Agentur, Veranstaltungstechnik, Handwerk, Beratung.':
     'Jobs for customers, e.g. agency, event technology, trades, consulting.',
   Vermietung: 'Rental',
+  Bau: 'Construction',
+  'Bauprojekte: Organigramm, Kosten nach DIN 276, Terminplan mit Soll-Ist-Abgleich, Notizen.':
+    'Building projects: organisation chart, costs by DIN 276, schedule with plan and actual, notes.',
   'Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft.':
     'Holiday flats and accommodation: guests book a property.',
   'Branche „{{label}}“ verwenden?': 'Use the “{{label}}” industry?',

@@ -86,6 +86,11 @@ export const MERGE_ORDER: readonly string[] = [
   'rental_block',
   'rental_feed',
   'rental_cost',
+  // the construction edition's: people before the work, costs and notes that name them
+  'build_party',
+  'build_task',
+  'build_cost',
+  'build_note',
   'event_ticket_quota',
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")
@@ -420,7 +425,8 @@ class Merger {
       this.buildIndex(table)
       const key = keyColumn(table)
       for (const row of this.localRows(table)) this.mergeRow(table, key, row)
-      if (table === 'invoice') this.fixSelfReferences(table, 'cancels_invoice_id')
+      for (const fk of this.schema.foreignKeysOf(table))
+        if (fk.table === table) this.fixSelfReferences(table, fk.from)
     }
   }
 

@@ -4,6 +4,20 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  '2026.12.12': [
+    t(
+      'Neue Branche „Bau“ (Einstellungen › Allgemein › Branche): Jedes Projekt hat jetzt Termine, Kosten, Organisation und Notizen.'
+    ),
+    t(
+      'Bau: Der Terminplan vergleicht Soll und Ist, rechnet Verspätungen weiter und zeigt mit der Fortschrittslinie, wo die Arbeit steht.'
+    ),
+    t(
+      'Bau: Notizen lassen sich mit Vorgang, Kosten und Beteiligten verknüpfen und als Aufgabe mit Frist führen.'
+    ),
+    t(
+      'Rechner verbinden: Verweise innerhalb einer Liste, etwa die Mutterfirma, bleiben jetzt erhalten.'
+    )
+  ],
   '2026.12.11': [
     t(
       'Vermietung: Die Buchungsbestätigung (PDF) bringt jetzt auch Portal, Hund und Kurbeitrag mit und bleibt als Original an der Buchung. Noch einmal eingelesen, aktualisiert sie die Buchung, statt eine zweite anzulegen; in der E-Mail steht, ob sie schon übernommen ist.'

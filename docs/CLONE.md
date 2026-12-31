@@ -5,13 +5,15 @@ This repository is the main app (`bennischober/bookingium-app`) plus one layer: 
 
 - **Musik**: the main app as it is,
 - **Allgemein**: Kunden, Aufträge and Einsatzorte instead of Bands, Events, Clubs and Festivals,
-- **Vermietung** (Ferienwohnungen, Unterkünfte): Gäste, Buchungen and Unterkünfte.
+- **Vermietung** (Ferienwohnungen, Unterkünfte): Gäste, Buchungen and Unterkünfte,
+- **Bau** (Bauunternehmen, Bauleitung, Planung): Auftraggeber, Projekte and Baustellen, with
+  schedule, costs, organisation and notes for each project.
 
-Allgemein and Vermietung hide hotels, map, tours, releases, marketing, agency bookings,
+Allgemein, Vermietung and Bau hide hotels, map, tours, releases, marketing, agency bookings,
 management, own events (Eigene Events), the concert contract, the Tagesablauf, ticket prices and posters, and give the
 renamed pages their own menu icons.
 
-The data model is the same in both; switching back shows everything again. Auto-updates come
+The data model is the same in all; switching back shows everything again. Auto-updates come
 from this repository's releases (`electron-builder.yml`, `publish`).
 
 ## An app of its own
@@ -137,6 +139,28 @@ A job's last day, times and offer lines live in `rental_job` (`rental/job.ts` ru
 `JobService.ts` writes, `jobDetails.ts` reads). With lines the price (`guarantee_cents`) is their
 sum and cannot be typed apart; lines that no longer add up to it are neither printed nor billed.
 `repeatJob` copies a job to other days and leaves out a day that has it already.
+
+## Construction edition (Bau)
+
+The general edition's job pages with the module `construction` on top: a project is a deal memo,
+up to ten years long (`maxJobDays()`), and its page (`pages/construction/ConstructionProjectPage.tsx`)
+has the job page as its first tab. Four own tables, made by `ensureConstructionTables()`
+(`src/main/construction/tables.ts`) and carried by the sync like the rental ones:
+
+- `build_party`: a place in the org chart, below another one; without a project it belongs to the
+  own company (page Organisation).
+- `build_task`: a Vorgang with Soll and Ist dates, progress, predecessor and who does it.
+- `build_cost`: a trade's budget, contract, Nachträge and invoices, net, by DIN 276 Kostengruppe.
+- `build_note`: a dated note, also a to-do with a due date, linked to a task, cost line or place.
+  The links stay inside one project (`ConstructionService.ts` checks them).
+
+Every figure is worked out in `construction/project.ts` (pure): a delay moves the tasks that start
+after the late one, unless there is a gap that takes it up; the cost forecast is the budget until a
+trade is awarded, then contract plus Nachträge (or what is billed, if more), and the billed sum once
+it is `settled`. The Soll dates never move by themselves.
+
+The to-dos are not the main app's Wiedervorlagen, and `billed_cents` is typed in, not summed from
+receipts. `tests/construction.test.ts` and `tests/e2e/construction.spec.ts` cover the edition.
 
 ## Prices, blocked periods, cleaning, report (rental)
 
