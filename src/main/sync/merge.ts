@@ -89,8 +89,12 @@ export const MERGE_ORDER: readonly string[] = [
   // the construction edition's: people before the work, costs and notes that name them
   'build_party',
   'build_task',
+  'build_task_link',
   'build_cost',
+  'build_invoice',
   'build_note',
+  // the Auswertung: what a receipt or everything of a supplier is spent on
+  'expense_kind',
   'event_ticket_quota',
   'ticket_report',
   // steps of a show done outside the program ("extern erledigt")
@@ -311,6 +315,10 @@ export function keyOf(table: string, row: Row): string | null {
       return key(row.venue_id, row.channel)
     case 'rental_cost':
       return key(row.year, n(row.label))
+    case 'expense_kind':
+      return key(row.receipt_id, row.company_id, row.supplier_name)
+    case 'build_task_link':
+      return key(row.task_id, row.before_id)
     case 'release':
       return key(row.band_id, n(row.artist_name), n(row.title), n(row.version))
     case 'release_track':

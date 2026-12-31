@@ -1,21 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import {
-  compareAsc,
-  endOfMonth,
-  endOfWeek,
-  format,
-  isSameDay,
-  isSameMonth,
-  isWithinInterval,
-  parseISO,
-  startOfMonth,
-  startOfWeek
-} from 'date-fns'
-import { de, enGB } from 'date-fns/locale'
+import { useEffect, useMemo, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useNavigate, useSearch } from '@tanstack/react-router'
-import { Calendar } from '@/components/ui/calendar'
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { CreateEventWizard } from '@/components/forms/CreateEventWizard'
@@ -28,27 +14,55 @@ import { AgencyBookingList } from '@/components/agency/AgencyBookingList'
 import { SubscribedEntryList } from '@/components/calendar/SubscribedEntryList'
 import { subscribedByDay } from '@/components/calendar/subscribedDays'
 import { CalendarFilterBar } from '@/components/calendar/CalendarFilterBar'
+import { CalendarGrid } from '@/components/calendar/CalendarGrid'
+import {
+  KIND_LABELS,
+  mondayOf,
+  siteEntries,
+  weekNumber,
+  weekOf,
+  weeksOfMonth,
+  type CalendarEntry,
+  type EntryKind
+} from '@/components/calendar/gridWeeks'
+import { EntryMark } from '@/components/calendar/EntryMark'
+import { SiteItemList } from '@/components/calendar/SiteItemList'
 import {
   filterAgencyBookings,
+  filterAppointments,
   filterEvents,
+  filterSite,
   filterSubscribed,
   parseCalendarFilter,
   showsSource,
   type CalendarFilter
 } from '@/components/calendar/calendarFilter'
+import { localIsoDate } from '@/lib/followUps'
 import { cn } from '@/lib/utils'
 import { trpcReact } from '@/lib/trpc'
 import type { FollowUpDto } from '../../../main/api/schemas/followUp.schema'
 import { STATUS_STYLES, statusText } from '@/components/event-hub/constants'
-import { getLanguage, t } from '../../../main/i18n/translate'
+import { t, uiLocale } from '../../../main/i18n/translate'
 import { currentEdition, isModuleShown } from '../../../main/edition/edition'
 import { addDaysIso } from '../../../main/rental/stay'
-import { stayCovers, stayNights, stayWithin } from '@/components/rental/stayDays'
+import { stayCovers, stayWithin } from '@/components/rental/stayDays'
 import { OccupancyPlan } from '@/components/rental/OccupancyPlan'
 
-// #254: day and month names and the date pattern in the UI language
-const DATE_LOCALE = getLanguage() === 'en' ? enGB : de
-const DATE_PATTERN = t('dd.MM.yyyy')
+type View = 'month' | 'week' | 'list'
+
+const dateFormat = (options: Intl.DateTimeFormatOptions) => {
+  const format = new Intl.DateTimeFormat(uiLocale(), options)
+  return (day: string): string => format.format(new Date(`${day}T12:00:00`))
+}
+const longDay = dateFormat({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+const monthName = dateFormat({ month: 'long', year: 'numeric' })
+const longDate = dateFormat({ day: 'numeric', month: 'long', year: 'numeric' })
+const dayAndMonth = dateFormat({ day: 'numeric', month: 'long' })
+
+/** The month before or after, as yyyy-MM */
+function monthBy(month: string, step: 1 | -1): string {
+  return addDaysIso(`${month}-${step === 1 ? '28' : '01'}`, step === 1 ? 4 : -1).slice(0, 7)
+}
 
 // The chosen calendars, artists and tours stay until changed, also after a restart
 const FILTER_KEY = 'calendar.filter'
@@ -63,9 +77,15 @@ function storedFilter(): CalendarFilter {
 
 export default function CalendarPage() {
   const navigate = useNavigate()
-  const [selectedDate, setSelectedDate] = useState<Date>(new Date())
-  const [calendarMonth, setCalendarMonth] = useState<Date>(startOfMonth(new Date()))
-  const [viewMode, setViewMode] = useState<'day' | 'week' | 'month'>('month')
+  const today = localIsoDate()
+  const [selected, setSelected] = useState(today)
+  const [month, setMonth] = useState(today.slice(0, 7))
+  const [view, setView] = useState<View>('month')
+  // The month and the week follow the selected day
+  const select = (day: string) => {
+    setSelected(day)
+    setMonth(day.slice(0, 7))
+  }
   const [wizardOpen, setWizardOpen] = useState(false)
   const [followUpOpen, setFollowUpOpen] = useState(false)
   const [appointmentOpen, setAppointmentOpen] = useState(false)
@@ -86,54 +106,27 @@ export default function CalendarPage() {
   const [takenDay, setTakenDay] = useState<string>()
   if (requestedDay !== takenDay) {
     setTakenDay(requestedDay)
-    const date = requestedDay ? parseISO(requestedDay) : null
-    if (date && !Number.isNaN(date.getTime())) {
-      setSelectedDate(date)
-      setCalendarMonth(startOfMonth(date))
-      setViewMode('day')
-    }
+    if (requestedDay && !Number.isNaN(Date.parse(requestedDay))) select(requestedDay)
   }
   useEffect(() => {
     if (requestedDay) void navigate({ to: '/calendar', search: {}, replace: true })
   }, [requestedDay, navigate])
 
-  const activeMonthDate = useMemo(() => startOfMonth(calendarMonth), [calendarMonth])
-
-  // The days of the chosen range, as yyyy-MM-dd
+  const weeks = useMemo(
+    () => (view === 'week' ? [weekOf(selected)] : weeksOfMonth(month)),
+    [view, selected, month]
+  )
+  // Everything the grid shows; the selected day can lie outside it after leafing on
   const range = useMemo(() => {
-    if (viewMode === 'day') {
-      const day = format(selectedDate, 'yyyy-MM-dd')
-      return { start: day, end: day }
-    }
-    if (viewMode === 'week') {
-      return {
-        start: format(startOfWeek(selectedDate, { weekStartsOn: 1 }), 'yyyy-MM-dd'),
-        end: format(endOfWeek(selectedDate, { weekStartsOn: 1 }), 'yyyy-MM-dd')
-      }
-    }
-    return {
-      start: format(startOfMonth(activeMonthDate), 'yyyy-MM-dd'),
-      end: format(endOfMonth(activeMonthDate), 'yyyy-MM-dd')
-    }
-  }, [viewMode, selectedDate, activeMonthDate])
-
-  // #71: own appointments on the days the month grid shows and the agenda lists
-  const appointmentRange = useMemo(() => {
-    const gridStart = format(
-      startOfWeek(startOfMonth(calendarMonth), { weekStartsOn: 1 }),
-      'yyyy-MM-dd'
-    )
-    const gridEnd = format(endOfWeek(endOfMonth(calendarMonth), { weekStartsOn: 1 }), 'yyyy-MM-dd')
-    return {
-      from: range.start < gridStart ? range.start : gridStart,
-      to: range.end > gridEnd ? range.end : gridEnd
-    }
-  }, [calendarMonth, range])
+    const [from, to] = [weeks[0][0], weeks[weeks.length - 1][6]]
+    return { from: selected < from ? selected : from, to: selected > to ? selected : to }
+  }, [weeks, selected])
 
   // Branchenprofil (clone), rental edition: a booking covers every night of its stay
   const isRental = currentEdition() === 'rental'
   // and a job every day it lasts (general)
-  const spansDays = currentEdition() !== 'music'
+  // A building project lasts for months: only its first day is shown, its tasks tell the rest
+  const spansDays = isRental || currentEdition() === 'general'
   const departures = trpcReact.rental.departures.useQuery(undefined, { enabled: spansDays })
   const departureOf = useMemo(
     () => new Map((departures.data ?? []).map((stay) => [stay.dealMemoId, stay.departure])),
@@ -144,8 +137,8 @@ export default function CalendarPage() {
   const events = trpcReact.dealMemo.listBetween.useQuery(
     {
       // shortcut: stays that arrived up to 60 days before the grid; longer ones start uncovered
-      from: spansDays ? addDaysIso(appointmentRange.from, -60) : appointmentRange.from,
-      to: appointmentRange.to
+      from: spansDays ? addDaysIso(range.from, -60) : range.from,
+      to: range.to
     },
     { keepPreviousData: true }
   )
@@ -161,69 +154,46 @@ export default function CalendarPage() {
     return byDay
   }, [followUps.data, filter])
 
-  const eventsWithParsedDate = useMemo(() => {
-    return filterEvents(events.data ?? [], filter)
-      .map((event) => ({
-        ...event,
-        parsedDate: parseISO(event.date)
-      }))
-      .filter((event) => !Number.isNaN(event.parsedDate.getTime()))
-      .sort((a, b) => a.parsedDate.getTime() - b.parsedDate.getTime())
-  }, [events.data, filter])
-
-  const selectedDayEvents = useMemo(
-    () =>
-      eventsWithParsedDate.filter((event) =>
-        spansDays
-          ? stayCovers(event.date, departureOf.get(event.id), format(selectedDate, 'yyyy-MM-dd'))
-          : isSameDay(event.parsedDate, selectedDate)
-      ),
-    [eventsWithParsedDate, selectedDate, spansDays, departureOf]
+  const shownEvents = useMemo(
+    () => filterEvents(events.data ?? [], filter).sort((a, b) => a.date.localeCompare(b.date)),
+    [events.data, filter]
   )
+  const eventsOn = (day: string) =>
+    shownEvents.filter((event) =>
+      spansDays ? stayCovers(event.date, departureOf.get(event.id), day) : event.date === day
+    )
 
-  // A booking stays in a week or month any of its nights fall into (rental), else its day
-  const inPeriod = useCallback(
-    (event: { id: number; date: string; parsedDate: Date }, start: Date, end: Date) =>
-      spansDays
-        ? stayWithin(
-            event.date,
-            departureOf.get(event.id),
-            format(start, 'yyyy-MM-dd'),
-            format(end, 'yyyy-MM-dd')
-          )
-        : isWithinInterval(event.parsedDate, { start, end }),
-    [spansDays, departureOf]
-  )
-
-  const filteredEvents = useMemo(() => {
-    if (viewMode === 'day') return selectedDayEvents
-
-    if (viewMode === 'week') {
-      const start = startOfWeek(selectedDate, { weekStartsOn: 1 })
-      const end = endOfWeek(selectedDate, { weekStartsOn: 1 })
-      return eventsWithParsedDate.filter((event) => inPeriod(event, start, end))
-    }
-
-    const start = startOfMonth(activeMonthDate)
-    const end = endOfMonth(activeMonthDate)
-    return eventsWithParsedDate.filter((event) => inPeriod(event, start, end))
-  }, [eventsWithParsedDate, selectedDayEvents, selectedDate, viewMode, activeMonthDate, inPeriod])
-
-  const appointments = trpcReact.appointment.listBetween.useQuery(appointmentRange, {
+  const appointments = trpcReact.appointment.listBetween.useQuery(range, {
     keepPreviousData: true
   })
+  const shownAppointments = useMemo(
+    () => filterAppointments(appointments.data ?? [], filter),
+    [appointments.data, filter]
+  )
   const appointmentsOnDay = useMemo(
+    () => appointmentsByDay(shownAppointments, range.from, range.to),
+    [shownAppointments, range]
+  )
+
+  // Branchenprofil (clone), construction edition: what the projects' schedules and notes date
+  const site = trpcReact.construction.calendar.useQuery(range, {
+    keepPreviousData: true,
+    enabled: isModuleShown('construction')
+  })
+  // The work itself as bars where there is room: in a week, or with projects chosen
+  const workAsBars = view === 'week' || filter.projects.length > 0
+  const shownSite = useMemo(() => filterSite(site.data ?? [], filter), [site.data, filter])
+  const siteDates = useMemo(
     () =>
-      appointmentsByDay(
-        showsSource(filter, 'appointments') ? (appointments.data ?? []) : [],
-        appointmentRange.from,
-        appointmentRange.to
-      ),
-    [appointments.data, appointmentRange, filter]
+      siteEntries(shownSite, workAsBars, {
+        begins: (name) => t('Beginn: {{name}}', { name }),
+        ends: (name) => t('Ende: {{name}}', { name })
+      }),
+    [shownSite, workAsBars]
   )
 
   // #103: shows other agencies booked, on the same days - read-only, cancelled ones struck through
-  const agencyBookings = trpcReact.externalBooking.listBetween.useQuery(appointmentRange, {
+  const agencyBookings = trpcReact.externalBooking.listBetween.useQuery(range, {
     keepPreviousData: true,
     // Branchenprofil (clone): no agency bookings where the edition leaves them out
     enabled: isModuleShown('agency')
@@ -239,328 +209,412 @@ export default function CalendarPage() {
 
   // #53: entries of subscribed calendars (read-only); refreshed in the background every half
   // hour, so the page asks again now and then
-  const subscribed = trpcReact.calendar.subscribedBetween.useQuery(appointmentRange, {
+  const subscribed = trpcReact.calendar.subscribedBetween.useQuery(range, {
     keepPreviousData: true,
     refetchInterval: 2 * 60_000
   })
+  const shownSubscribed = useMemo(
+    () => filterSubscribed(subscribed.data ?? [], filter),
+    [subscribed.data, filter]
+  )
   const subscribedOnDay = useMemo(
-    () =>
-      subscribedByDay(
-        filterSubscribed(subscribed.data ?? [], filter),
-        appointmentRange.from,
-        appointmentRange.to
-      ),
-    [subscribed.data, appointmentRange, filter]
+    () => subscribedByDay(shownSubscribed, range.from, range.to),
+    [shownSubscribed, range]
   )
 
-  const groupedAgenda = useMemo(() => {
-    const groups = new Map<string, typeof filteredEvents>()
-
-    filteredEvents.forEach((event) => {
-      const key = format(event.parsedDate, 'yyyy-MM-dd')
-      const existing = groups.get(key) ?? []
-      groups.set(key, [...existing, event])
-    })
-    // Days with only follow-ups, appointments or agency bookings get a group too
-    for (const dayKey of [
-      ...followUpsByDay.keys(),
-      ...appointmentsOnDay.keys(),
-      ...agencyOnDay.keys(),
-      ...subscribedOnDay.keys()
-    ]) {
-      if (dayKey >= range.start && dayKey <= range.end && !groups.has(dayKey)) {
-        groups.set(dayKey, [])
-      }
-    }
-
-    return Array.from(groups.entries())
-      .sort((a, b) => compareAsc(parseISO(a[0]), parseISO(b[0])))
-      .map(([dayKey, dayEvents]) => ({
-        dayKey,
-        dayLabel: format(parseISO(dayKey), t('EEEE, dd. MMMM yyyy'), { locale: DATE_LOCALE }),
-        items: dayEvents.sort((a, b) => compareAsc(a.parsedDate, b.parsedDate)),
-        followUps: followUpsByDay.get(dayKey) ?? [],
-        appointments: appointmentsOnDay.get(dayKey) ?? [],
-        agency: agencyOnDay.get(dayKey) ?? [],
-        subscribed: subscribedOnDay.get(dayKey) ?? []
-      }))
-  }, [filteredEvents, followUpsByDay, appointmentsOnDay, agencyOnDay, subscribedOnDay, range])
-
-  const highlightedDates = useMemo(() => {
-    return new Set(
-      eventsWithParsedDate.flatMap((event) =>
-        spansDays
-          ? stayNights(event.date, departureOf.get(event.id))
-          : [format(event.parsedDate, 'yyyy-MM-dd')]
+  const entries = useMemo<CalendarEntry[]>(
+    () => [
+      ...shownEvents.map((event): CalendarEntry => {
+        const departure = spansDays ? departureOf.get(event.id) : undefined
+        return {
+          key: `event-${event.id}`,
+          kind: 'event',
+          title: event.name,
+          start: event.date,
+          // The day of departure is free again
+          end: departure && departure > event.date ? addDaysIso(departure, -1) : event.date,
+          detail: [event.bandName, event.venueName].filter(Boolean).join(', '),
+          tentative: event.status === 'pending',
+          done: event.status === 'cancelled',
+          open: { eventId: event.id }
+        }
+      }),
+      ...siteDates,
+      ...shownAppointments.map(
+        (entry): CalendarEntry => ({
+          key: `appointment-${entry.id}`,
+          kind: 'appointment',
+          title: entry.title,
+          start: entry.startDate,
+          end: entry.endDate,
+          time: entry.startTime ?? undefined,
+          detail: [entry.record?.name, entry.place].filter(Boolean).join(', ')
+        })
+      ),
+      ...[...followUpsByDay.values()].flat().map(
+        (entry): CalendarEntry => ({
+          key: `followUp-${entry.id}`,
+          kind: 'followUp',
+          title: entry.note || entry.record?.name || t('Wiedervorlage'),
+          start: entry.dueDate,
+          end: entry.dueDate,
+          detail: entry.note ? entry.record?.name : undefined
+        })
+      ),
+      ...[...agencyOnDay.values()].flat().map(
+        (entry): CalendarEntry => ({
+          key: `agency-${entry.id}`,
+          kind: 'agency',
+          title: entry.bandName,
+          start: entry.date,
+          end: entry.date,
+          detail: [entry.venueName, entry.city].filter(Boolean).join(', '),
+          done: entry.status === 'cancelled'
+        })
+      ),
+      ...shownSubscribed.map(
+        (entry): CalendarEntry => ({
+          key: `subscribed-${entry.key}`,
+          kind: 'subscribed',
+          title: entry.title,
+          start: entry.startDate,
+          end: entry.endDate,
+          time: entry.startTime ?? undefined,
+          detail: [entry.location, entry.subscriptionName].filter(Boolean).join(', '),
+          done: entry.cancelled,
+          color: entry.color
+        })
       )
-    )
-  }, [eventsWithParsedDate, spansDays, departureOf])
+    ],
+    [
+      shownEvents,
+      spansDays,
+      departureOf,
+      siteDates,
+      shownAppointments,
+      followUpsByDay,
+      agencyOnDay,
+      shownSubscribed
+    ]
+  )
+  const kinds = [...new Set(entries.map((entry) => entry.kind))] satisfies EntryKind[]
 
-  const selectedKey = format(selectedDate, 'yyyy-MM-dd')
-  const selectedDayFollowUps = followUpsByDay.get(selectedKey) ?? []
-  const selectedDayAppointments = appointmentsOnDay.get(selectedKey) ?? []
-  const selectedDayAgency = agencyOnDay.get(selectedKey) ?? []
-  const selectedDaySubscribed = subscribedOnDay.get(selectedKey) ?? []
+  // The list: every day of the month with something on it
+  const agenda = useMemo(() => {
+    if (view !== 'list') return []
+    const from = `${month}-01`
+    const to = addDaysIso(`${monthBy(month, 1)}-01`, -1)
+    // What began earlier and still lasts stands on the first day
+    const days = new Set(
+      entries
+        .filter((entry) => entry.start <= to && entry.end >= from)
+        .map((entry) => (entry.start < from ? from : entry.start))
+    )
+    for (const day of [...appointmentsOnDay.keys(), ...subscribedOnDay.keys()]) {
+      if (day >= from && day <= to) days.add(day)
+    }
+    return [...days].sort().map((day) => ({
+      day,
+      events: shownEvents.filter(
+        (event) =>
+          event.date === day ||
+          (day === from &&
+            spansDays &&
+            event.date < from &&
+            stayWithin(event.date, departureOf.get(event.id), from, to))
+      ),
+      site: siteDates.filter(
+        (entry) => entry.start === day || (day === from && entry.start < from && entry.end >= from)
+      ),
+      followUps: followUpsByDay.get(day) ?? [],
+      appointments: appointmentsOnDay.get(day) ?? [],
+      agency: agencyOnDay.get(day) ?? [],
+      subscribed: subscribedOnDay.get(day) ?? []
+    }))
+  }, [
+    view,
+    month,
+    entries,
+    shownEvents,
+    siteDates,
+    spansDays,
+    departureOf,
+    followUpsByDay,
+    appointmentsOnDay,
+    agencyOnDay,
+    subscribedOnDay
+  ])
+
+  const selectedDayEvents = eventsOn(selected)
+  // The day itself lists all work going on, also what the month only marks at its two ends
+  const selectedDaySite = siteEntries(shownSite, true).filter(
+    (entry) => entry.start <= selected && entry.end >= selected
+  )
+  const selectedDayFollowUps = followUpsByDay.get(selected) ?? []
+  const selectedDayAppointments = appointmentsOnDay.get(selected) ?? []
+  const selectedDayAgency = agencyOnDay.get(selected) ?? []
+  const selectedDaySubscribed = subscribedOnDay.get(selected) ?? []
   const openEvent = (id: number) =>
     navigate({ to: '/events/$eventId', params: { eventId: String(id) } })
+  const openEntry = (entry: CalendarEntry, day: string) => {
+    // Appointments, follow-ups and foreign calendars have no page: their day shows them
+    if (entry.open === undefined) return select(day)
+    if (entry.open === 'notes') return void navigate({ to: '/notes' })
+    void navigate({
+      to: '/events/$eventId',
+      params: { eventId: String(entry.open.eventId) },
+      search: { tab: entry.open.tab }
+    })
+  }
+  const leaf = (step: 1 | -1) =>
+    view === 'week' ? select(addDaysIso(selected, step * 7)) : setMonth(monthBy(month, step))
+  const monday = mondayOf(selected)
+  const nothingOn = [
+    selectedDayEvents,
+    selectedDaySite,
+    selectedDayFollowUps,
+    selectedDayAppointments,
+    selectedDayAgency,
+    selectedDaySubscribed
+  ].every((list) => list.length === 0)
 
   return (
-    <div className="flex flex-col w-full h-full p-6 gap-6">
-      <div>
-        <h1 className="text-2xl font-bold mb-2">{t('Kalender')}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            'Tag anklicken, um seine Events, Termine und Wiedervorlagen zu sehen oder dort etwas Neues anzulegen (Doppelklick legt direkt ein Event an).'
-          )}
-        </p>
-      </div>
+    <div className="flex w-full flex-col gap-5 p-6">
+      <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+        <h1 className="sr-only">{t('Kalender')}</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={view === 'week' ? t('Woche davor') : t('Monat davor')}
+              onClick={() => leaf(-1)}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={view === 'week' ? t('Woche danach') : t('Monat danach')}
+              onClick={() => leaf(1)}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+          </div>
+          <h2 className="text-2xl font-semibold tracking-tight" aria-live="polite">
+            {view === 'week' ? (
+              <>
+                {t('KW {{week}}', { week: weekNumber(monday) })}
+                <span className="ml-3 text-base font-normal tracking-normal text-muted-foreground">
+                  {dayAndMonth(monday)} – {longDate(addDaysIso(monday, 6))}
+                </span>
+              </>
+            ) : (
+              monthName(`${month}-01`)
+            )}
+          </h2>
+          <Button variant="outline" size="sm" onClick={() => select(today)}>
+            {t('Heute')}
+          </Button>
+        </div>
+        <Tabs value={view} onValueChange={(value) => setView(value as View)}>
+          <TabsList aria-label={t('Ansicht')}>
+            <TabsTrigger value="month">{t('Monat')}</TabsTrigger>
+            <TabsTrigger value="week">{t('Woche')}</TabsTrigger>
+            <TabsTrigger value="list">{t('Liste')}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </header>
 
       <CalendarFilterBar filter={filter} onChange={setFilter} />
 
       {/* Branchenprofil (clone): the units' nights side by side */}
       {isRental && <OccupancyPlan />}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[420px_minmax(0,1fr)]">
-        <Card className="h-fit">
-          <CardHeader>
-            <CardTitle>{t('Event-Kalender')}</CardTitle>
-          </CardHeader>
-          <CardContent className="overflow-x-auto">
-            <Calendar
-              mode="single"
-              required
-              locale={DATE_LOCALE}
-              weekStartsOn={1}
-              selected={selectedDate}
-              onSelect={(date) => {
-                setSelectedDate(date)
-                if (!isSameMonth(date, calendarMonth)) setCalendarMonth(startOfMonth(date))
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        {view === 'list' ? (
+          events.isLoading ? (
+            <p className="text-sm text-muted-foreground">{t('Events werden geladen…')}</p>
+          ) : agenda.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              {t('Keine Events, Agenturbuchungen, Termine oder Wiedervorlagen für diese Auswahl.')}
+            </p>
+          ) : (
+            <div className="space-y-5">
+              {agenda.map((group) => {
+                const isSelected = group.day === selected
+                return (
+                  <section key={group.day} className="space-y-3">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(group.day)}
+                      className={cn(
+                        'text-sm font-semibold hover:underline',
+                        isSelected ? 'text-foreground' : 'text-muted-foreground'
+                      )}
+                    >
+                      {longDay(group.day)}
+                      {isSelected && t(' · ausgewählt')}
+                    </button>
+
+                    <div className="space-y-3">
+                      {group.events.map((event) => (
+                        <button
+                          key={event.id}
+                          type="button"
+                          onClick={() => openEvent(event.id)}
+                          className={cn(
+                            'w-full rounded-lg border p-4 text-left hover:bg-muted/50',
+                            isSelected && 'border-primary/50'
+                          )}
+                        >
+                          <div className="space-y-1">
+                            <p className="font-medium">{event.name}</p>
+                            <p className="text-sm text-muted-foreground">
+                              {event.bandName} {event.venueName ? `@ ${event.venueName}` : ''}
+                            </p>
+                            <Badge variant="outline" className={STATUS_STYLES[event.status] ?? ''}>
+                              {statusText(event)}
+                            </Badge>
+                          </div>
+                        </button>
+                      ))}
+                      {group.site.length > 0 && (
+                        <div className="rounded-lg border px-4 py-3">
+                          <SiteItemList entries={group.site} />
+                        </div>
+                      )}
+                      {group.agency.length > 0 && (
+                        <div className="rounded-lg border border-teal-200 bg-teal-50/60 px-4 py-3 dark:border-teal-900/60 dark:bg-teal-950/20">
+                          <AgencyBookingList bookings={group.agency} />
+                        </div>
+                      )}
+                      {group.appointments.length > 0 && (
+                        <div className="rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 dark:border-sky-900/60 dark:bg-sky-950/20">
+                          <AppointmentList appointments={group.appointments} day={group.day} />
+                        </div>
+                      )}
+                      {group.subscribed.length > 0 && (
+                        <div className="rounded-lg border border-violet-200 bg-violet-50/50 px-4 py-3 dark:border-violet-900/60 dark:bg-violet-950/20">
+                          <SubscribedEntryList entries={group.subscribed} day={group.day} />
+                        </div>
+                      )}
+                      {group.followUps.length > 0 && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/20">
+                          <FollowUpList followUps={group.followUps} showRecord />
+                        </div>
+                      )}
+                    </div>
+                  </section>
+                )
+              })}
+            </div>
+          )
+        ) : (
+          <div className="space-y-3">
+            <CalendarGrid
+              weeks={weeks}
+              month={view === 'month' ? month : null}
+              entries={entries}
+              today={today}
+              selected={selected}
+              onSelect={select}
+              onCreate={(day) => {
+                select(day)
+                setWizardOpen(true)
               }}
-              month={calendarMonth}
-              onMonthChange={(month) => setCalendarMonth(startOfMonth(month))}
-              // A double click (second click of it) creates an event on the day
-              onDayClick={(date, _modifiers, e) => {
-                if (e.detail === 2) {
-                  setSelectedDate(date)
-                  setWizardOpen(true)
-                }
-              }}
-              className="w-full"
-              modifiers={{
-                hasEvent: (date) => highlightedDates.has(format(date, 'yyyy-MM-dd')),
-                hasFollowUp: (date) => followUpsByDay.has(format(date, 'yyyy-MM-dd')),
-                hasAppointment: (date) => appointmentsOnDay.has(format(date, 'yyyy-MM-dd')),
-                hasAgencyBooking: (date) => agencyOnDay.has(format(date, 'yyyy-MM-dd')),
-                hasSubscribed: (date) => subscribedOnDay.has(format(date, 'yyyy-MM-dd'))
-              }}
-              modifiersClassNames={{
-                // Branchenprofil (clone): a stay's nights read as one band, without gaps
-                hasEvent: isRental
-                  ? 'rounded-none bg-primary/10 font-medium'
-                  : 'font-semibold underline decoration-primary decoration-2 underline-offset-4',
-                // A small amber dot in the corner: a follow-up is due that day
-                hasFollowUp:
-                  'relative after:pointer-events-none after:absolute after:right-1.5 after:top-1.5 after:size-1.5 after:rounded-full after:bg-amber-500',
-                // #71: a sky-blue dot in the other corner: an own appointment that day
-                hasAppointment:
-                  'relative before:pointer-events-none before:absolute before:left-1.5 before:top-1.5 before:size-1.5 before:rounded-full before:bg-sky-500',
-                // #103: a teal frame: another agency booked one of the bands that day
-                hasAgencyBooking: 'rounded-md ring-2 ring-inset ring-teal-500/70',
-                // #53: a violet line along the bottom: something in a subscribed calendar
-                hasSubscribed: 'shadow-[inset_0_-3px_0_0_rgb(139_92_246_/_0.55)]'
+              onOpen={openEntry}
+              onOpenWeek={(day) => {
+                // The selected day stays when it is in that week
+                if (mondayOf(selected) !== day) select(day)
+                setView('week')
               }}
             />
-
-            {/* The selected day: its events and a quick create */}
-            <div className="mt-4 space-y-3 border-t pt-4" data-testid="selected-day">
-              <div className="flex items-center justify-between gap-3">
-                <p className="font-medium">
-                  {format(selectedDate, t('EEEE, dd.MM.yyyy'), { locale: DATE_LOCALE })}
-                </p>
-                {/* "+" as text like the other create buttons: the thin Plus icon
-                    sat visibly higher than the text in this font */}
-                <div className="flex flex-wrap justify-end gap-2">
-                  <Button size="sm" variant="outline" onClick={() => setFollowUpOpen(true)}>
-                    {t('+ Wiedervorlage')}
-                  </Button>
-                  <Button size="sm" variant="outline" onClick={() => setAppointmentOpen(true)}>
-                    {t('+ Termin')}
-                  </Button>
-                  <Button size="sm" onClick={() => setWizardOpen(true)}>
-                    {t('+ Event anlegen')}
-                  </Button>
-                </div>
-              </div>
-              {selectedDayEvents.length === 0 ? (
-                <p className="text-sm text-muted-foreground">{t('Keine Events an diesem Tag.')}</p>
-              ) : (
-                <div className="space-y-2">
-                  {selectedDayEvents.map((event) => (
-                    <button
-                      key={event.id}
-                      type="button"
-                      onClick={() => openEvent(event.id)}
-                      className="w-full rounded-md border px-3 py-2 text-left hover:bg-muted"
-                    >
-                      <p className="text-sm font-medium">{event.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {event.bandName} {event.venueName ? `@ ${event.venueName}` : ''}
-                      </p>
-                    </button>
-                  ))}
-                </div>
-              )}
-              {selectedDayAgency.length > 0 && (
-                <section
-                  aria-label={t('Agenturbuchungen an diesem Tag')}
-                  className="space-y-2 pt-1"
-                >
-                  <h3 className="text-xs font-medium text-muted-foreground">
-                    {t('Agenturbuchungen')}
-                  </h3>
-                  <AgencyBookingList bookings={selectedDayAgency} />
-                </section>
-              )}
-              {selectedDaySubscribed.length > 0 && (
-                <section
-                  aria-label={t('Abonnierte Kalender an diesem Tag')}
-                  className="space-y-2 pt-1"
-                >
-                  <h3 className="text-xs font-medium text-muted-foreground">
-                    {t('Abonnierte Kalender')}
-                  </h3>
-                  <SubscribedEntryList entries={selectedDaySubscribed} day={selectedKey} />
-                </section>
-              )}
-              {selectedDayAppointments.length > 0 && (
-                <section aria-label={t('Termine an diesem Tag')} className="space-y-2 pt-1">
-                  <h3 className="text-xs font-medium text-muted-foreground">{t('Termine')}</h3>
-                  <AppointmentList appointments={selectedDayAppointments} day={selectedKey} />
-                </section>
-              )}
-              {selectedDayFollowUps.length > 0 && (
-                <section aria-label={t('Wiedervorlagen an diesem Tag')} className="space-y-2 pt-1">
-                  <h3 className="text-xs font-medium text-muted-foreground">
-                    {t('Wiedervorlagen')}
-                  </h3>
-                  <FollowUpList followUps={selectedDayFollowUps} showRecord />
-                </section>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <CardTitle>
-                {viewMode === 'day'
-                  ? t('Agenda für den {{format}}', { format: format(selectedDate, DATE_PATTERN) })
-                  : viewMode === 'week'
-                    ? t('Agenda für die Woche vom {{format}}', {
-                        format: format(startOfWeek(selectedDate, { weekStartsOn: 1 }), DATE_PATTERN)
-                      })
-                    : t('Agenda für {{format}}', {
-                        format: format(activeMonthDate, 'MMMM yyyy', { locale: DATE_LOCALE })
-                      })}
-              </CardTitle>
-              <Tabs
-                value={viewMode}
-                onValueChange={(value) => setViewMode(value as 'day' | 'week' | 'month')}
-              >
-                <TabsList>
-                  <TabsTrigger value="day">{t('Tag')}</TabsTrigger>
-                  <TabsTrigger value="week">{t('Woche')}</TabsTrigger>
-                  <TabsTrigger value="month">{t('Monat')}</TabsTrigger>
-                </TabsList>
-              </Tabs>
-            </div>
-          </CardHeader>
-          <CardContent>
-            {events.isLoading ? (
-              <p className="text-sm text-muted-foreground">{t('Events werden geladen…')}</p>
-            ) : groupedAgenda.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                {t(
-                  'Keine Events, Agenturbuchungen, Termine oder Wiedervorlagen für diese Auswahl.'
-                )}
-              </p>
-            ) : (
-              <div className="space-y-5">
-                {groupedAgenda.map((group) => {
-                  const isSelected = group.dayKey === selectedKey
-                  return (
-                    <section key={group.dayKey} className="space-y-3">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDate(parseISO(group.dayKey))}
-                        className={cn(
-                          'text-sm font-semibold hover:underline',
-                          isSelected ? 'text-foreground' : 'text-muted-foreground'
-                        )}
-                      >
-                        {group.dayLabel}
-                        {isSelected && t(' · ausgewählt')}
-                      </button>
-
-                      <div className="space-y-3">
-                        {group.items.map((event) => (
-                          <button
-                            key={event.id}
-                            type="button"
-                            onClick={() => openEvent(event.id)}
-                            className={cn(
-                              'w-full rounded-lg border p-4 text-left hover:bg-muted/50',
-                              isSelected && 'border-primary/50'
-                            )}
-                          >
-                            <div className="space-y-1">
-                              <p className="font-medium">{event.name}</p>
-                              <p className="text-sm text-muted-foreground">
-                                {event.bandName} {event.venueName ? `@ ${event.venueName}` : ''}
-                              </p>
-                              <Badge
-                                variant="outline"
-                                className={STATUS_STYLES[event.status] ?? ''}
-                              >
-                                {statusText(event)}
-                              </Badge>
-                            </div>
-                          </button>
-                        ))}
-                        {group.agency.length > 0 && (
-                          <div className="rounded-lg border border-teal-200 bg-teal-50/60 px-4 py-3 dark:border-teal-900/60 dark:bg-teal-950/20">
-                            <AgencyBookingList bookings={group.agency} />
-                          </div>
-                        )}
-                        {group.appointments.length > 0 && (
-                          <div className="rounded-lg border border-sky-200 bg-sky-50/60 px-4 py-3 dark:border-sky-900/60 dark:bg-sky-950/20">
-                            <AppointmentList appointments={group.appointments} day={group.dayKey} />
-                          </div>
-                        )}
-                        {group.subscribed.length > 0 && (
-                          <div className="rounded-lg border border-violet-200 bg-violet-50/50 px-4 py-3 dark:border-violet-900/60 dark:bg-violet-950/20">
-                            <SubscribedEntryList entries={group.subscribed} day={group.dayKey} />
-                          </div>
-                        )}
-                        {group.followUps.length > 0 && (
-                          <div className="rounded-lg border border-amber-200 bg-amber-50/60 px-4 py-3 dark:border-amber-900/60 dark:bg-amber-950/20">
-                            <FollowUpList followUps={group.followUps} showRecord />
-                          </div>
-                        )}
-                      </div>
-                    </section>
-                  )
-                })}
-              </div>
+            {kinds.length > 1 && (
+              <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
+                {kinds.map((kind) => (
+                  <li key={kind} className="flex items-center gap-2">
+                    <EntryMark kind={kind} />
+                    {KIND_LABELS[kind]}
+                  </li>
+                ))}
+              </ul>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        )}
+
+        <aside className="space-y-3 rounded-xl border bg-card p-4" data-testid="selected-day">
+          <h2 className="text-[15px] font-semibold">{longDay(selected)}</h2>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => setWizardOpen(true)}>
+              {t('+ Event anlegen')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setAppointmentOpen(true)}>
+              {t('+ Termin')}
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setFollowUpOpen(true)}>
+              {t('+ Wiedervorlage')}
+            </Button>
+          </div>
+          {nothingOn ? (
+            <p className="text-sm text-muted-foreground">{t('Nichts an diesem Tag.')}</p>
+          ) : (
+            <div className="space-y-2">
+              {selectedDayEvents.map((event) => (
+                <button
+                  key={event.id}
+                  type="button"
+                  onClick={() => openEvent(event.id)}
+                  className="w-full rounded-md border px-3 py-2 text-left hover:bg-muted"
+                >
+                  <p className="text-sm font-medium">{event.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {event.bandName} {event.venueName ? `@ ${event.venueName}` : ''}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+          {selectedDaySite.length > 0 && (
+            <section aria-label={t('Auf den Baustellen')} className="space-y-2 pt-1">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                {t('Auf den Baustellen')}
+              </h3>
+              <SiteItemList entries={selectedDaySite} />
+            </section>
+          )}
+          {selectedDayAgency.length > 0 && (
+            <section aria-label={t('Agenturbuchungen an diesem Tag')} className="space-y-2 pt-1">
+              <h3 className="text-xs font-medium text-muted-foreground">{t('Agenturbuchungen')}</h3>
+              <AgencyBookingList bookings={selectedDayAgency} />
+            </section>
+          )}
+          {selectedDaySubscribed.length > 0 && (
+            <section aria-label={t('Abonnierte Kalender an diesem Tag')} className="space-y-2 pt-1">
+              <h3 className="text-xs font-medium text-muted-foreground">
+                {t('Abonnierte Kalender')}
+              </h3>
+              <SubscribedEntryList entries={selectedDaySubscribed} day={selected} />
+            </section>
+          )}
+          {selectedDayAppointments.length > 0 && (
+            <section aria-label={t('Termine an diesem Tag')} className="space-y-2 pt-1">
+              <h3 className="text-xs font-medium text-muted-foreground">{t('Termine')}</h3>
+              <AppointmentList appointments={selectedDayAppointments} day={selected} />
+            </section>
+          )}
+          {selectedDayFollowUps.length > 0 && (
+            <section aria-label={t('Wiedervorlagen an diesem Tag')} className="space-y-2 pt-1">
+              <h3 className="text-xs font-medium text-muted-foreground">{t('Wiedervorlagen')}</h3>
+              <FollowUpList followUps={selectedDayFollowUps} showRecord />
+            </section>
+          )}
+        </aside>
       </div>
 
       <CreateEventWizard
         isOpen={wizardOpen}
-        initialDate={selectedKey}
+        initialDate={selected}
         onClose={() => setWizardOpen(false)}
         onSuccess={(memo) => {
           setWizardOpen(false)
@@ -570,12 +624,12 @@ export default function CalendarPage() {
       <FollowUpDialog
         open={followUpOpen}
         onOpenChange={setFollowUpOpen}
-        initialDueDate={selectedKey}
+        initialDueDate={selected}
       />
       <AppointmentDialog
         open={appointmentOpen}
         onOpenChange={setAppointmentOpen}
-        initialDate={selectedKey}
+        initialDate={selected}
       />
     </div>
   )

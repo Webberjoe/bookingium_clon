@@ -9,6 +9,7 @@ import {
   useListSearch,
   useListSorting
 } from '@/hooks/useListQuery'
+import { useListSearchActions } from '@/hooks/useListSearchActions'
 import { trpcReact } from '@/lib/trpc'
 import { toast } from '@/lib/toast'
 import { confirmAction } from '@/lib/confirm'
@@ -59,6 +60,14 @@ export default function ReceiptPage() {
   const [queueIndex, setQueueIndex] = useState(0)
   const [editing, setEditing] = useState<ReceiptDto | null>(null)
   const [dragging, setDragging] = useState(false)
+  // Branchenprofil (clone): the Auswertung leads to one receipt
+  useListSearchActions({
+    onOpen: (id) =>
+      void utils.receipt.getById
+        .fetch({ id })
+        .then(setEditing)
+        .catch(() => toast.error(t('Beleg nicht gefunden')))
+  })
   const dragDepth = useRef(0)
 
   const receipts = trpcReact.receipt.list.useInfiniteQuery(

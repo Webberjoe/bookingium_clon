@@ -4,10 +4,15 @@ import { z } from 'zod'
 import { app, BrowserWindow, dialog, shell } from 'electron'
 import { join } from 'path'
 import { mkdir, writeFile } from 'fs/promises'
-import { ExportService } from '../../services/ExportService'
+import { ExportService, tableOf } from '../../services/ExportService'
 import { ContactListService, contactListCsv } from '../../services/ContactListService'
 import { ContactListSource } from '../schemas/contactList.schema'
-import { EXPORT_LIST_LABELS, ExportListInput, type ExportResultDto } from '../schemas/export.schema'
+import {
+  EXPORT_LIST_LABELS,
+  ExportListInput,
+  ExportTableInput,
+  type ExportResultDto
+} from '../schemas/export.schema'
 
 const t = initTRPC.create()
 const service = container.resolve(ExportService)
@@ -98,6 +103,25 @@ export const exportRouter = t.router({
       }
       exportedFiles.add(filePath)
       return { canceled: false, filePath, rows: table.rows.length }
+    }),
+
+  /** Branchenprofil (clone): the table a page shows (Auswertung) */
+  exportTable: t.procedure
+    .input(ExportTableInput)
+    .mutation(async ({ input }): Promise<ExportResultDto> => {
+      const fileName = `${input.name.replace(/[\\/:*?"<>|]/g, '-')}.csv`
+      const filePath = await askSavePath(fileName, 'Als CSV-Datei exportieren', {
+        name: 'CSV-Datei',
+        extensions: ['csv']
+      })
+      if (!filePath) return { canceled: true, filePath: null, rows: 0 }
+      try {
+        await writeFile(filePath, service.csv(tableOf(input), locale()), 'utf-8')
+      } catch (error) {
+        throw exportFailed(error)
+      }
+      exportedFiles.add(filePath)
+      return { canceled: false, filePath, rows: input.rows.length }
     }),
 
   /** Every list, one CSV file each, in a new folder */

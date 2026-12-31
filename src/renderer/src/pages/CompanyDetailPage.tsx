@@ -27,7 +27,8 @@ import { VENUE_KIND_LABELS } from '../../../main/api/schemas/venue.schema'
 import type { CompanyDto } from '../../../main/api/schemas/company.schema'
 import { COMPANY_KIND_LABELS } from '../../../main/api/schemas/company.schema'
 import { t } from '../../../main/i18n/translate'
-import { isFieldShown } from '../../../main/edition/edition'
+import { CompanyWorkTab } from '@/components/construction/CompanyWorkTab'
+import { isFieldShown, isModuleShown } from '../../../main/edition/edition'
 
 /**
  * Overview: the company's data in one sheet, then what it is linked to (bands, clubs and
@@ -303,6 +304,16 @@ export default function CompanyDetailPage() {
           aliases={COMPANY_TAB_ALIASES}
           tabs={[
             { id: 'overview', label: t('Übersicht'), content: <OverviewTab company={company} /> },
+            // Branchenprofil (clone): its part in the building projects
+            ...(isModuleShown('construction')
+              ? [
+                  {
+                    id: 'work' as const,
+                    label: t('Projekte und Notizen'),
+                    content: <CompanyWorkTab companyId={company.id} />
+                  }
+                ]
+              : []),
             {
               id: 'events',
               label: t('Events'),

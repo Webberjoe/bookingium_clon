@@ -38,6 +38,14 @@ export const wholeEuros = (cents: number): string =>
     maximumFractionDigits: 0
   }).format(cents / 100)
 
+/** Three digits that count: a month's share is an estimate */
+export const aboutEuros = (cents: number): string =>
+  new Intl.NumberFormat(uiLocale(), {
+    style: 'currency',
+    currency: 'EUR',
+    maximumSignificantDigits: 3
+  }).format(cents / 100)
+
 const dateFormat = (options: Intl.DateTimeFormatOptions) => {
   const format = new Intl.DateTimeFormat(uiLocale(), options)
   return (iso: string): string => format.format(new Date(`${iso}T12:00:00`))
@@ -77,6 +85,7 @@ export const NOTE_KIND_LABELS: Record<NoteKind, string> = {
 
 export const TASK_PROBLEMS: Record<TaskProblem, string> = {
   planned_order: t('Das geplante Ende liegt vor dem geplanten Beginn.'),
+  expected_order: t('Das erwartete Ende liegt vor dem Beginn.'),
   actual_order: t('Das tatsächliche Ende liegt vor dem tatsächlichen Beginn.'),
   start_missing: t('Bitte auch den tatsächlichen Beginn eintragen.'),
   end_missing: t('Bei 100 % bitte das tatsächliche Ende eintragen.')

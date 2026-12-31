@@ -42,6 +42,18 @@ export function PartyDialog({
   const after = useAfterChange(onClose)
   const save = trpcReact.construction.saveParty.useMutation(after)
   const remove = trpcReact.construction.deleteParty.useMutation(after)
+  const utils = trpcReact.useUtils()
+  const addCompany = trpcReact.company.create.useMutation({
+    onSuccess: (company) => {
+      void utils.company.invalidate()
+      setForm((now) => ({ ...now, companyId: company.id, name: now.name || company.name }))
+    },
+    onError: (error) => setProblem(error.message)
+  })
+  const company = trpcReact.company.getById.useQuery(
+    { id: form.companyId ?? 0 },
+    { enabled: form.companyId !== null }
+  ).data
   const below = party ? subtree(parties, party.id) : new Set<number>()
 
   return (
@@ -86,28 +98,42 @@ export function PartyDialog({
         />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`${id}-company`}>{t('Firma aus den Kontakten (optional)')}</Label>
+        <Label htmlFor={`${id}-company`}>{t('Firma aus den Kontakten')}</Label>
         <SearchableSelect
           id={`${id}-company`}
           value={form.companyId}
-          onChange={(value) => setForm({ ...form, companyId: value })}
+          onChange={(value) => {
+            const picked = companies.data?.find((entry) => entry.id === value)
+            setForm({ ...form, companyId: value, name: form.name || (picked?.name ?? '') })
+          }}
+          onCreateNew={(typed) => {
+            const name = typed || form.name.trim()
+            if (!name) return setProblem(t('Bitte einen Namen eintragen.'))
+            addCompany.mutate({ name, contact: { email: form.email, phone: form.phone } })
+          }}
+          createNewLabel={t('Als neue Firma anlegen')}
           options={(companies.data ?? []).map((company) => ({
             value: company.id,
             label: company.name
           }))}
           noneLabel={t('Keine')}
         />
+        <p className="text-xs text-muted-foreground">
+          {t('Mit der Firma gehören auch ihre Belege, E-Mails und Dokumente dazu.')}
+        </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label={t('Telefon')}
           type="tel"
           value={form.phone}
+          placeholder={company?.contact?.phone || company?.contact?.mobilePhone}
           onChange={(phone) => setForm({ ...form, phone })}
         />
         <TextField
           label={t('E-Mail')}
           value={form.email}
+          placeholder={company?.contact?.email}
           onChange={(email) => setForm({ ...form, email })}
         />
       </div>

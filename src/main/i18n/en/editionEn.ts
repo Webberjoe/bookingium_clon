@@ -14,11 +14,7 @@ export const editionEn: Record<string, string> = {
   'Ferienwohnungen und Unterkünfte: Gäste buchen eine Unterkunft.':
     'Holiday flats and accommodation: guests book a property.',
   'Branche „{{label}}“ verwenden?': 'Use the “{{label}}” industry?',
-  'Die App wird neu geladen. Begriffe und Menü ändern sich, alle Daten bleiben erhalten.':
-    'The app reloads. Wording and menu change; all data is kept.',
   'Branche wechseln': 'Change industry',
   'Die Branche konnte nicht gespeichert werden.': 'The industry could not be saved.',
-  Branche: 'Industry',
-  'Bestimmt Begriffe und Menü der App auf diesem Computer. Die Daten bleiben gleich.':
-    "Sets the app's wording and menu on this computer. The data stays the same."
+  Branche: 'Industry'
 }

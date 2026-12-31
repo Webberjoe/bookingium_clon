@@ -4,6 +4,37 @@ import { t } from '../../../main/i18n/translate'
 // same month brings. Kept apart from whatsNew.ts, which the main app fills on every release.
 
 export const WHATS_NEW_CLONE: Record<string, string[]> = {
+  // Becomes '2027.1' if it is released in January
+  '2026.12.13': [
+    t(
+      'Jede Branche hat jetzt ihre eigenen Daten: Nach dem Wechsel (Einstellungen › Allgemein › Branche) ist nur noch zu sehen, was dazugehört. Beim Zurückwechseln ist alles wieder da.'
+    ),
+    t(
+      'Beispieldaten zum Ausprobieren: In den Einstellungen lässt sich eine erfundene Firma mit Projekten, Rechnungen und Notizen öffnen, getrennt von Ihren eigenen Daten.'
+    ),
+    t(
+      'Neuer Kalender: Monat, Woche und Liste mit Kalenderwochen. In der Branche Bau stehen Vorgänge, Meilensteine und Aufgaben der Baustellen mit drin, auch für einzelne Projekte.'
+    ),
+    t(
+      'Bau: Firmen und Auftraggeber zeigen ihre Projekte, Rechnungen, Belege, E-Mails und Notizen. Eingegangene Belege von Beteiligten schlägt Bookingium bei den Kosten des Projekts vor.'
+    ),
+    t(
+      'Neue Auswertung: Einnahmen und Ausgaben je Monat, wofür das Geld ausgegeben wird und wer es bringt, mit Vorjahr. Filter für Zeitraum, Kunde, Lieferant, Projekt und Kostenart, Export für Excel.'
+    ),
+    t(
+      'Auswertung: Hinweise auf teurer gewordene laufende Kosten, doppelte Belege, spät zahlende Kunden und Abbuchungen ohne Beleg.'
+    ),
+    t(
+      'Bau: Pläne aus MS Project (.mpp oder XML) lassen sich einlesen, mit Bauphasen, Abhängigkeiten, Zuständigen und Basisplan. Ein neuer Stand aktualisiert die Vorgänge, statt sie doppelt anzulegen.'
+    ),
+    t(
+      'Bau: Kosten und Termine hängen zusammen: Sie sehen, in welchem Monat noch Geld gebraucht wird und wo mehr abgerechnet als gebaut ist.'
+    ),
+    t('Bau: Rechnungen einzeln bei der Kostenposition eintragen und mit dem Beleg verknüpfen.'),
+    t(
+      'Bau: Projektbericht als PDF, mit oder ohne Kosten, und auf der Startseite die nächsten 14 Tage aller Baustellen.'
+    )
+  ],
   '2026.12.12': [
     t(
       'Neue Branche „Bau“ (Einstellungen › Allgemein › Branche): Jedes Projekt hat jetzt Termine, Kosten, Organisation und Notizen.'

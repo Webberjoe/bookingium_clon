@@ -1,6 +1,8 @@
 // Company page tabs; the active one is kept in the URL (?tab=...)
 export const COMPANY_TABS = [
   'overview',
+  // Branchenprofil (clone): construction edition
+  'work',
   'contacts',
   'bands',
   'venues',

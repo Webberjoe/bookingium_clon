@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { useNavigate, useParams, useSearch } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Link, useNavigate, useParams, useSearch } from '@tanstack/react-router'
+import { FileText, Plus } from 'lucide-react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { PageErrorState } from '@/components/load-states'
 import { CostDashboard } from '@/components/construction/CostDashboard'
@@ -10,15 +10,20 @@ import type { Editing } from '@/components/construction/editing'
 import {
   isProjectTab,
   PROJECT_TABS,
+  euros,
+  shortDay,
   TAB_LABELS,
   wholeEuros,
   type ProjectTab
 } from '@/components/construction/labels'
+import { InvoiceDialog } from '@/components/construction/InvoiceDialog'
+import { LinkedEntries } from '@/components/construction/LinkedEntries'
 import { LinkedNotes } from '@/components/construction/LinkedNotes'
 import { NoteDialog } from '@/components/construction/NoteDialog'
 import { Notes, type NoteLink } from '@/components/construction/Notes'
 import { OrgChart, type Duty } from '@/components/construction/OrgChart'
 import { PartyDialog } from '@/components/construction/PartyDialog'
+import { PlanImport } from '@/components/construction/PlanImport'
 import { Schedule } from '@/components/construction/Schedule'
 import { TaskDialog } from '@/components/construction/TaskDialog'
 import GeneralJobPage from '@/pages/general/GeneralJobPage'
@@ -28,8 +33,11 @@ import {
   costSums,
   forecastTasks,
   isOpenTodo,
+  tasksOfCost,
+  type Cost,
   type Party,
-  type ProjectData
+  type ProjectData,
+  type Task
 } from '../../../../main/construction/project'
 import { t } from '../../../../main/i18n/translate'
 
@@ -86,7 +94,7 @@ const ADD: Record<Exclude<ProjectTab, 'overview'>, { label: string; editing: Edi
 
 const EMPTY: Record<Exclude<ProjectTab, 'overview'>, string> = {
   schedule: t(
-    'Noch kein Terminplan. Mit den ersten Vorgängen und ihren Soll-Terminen entsteht er von selbst, gegliedert nach Bauphasen.'
+    'Noch kein Terminplan. Mit den ersten Vorgängen und ihren Soll-Terminen entsteht er von selbst, gegliedert nach Bauphasen. Einen fertigen Plan aus MS Project können Sie einlesen.'
   ),
   costs: t(
     'Noch keine Kosten. Tragen Sie je Gewerk das Budget ein; Aufträge, Nachträge und Rechnungen kommen dazu, sobald es sie gibt.'
@@ -142,6 +150,57 @@ export default function ConstructionProjectPage() {
       onAdd={() => setEditing({ type: 'note', entry: null, preset: { [key]: entryId } })}
     />
   )
+  // Schedule and costs of the same work, each in the other's window
+  const costsOf = (task: Task): React.ReactNode => (
+    <LinkedEntries
+      title={t('Kosten dazu')}
+      entries={(data?.costs ?? [])
+        .filter((cost) => tasksOfCost(cost, data!.tasks).some((other) => other.id === task.id))
+        .map((cost) => ({
+          id: cost.id,
+          name: cost.name,
+          detail: wholeEuros(costSums([cost]).forecastCents),
+          onOpen: () => setEditing({ type: 'cost', entry: cost })
+        }))}
+    />
+  )
+  const workOf = (cost: Cost): React.ReactNode => {
+    const forecasts = forecastTasks(data!.tasks, localIsoDate())
+    return (
+      <>
+        <LinkedEntries
+          title={t('Rechnungen')}
+          empty={t('Noch keine Rechnung einzeln eingetragen.')}
+          add={{
+            label: t('Rechnung eintragen'),
+            onAdd: () => setEditing({ type: 'invoice', entry: null, costId: cost.id })
+          }}
+          entries={data!.invoices
+            .filter((invoice) => invoice.costId === cost.id)
+            .map((invoice) => ({
+              id: invoice.id,
+              name: `${shortDay(invoice.day)}  ${invoice.number || t('Rechnung')}`,
+              detail: euros(invoice.netCents),
+              onOpen: () => setEditing({ type: 'invoice', entry: invoice, costId: cost.id })
+            }))}
+        />
+        <LinkedEntries
+          title={t('Vorgänge dazu')}
+          entries={tasksOfCost(cost, data!.tasks).map((task) => {
+            const { start, end } = forecasts.get(task.id)!
+            return {
+              id: task.id,
+              name: task.name,
+              detail: `${shortDay(start)} – ${shortDay(end)}`,
+              onOpen: () => setEditing({ type: 'task', entry: task })
+            }
+          })}
+        />
+      </>
+    )
+  }
+  const invoiced =
+    editing?.type === 'invoice' ? data?.costs.find((cost) => cost.id === editing.costId) : undefined
   const filled = (part: Exclude<ProjectTab, 'overview'>): boolean =>
     data !== undefined &&
     { schedule: data.tasks, costs: data.costs, organisation: data.parties, notes: data.notes }[part]
@@ -166,10 +225,21 @@ export default function ConstructionProjectPage() {
         <TabsContent value={tab} className="mx-auto mt-0 w-full max-w-[90rem] p-6 lg:p-8">
           <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
             <h1 className="text-2xl font-semibold tracking-tight">{job.data?.name}</h1>
-            <Button className="gap-1.5" onClick={() => setEditing(ADD[tab].editing)}>
-              <Plus className="h-4 w-4" />
-              {ADD[tab].label}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/events/$eventId/report/print"
+                params={{ eventId: String(id) }}
+                className={buttonVariants({ variant: 'ghost' })}
+              >
+                <FileText className="h-4 w-4" />
+                {t('Projektbericht')}
+              </Link>
+              {tab === 'schedule' && <PlanImport projectId={id} />}
+              <Button className="gap-1.5" onClick={() => setEditing(ADD[tab].editing)}>
+                <Plus className="h-4 w-4" />
+                {ADD[tab].label}
+              </Button>
+            </div>
           </header>
           {project.isError ? (
             <PageErrorState error={project.error} onRetry={() => void project.refetch()} />
@@ -215,14 +285,38 @@ export default function ConstructionProjectPage() {
         </PartyDialog>
       )}
       {data && editing?.type === 'task' && (
-        <TaskDialog projectId={id} data={data} task={editing.entry} onClose={close}>
+        <TaskDialog
+          key={editing.entry?.id ?? 'new'}
+          projectId={id}
+          data={data}
+          task={editing.entry}
+          onClose={close}
+        >
+          {editing.entry && costsOf(editing.entry)}
           {editing.entry && linked('taskId', editing.entry.id)}
         </TaskDialog>
       )}
       {data && editing?.type === 'cost' && (
-        <CostDialog projectId={id} parties={data.parties} cost={editing.entry} onClose={close}>
+        <CostDialog
+          key={editing.entry?.id ?? 'new'}
+          projectId={id}
+          parties={data.parties}
+          phases={[...new Set(data.tasks.map((task) => task.phase))].filter(Boolean)}
+          cost={editing.entry}
+          onClose={close}
+        >
+          {editing.entry && workOf(editing.entry)}
           {editing.entry && linked('costId', editing.entry.id)}
         </CostDialog>
+      )}
+      {editing?.type === 'invoice' && invoiced && (
+        <InvoiceDialog
+          cost={invoiced}
+          invoice={editing.entry}
+          party={data?.parties.find((party) => party.id === invoiced.partyId)}
+          receiptId={editing.receiptId}
+          onClose={() => setEditing({ type: 'cost', entry: invoiced })}
+        />
       )}
       {editing?.type === 'note' && (
         <NoteDialog projectId={id} note={editing.entry} preset={editing.preset} onClose={close} />

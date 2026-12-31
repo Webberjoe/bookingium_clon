@@ -18,7 +18,12 @@ import { HotelMapper } from '../api/mappers/hotel.mapper'
 import { InvoiceMapper } from '../api/mappers/invoice.mapper'
 import { PersonMapper } from '../api/mappers/person.mapper'
 import { VenueMapper } from '../api/mappers/venue.mapper'
-import { EXPORT_LIST_LABELS, ExportList, type ExportListInput } from '../api/schemas/export.schema'
+import {
+  EXPORT_LIST_LABELS,
+  ExportList,
+  type ExportListInput,
+  type ExportTableInput
+} from '../api/schemas/export.schema'
 import { VENUE_KIND_LABELS } from '../api/schemas/venue.schema'
 import type { AddressDto } from '../api/schemas/address.schema'
 import type { ContactDto } from '../api/schemas/contact.schema'
@@ -39,6 +44,17 @@ export interface ListTable {
   columns: Column[]
   rows: Cell[][]
 }
+
+/** A page's own table with its dates as date cells */
+export const tableOf = ({ name, columns, rows }: ExportTableInput): ListTable => ({
+  name,
+  columns,
+  rows: rows.map((row) =>
+    row.map((value, index) =>
+      columns[index]?.kind === 'date' && typeof value === 'string' ? dateCell(value) : value
+    )
+  )
+})
 
 // Every row of the list: the grid's own query with a page size that fits all
 const ALL = { page: 1, pageSize: 1_000_000 }

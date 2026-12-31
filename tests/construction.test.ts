@@ -10,6 +10,7 @@ import {
   forecastTasks,
   phasesOf,
   taskProblem,
+  type Cost,
   type CostInput,
   type NoteInput,
   type PartyInput,
@@ -55,7 +56,9 @@ const task = (id: number, plannedStart: string, plannedEnd: string, more = {}): 
   actualStart: null,
   actualEnd: null,
   progress: 0,
-  predecessorId: null,
+  expectedStart: null,
+  expectedEnd: null,
+  predecessorIds: [],
   partyId: null,
   ...more
 })
@@ -78,12 +81,20 @@ const cost = (more: Partial<CostInput> = {}): CostInput => ({
   projectId: project,
   costGroup: 300,
   name: 'Rohbau',
+  phase: '',
   budgetCents: 100_000,
   contractCents: null,
   changeCents: 0,
   billedCents: 0,
   settled: false,
   partyId: null,
+  ...more
+})
+/** A stored cost line, as the sums see it */
+const line = (more: Partial<Cost> = {}): Cost => ({
+  ...cost(more),
+  id: 1,
+  invoicedCents: 0,
   ...more
 })
 const note = (title: string, more: Partial<NoteInput> = {}): number =>
@@ -99,6 +110,8 @@ const note = (title: string, more: Partial<NoteInput> = {}): number =>
     taskId: null,
     costId: null,
     partyId: null,
+    companyId: null,
+    customerId: null,
     ...more
   })
 
@@ -132,9 +145,9 @@ describe('schedule', () => {
       [
         // Ten days late
         task(1, '2041-04-01', '2041-04-30', { actualStart: '2041-04-01', actualEnd: '2041-05-10' }),
-        task(2, '2041-05-01', '2041-05-20', { predecessorId: 1 }),
+        task(2, '2041-05-01', '2041-05-20', { predecessorIds: [1] }),
         // Planned five days after 2, so only five days of the delay arrive
-        task(3, '2041-05-26', '2041-05-30', { predecessorId: 2 }),
+        task(3, '2041-05-26', '2041-05-30', { predecessorIds: [2] }),
         // Waits for nobody
         task(4, '2041-06-01', '2041-06-02')
       ],
@@ -151,7 +164,7 @@ describe('schedule', () => {
       [
         task(1, '2041-05-01', '2041-05-05'),
         task(2, '2041-04-20', '2041-05-06', { actualStart: '2041-04-20', progress: 50 }),
-        task(3, '2041-05-03', '2041-05-20', { predecessorId: 1 })
+        task(3, '2041-05-03', '2041-05-20', { predecessorIds: [1] })
       ],
       TODAY
     )
@@ -187,8 +200,8 @@ describe('schedule', () => {
 
   it('does not hang on tasks waiting for each other in a circle', () => {
     const circle = [
-      task(1, '2041-06-01', '2041-06-02', { predecessorId: 2 }),
-      task(2, '2041-06-03', '2041-06-04', { predecessorId: 1 })
+      task(1, '2041-06-01', '2041-06-02', { predecessorIds: [2] }),
+      task(2, '2041-06-03', '2041-06-04', { predecessorIds: [1] })
     ]
     expect(forecastTasks(circle, TODAY).size).toBe(2)
   })
@@ -220,9 +233,9 @@ describe('schedule', () => {
 
   it('refuses a circle, a foreign link and a milestone of two days', () => {
     const first = stored(task(1, '2041-05-01', '2041-05-05'))
-    const second = stored(task(2, '2041-05-06', '2041-05-07'), { predecessorId: first })
+    const second = stored(task(2, '2041-05-06', '2041-05-07'), { predecessorIds: [first] })
     const again = { ...task(first, '2041-05-01', '2041-05-05'), projectId: project }
-    expect(() => saveTask({ ...again, predecessorId: second })).toThrow(/im Kreis/)
+    expect(() => saveTask({ ...again, predecessorIds: [second] })).toThrow(/im Kreis/)
     expect(() => saveTask({ ...again, projectId: other })).toThrow(/nicht zu diesem Projekt/)
     expect(() => stored(task(3, '2041-05-01', '2041-05-02'), { milestone: true })).toThrow(
       /einen Tag/
@@ -241,18 +254,18 @@ describe('schedule', () => {
 describe('costs', () => {
   it('forecasts by what is billed, awarded and still open', () => {
     // Not awarded: the budget. A Nachtrag before the contract comes on top
-    expect(costSums([cost()])).toMatchObject({ expectedCents: 100_000, forecastCents: 100_000 })
-    expect(costSums([cost({ changeCents: 5_000 })]).forecastCents).toBe(105_000)
+    expect(costSums([line()])).toMatchObject({ expectedCents: 100_000, forecastCents: 100_000 })
+    expect(costSums([line({ changeCents: 5_000 })]).forecastCents).toBe(105_000)
     expect(
-      costSums([cost({ contractCents: 90_000, changeCents: 20_000, billedCents: 30_000 })])
+      costSums([line({ contractCents: 90_000, changeCents: 20_000, billedCents: 30_000 })])
     ).toMatchObject({ awardedCents: 110_000, openCents: 80_000, forecastCents: 110_000 })
     // More billed than awarded counts as it is
-    expect(costSums([cost({ contractCents: 90_000, billedCents: 95_000 })]).forecastCents).toBe(
+    expect(costSums([line({ contractCents: 90_000, billedCents: 95_000 })]).forecastCents).toBe(
       95_000
     )
     // The final invoice ends it, below the contract too
     expect(
-      costSums([cost({ contractCents: 90_000, billedCents: 85_000, settled: true })]).forecastCents
+      costSums([line({ contractCents: 90_000, billedCents: 85_000, settled: true })]).forecastCents
     ).toBe(85_000)
   })
 })
@@ -301,7 +314,13 @@ describe('people and notes', () => {
       overdueTodos: 1
     })
     getTestDb().sqlite.prepare('DELETE FROM deal_memo WHERE id = ?').run(project)
-    expect(projectData(project)).toEqual({ parties: [], tasks: [], costs: [], notes: [] })
+    expect(projectData(project)).toEqual({
+      parties: [],
+      tasks: [],
+      costs: [],
+      invoices: [],
+      notes: []
+    })
   })
 })
 

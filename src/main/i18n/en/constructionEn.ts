@@ -57,7 +57,6 @@ export const constructionEn: Record<string, string> = {
   'Erreicht am': 'Reached on',
   Fertigstellung: 'Completion',
   Finanzierung: 'Financing',
-  'Firma aus den Kontakten (optional)': 'Company from the contacts (optional)',
   'Fortschritt bitte als ganze Zahl von 0 bis 100.':
     'Progress as a whole number from 0 to 100, please.',
   'Fortschritt in %': 'Progress in %',
@@ -101,8 +100,6 @@ export const constructionEn: Record<string, string> = {
   'Nichts zu erledigen.': 'Nothing to do.',
   Niemand: 'Nobody',
   'Niemandem, steht oben': 'Nobody, at the top',
-  'Noch kein Terminplan. Mit den ersten Vorgängen und ihren Soll-Terminen entsteht er von selbst, gegliedert nach Bauphasen.':
-    'No schedule yet. The first tasks with their planned dates make one, arranged by building phase.',
   'Noch keine Kosten. Tragen Sie je Gewerk das Budget ein; Aufträge, Nachträge und Rechnungen kommen dazu, sobald es sie gibt.':
     'No costs yet. Enter the budget per trade; contracts, change orders and invoices follow once they exist.',
   'Noch keine Notiz dazu.': 'No note on this yet.',
@@ -142,13 +139,10 @@ export const constructionEn: Record<string, string> = {
   'Stelle darunter hinzufügen': 'Add a position below',
   'Stelle unter {{name}} hinzufügen': 'Add a position below {{name}}',
   'Stichtag {{date}}': 'As of {{date}}',
-  'Summe der geprüften Rechnungen': 'Total of the checked invoices',
   'TGA-Planung': 'Building services design',
   'Technische Anlagen': 'Building services',
   Tragwerksplanung: 'Structural engineering',
   Untersteht: 'Reports to',
-  'Verknüpft erscheint sie auch beim Vorgang, bei den Kosten oder der Stelle.':
-    'Once linked, it also shows with the task, the costs or the position.',
   'Voraussichtliche Fertigstellung': 'Expected completion',
   'Voraussichtliche Gesamtkosten, netto': 'Expected total cost, net',
   'Vorbereitende Maßnahmen': 'Preparatory works',
@@ -186,5 +180,155 @@ export const constructionEn: Record<string, string> = {
   'Bau: Notizen lassen sich mit Vorgang, Kosten und Beteiligten verknüpfen und als Aufgabe mit Frist führen.':
     'Construction: Notes can be linked to a task, costs and people, and kept as a to-do with a due date.',
   'Rechner verbinden: Verweise innerhalb einer Liste, etwa die Mutterfirma, bleiben jetzt erhalten.':
-    'Connecting computers: Links within one list, such as a parent company, are now kept.'
+    'Connecting computers: Links within one list, such as a parent company, are now kept.',
+  'Es ist deutlich mehr abgerechnet, als gebaut ist.': 'Much more is billed than built.',
+  '{{billed}} %, gebaut {{built}} %': '{{billed}}%, built {{built}}%',
+  'Ohne die Rechnungen, die einzeln eingetragen sind': 'Without the invoices entered one by one',
+  'Auftragnehmer und Bauphase verbinden die Kosten mit dem Terminplan.':
+    'Contractor and building phase connect the costs with the schedule.',
+  'Bitte den Nettobetrag in Euro eintragen.': 'Please enter the net amount in euros.',
+  'Bitte das Rechnungsdatum eintragen.': 'Please enter the invoice date.',
+  'Rechnung eintragen': 'Enter invoice',
+  'Rechnung löschen? Der Beleg bleibt erhalten.': 'Delete invoice? The receipt is kept.',
+  'Beleg ohne Aussteller': 'Receipt without issuer',
+  'Kein Eingangsbeleg offen. Belege legen Sie unter „Belege“ ab.':
+    'No incoming receipt left. Add receipts under “Receipts”.',
+  'Ohne Beleg': 'No receipt',
+  'Auf dem Beleg stehen {{amount}} brutto.': 'The receipt says {{amount}} gross.',
+  Rechnungsnummer: 'Invoice number',
+  'z. B. 2. Abschlagsrechnung': 'e.g. 2nd interim invoice',
+  'Betrag netto': 'Net amount',
+  'Gutschriften mit Minus': 'Credit notes with a minus',
+  'Das erwartete Ende liegt vor dem Beginn.': 'The expected end is before the start.',
+  'Wann noch Geld gebraucht wird': 'When money is still needed',
+  'Was noch nicht abgerechnet ist, verteilt auf die Tage, an denen laut Terminplan gearbeitet wird. Nebenkosten laufen über das ganze Projekt.':
+    'What is not billed yet, spread over the days the schedule has work on. Fees run along with the whole project.',
+  'Ohne Termin: {{amount}}. Tragen Sie bei diesen Positionen einen Auftragnehmer oder eine Bauphase ein, die im Terminplan vorkommt.':
+    'No date: {{amount}}. Give these cost lines a contractor or a building phase that is in the schedule.',
+  'Das ist kein Plan aus MS Project. Passend sind .mpp und die XML-Datei daraus.':
+    'This is not a plan from MS Project. It reads .mpp and the XML file saved from it.',
+  'Die Datei stammt aus einer Version vor Project 2010. Bitte in Project als XML speichern und diese Datei einlesen.':
+    'The file is from a version before Project 2010. Please save it as XML in Project and read that file.',
+  'Die Datei hat ein Kennwort. Bitte in Project ohne Kennwort speichern.':
+    'The file has a password. Please save it without one in Project.',
+  'Die Datei ist beschädigt oder unvollständig.': 'The file is damaged or incomplete.',
+  'In der Datei steht kein Vorgang mit Terminen.': 'The file has no task with dates.',
+  '„{{file}}“ lässt sich nicht einlesen': '“{{file}}” cannot be read',
+  'MS Project einlesen': 'Read MS Project',
+  'Plan übernommen': 'Plan taken over',
+  '{{added}} neu, {{updated}} aktualisiert': '{{added}} new, {{updated}} updated',
+  '{{added}} neue Vorgänge, {{updated}} werden aktualisiert.':
+    '{{added}} new tasks, {{updated}} will be updated.',
+  '{{count}} früher eingelesene Vorgänge stehen nicht mehr im Plan. Sie bleiben hier, bis Sie sie löschen.':
+    '{{count}} tasks read earlier are not in the plan any more. They stay here until you delete them.',
+  'Der Basisplan der Datei wird zum Soll, abweichende Termine zur Prognose.':
+    'The file’s baseline becomes the plan, dates that differ become the forecast.',
+  'Kosten, Notizen und Kalender der Datei werden nicht übernommen.':
+    'Costs, notes and calendars of the file are not taken over.',
+  'Plan aus MS Project': 'Plan from MS Project',
+  'Bauphasen im Plan': 'Building phases in the plan',
+  'Geänderte Termine': 'Changed dates',
+  'Als Prognose, Soll bleibt': 'As forecast, plan stays',
+  'Als neues Soll': 'As the new plan',
+  '1 Zuständigen aus dem Plan als Beteiligten anlegen':
+    'Add 1 person from the plan to the project’s people',
+  '{{count}} Zuständige aus dem Plan als Beteiligte anlegen':
+    'Add {{count}} people from the plan to the project’s people',
+  'Projektbericht, Stand {{date}}': 'Project report as of {{date}}',
+  'Auftraggeber: {{name}}': 'Client: {{name}}',
+  'Laufend und in den nächsten vier Wochen': 'Under way and in the next four weeks',
+  Punkt: 'Item',
+  '{{date}}, überfällig': '{{date}}, overdue',
+  'Entscheidungen der letzten vier Wochen': 'Decisions of the last four weeks',
+  'Kosten, netto': 'Costs, net',
+  Kostengruppe: 'Cost group',
+  'Erwartet am': 'Expected on',
+  'Nur wenn es vom Soll abweicht': 'Only if it differs from the plan',
+  'Erwartet: Beginn': 'Expected: start',
+  'Erwartet: Ende': 'Expected: end',
+  'Leer lassen, wenn es so lange dauert wie geplant': 'Leave empty if it takes as long as planned',
+  Beginnt: 'Starts',
+  Endet: 'Ends',
+  Meilenstein: 'Milestone',
+  'Die nächsten 14 Tage': 'The next 14 days',
+  'später als geplant': 'later than planned',
+  'Noch kein Terminplan. Mit den ersten Vorgängen und ihren Soll-Terminen entsteht er von selbst, gegliedert nach Bauphasen. Einen fertigen Plan aus MS Project können Sie einlesen.':
+    'No schedule yet. The first tasks with their planned dates make one, arranged by building phase. A finished plan from MS Project can be read.',
+  'Kosten dazu': 'Its costs',
+  'Noch keine Rechnung einzeln eingetragen.': 'No invoice entered one by one yet.',
+  'Vorgänge dazu': 'Its tasks',
+  Projektbericht: 'Project report',
+  'Mit Kosten': 'With costs',
+  'Bau: Pläne aus MS Project (.mpp oder XML) lassen sich einlesen, mit Bauphasen, Abhängigkeiten, Zuständigen und Basisplan. Ein neuer Stand aktualisiert die Vorgänge, statt sie doppelt anzulegen.':
+    'Construction: Plans from MS Project (.mpp or XML) can be read, with building phases, dependencies, people and baseline. A newer version updates the tasks instead of adding them twice.',
+  'Bau: Kosten und Termine hängen zusammen: Sie sehen, in welchem Monat noch Geld gebraucht wird und wo mehr abgerechnet als gebaut ist.':
+    'Construction: Costs and schedule are connected: you see in which month money is still needed, and where more is billed than built.',
+  'Bau: Rechnungen einzeln bei der Kostenposition eintragen und mit dem Beleg verknüpfen.':
+    'Construction: Enter invoices one by one with the cost line and link them to the receipt.',
+  'Bau: Projektbericht als PDF, mit oder ohne Kosten, und auf der Startseite die nächsten 14 Tage aller Baustellen.':
+    'Construction: Project report as PDF, with or without costs, and the next 14 days of all sites on the start page.',
+  'Vorgänge und Fristen': 'Tasks and deadlines',
+  'Projekte anzeigen': 'Show projects',
+  'Alle Projekte': 'All projects',
+  'Projekt suchen…': 'Search projects…',
+  KW: 'Week',
+  'KW {{week}}': 'Week {{week}}',
+  'Kalenderwoche {{week}}': 'Calendar week {{week}}',
+  '{{day}}, 1 Eintrag': '{{day}}, 1 entry',
+  '{{day}}, {{count}} Einträge': '{{day}}, {{count}} entries',
+  '+{{count}} weitere': '+{{count}} more',
+  Vorgänge: 'Tasks',
+  Meilensteine: 'Milestones',
+  Projekte: 'Projects',
+  'In keinem Projekt beteiligt. Eintragen unter „Organisation“ im Projekt.':
+    'Not involved in any project. Add it under “Structure” in the project.',
+  '{{billed}} von {{awarded}} abgerechnet': '{{billed}} of {{awarded}} billed',
+  'Belege von dieser Firma': 'Receipts from this company',
+  'keinem Projekt zugeordnet': 'not assigned to a project',
+  'Eine Notiz erscheint überall dort, womit sie verknüpft ist.':
+    'A note shows up wherever it is linked.',
+  Auftraggeber: 'Client',
+  'Belege von Beteiligten, noch nicht eingetragen':
+    'Receipts from people involved, not entered yet',
+  'Der Aussteller hat in diesem Projekt einen Auftrag. Prüfen und eintragen.':
+    'The issuer has a contract in this project. Check and enter them.',
+  '{{amount}} brutto': '{{amount}} gross',
+  'Bei „{{name}}“ eintragen': 'Enter under “{{name}}”',
+  'Firma aus den Kontakten': 'Company from the contacts',
+  'Als neue Firma anlegen': 'Create as a new company',
+  'Mit der Firma gehören auch ihre Belege, E-Mails und Dokumente dazu.':
+    'The company brings its receipts, emails and documents along.',
+  'Beispieldaten: alles hier ist erfunden.': 'Sample data: everything here is made up.',
+  'Zurück zu meinen Daten': 'Back to my data',
+  'Die App startet neu und öffnet die Daten dieser Branche. Die jetzigen bleiben erhalten und sind nach dem Zurückwechseln wieder da.':
+    "The app restarts and opens this industry's data. The current data is kept and is there again when you switch back.",
+  'Bestimmt Begriffe und Menü der App auf diesem Computer. Jede Branche hat ihre eigenen Daten.':
+    "Sets the app's wording and menu on this computer. Every industry has its own data.",
+  'Gerade sind Beispieldaten geöffnet. Ihre eigenen Daten sind unverändert.':
+    'Sample data is open. Your own data is unchanged.',
+  'Zum Ansehen und Ausprobieren: erfundene Beispieldaten, getrennt von Ihren eigenen. Die App startet dafür neu.':
+    'To look around and try things: made-up sample data, kept apart from your own. The app restarts for it.',
+  'Beispieldaten öffnen': 'Open sample data',
+  'Beginn: {{name}}': 'Starts: {{name}}',
+  'Ende: {{name}}': 'Ends: {{name}}',
+  'Woche davor': 'Previous week',
+  'Monat davor': 'Previous month',
+  'Woche danach': 'Next week',
+  'Monat danach': 'Next month',
+  Ansicht: 'View',
+  Liste: 'List',
+  'Nichts an diesem Tag.': 'Nothing on this day.',
+  'Auf den Baustellen': 'On the sites',
+  'Projekte und Notizen': 'Projects and notes',
+  'Notizen zu Projekten': 'Notes on projects',
+  'Rechnungen an {{name}}': 'Invoices to {{name}}',
+  'Noch keine Rechnung.': 'No invoice yet.',
+  'Jede Branche hat jetzt ihre eigenen Daten: Nach dem Wechsel (Einstellungen › Allgemein › Branche) ist nur noch zu sehen, was dazugehört. Beim Zurückwechseln ist alles wieder da.':
+    'Every industry now has its own data: after switching (Settings › General › Industry) you only see what belongs to it. Switch back and everything is there again.',
+  'Beispieldaten zum Ausprobieren: In den Einstellungen lässt sich eine erfundene Firma mit Projekten, Rechnungen und Notizen öffnen, getrennt von Ihren eigenen Daten.':
+    'Sample data to try things out: in the settings you can open a made-up company with projects, invoices and notes, kept apart from your own data.',
+  'Neuer Kalender: Monat, Woche und Liste mit Kalenderwochen. In der Branche Bau stehen Vorgänge, Meilensteine und Aufgaben der Baustellen mit drin, auch für einzelne Projekte.':
+    "New calendar: month, week and list with week numbers. In the construction industry it also shows the sites' tasks, milestones and to-dos, for single projects too.",
+  'Bau: Firmen und Auftraggeber zeigen ihre Projekte, Rechnungen, Belege, E-Mails und Notizen. Eingegangene Belege von Beteiligten schlägt Bookingium bei den Kosten des Projekts vor.':
+    "Construction: companies and clients show their projects, invoices, receipts, emails and notes. Bookingium suggests receipts from people involved at the project's costs."
 }

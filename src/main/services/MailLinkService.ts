@@ -7,6 +7,8 @@ import { mailClient } from '../mailclient/MailClientService'
 import type { HeaderPage } from '../mailclient/core/types'
 import { SettingsRepository } from '../repositories/SettingsRepository'
 import { FollowUpService } from './FollowUpService'
+import { currentEdition } from '../edition/edition'
+import { mailOwnerKeys, mailOwners } from '../construction/ConstructionService'
 
 /**
  * C2: which mails belong to which record.
@@ -252,6 +254,8 @@ export class MailLinkService {
       .all()
     const others = db.select({ email: schema.contact_email.email }).from(schema.contact_email).all()
     const all = new Set([...primary, ...others].map((row) => row.email).filter(Boolean))
+    // Branchenprofil (clone): the people involved in a building project have addresses too
+    if (currentEdition() === 'construction') for (const key of mailOwnerKeys()) all.add(key)
     return createHash('sha256')
       .update([...all].sort().join(' '))
       .digest('hex')
@@ -273,8 +277,9 @@ export class MailLinkService {
       .where(eq(schema.contact_email.email, email))
       .all()
     const ids = [...new Set([...primary, ...others].map((c) => c.id))]
-    if (ids.length === 0) return []
-    const out: ResolvedOwner[] = []
+    // Branchenprofil (clone): companies, customers and the project an address stands for
+    const out: ResolvedOwner[] = currentEdition() === 'construction' ? mailOwners(email) : []
+    if (ids.length === 0) return out.length > SHARED_ADDRESS_LIMIT ? [] : out
     const push = (entityType: MailLinkEntityType, rows: { id: number }[]): void => {
       for (const row of rows) out.push({ entityType, entityId: row.id })
     }

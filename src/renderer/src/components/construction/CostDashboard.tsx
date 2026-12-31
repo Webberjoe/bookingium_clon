@@ -2,6 +2,7 @@ import { Fragment } from 'react'
 import { StickyNote, TriangleAlert } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
+  billedAndBuilt,
   COST_GROUPS,
   costSums,
   type Cost,
@@ -10,6 +11,8 @@ import {
 } from '../../../../main/construction/project'
 import { t } from '../../../../main/i18n/translate'
 import type { OpenEntry } from './editing'
+import { MoneyPlan } from './MoneyPlan'
+import { OpenReceipts } from './OpenReceipts'
 import { AGREED, BAD_TEXT, CERTAIN, COST_GROUP_LABELS, EXPECTED, wholeEuros } from './labels'
 
 const PARTS: ReadonlyArray<{
@@ -130,6 +133,10 @@ export function CostDashboard({ data, onOpen }: { data: ProjectData; onOpen: Ope
         </ul>
       </section>
 
+      <OpenReceipts data={data} onOpen={onOpen} />
+
+      <MoneyPlan data={data} />
+
       <section aria-labelledby="cost-lines" className="space-y-3">
         <h2 id="cost-lines" className="text-lg font-semibold">
           {t('Positionen')}
@@ -215,6 +222,7 @@ function CostLine({ cost, data, onOpen }: { cost: Cost; data: ProjectData; onOpe
   const sums = costSums([cost])
   const party = data.parties.find((other) => other.id === cost.partyId)
   const notes = data.notes.filter((note) => note.costId === cost.id).length
+  const work = billedAndBuilt(cost, data.tasks)
   return (
     <tr className="border-b last:border-0 hover:bg-muted/50 [&>td]:px-3 [&>td]:py-2.5 [&>td]:text-right">
       <td className="!pl-0 !text-left">
@@ -245,7 +253,21 @@ function CostLine({ cost, data, onOpen }: { cost: Cost; data: ProjectData; onOpe
         )}
       </td>
       <td>{cost.changeCents === 0 ? '–' : wholeEuros(cost.changeCents)}</td>
-      <td>{cost.billedCents === 0 ? '–' : wholeEuros(cost.billedCents)}</td>
+      <td>
+        {sums.billedCents === 0 ? '–' : wholeEuros(sums.billedCents)}
+        {work && sums.billedCents > 0 && (
+          <span
+            className={cn(
+              'flex items-center justify-end gap-1 whitespace-nowrap text-[13px]',
+              work.ahead ? `font-medium ${BAD_TEXT}` : 'text-muted-foreground'
+            )}
+            title={work.ahead ? t('Es ist deutlich mehr abgerechnet, als gebaut ist.') : undefined}
+          >
+            {work.ahead && <TriangleAlert aria-hidden className="h-3.5 w-3.5" />}
+            {t('{{billed}} %, gebaut {{built}} %', { billed: work.billed, built: work.built })}
+          </span>
+        )}
+      </td>
       <td>{wholeEuros(sums.forecastCents)}</td>
       <td className="!pr-0">
         <Deviation sums={sums} short />

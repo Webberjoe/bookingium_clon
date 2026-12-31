@@ -1,12 +1,15 @@
 // Branchenprofil (clone): demo data of the construction edition - a house being built around today,
-// one trade late and one over budget, and a second project about to begin. Development and e2e only.
+// one trade late and one over budget, and a second project about to begin. Development, e2e and the
+// sample data the user can open (app/workspace.ts).
 
 import { createGuest } from '../rental/RentalGuestService'
 import { createJob } from '../rental/JobService'
 import { setup } from '../rental/RentalBookingService'
 import { addDaysIso, EMPTY_GUEST } from '../rental/stay'
 import { localIsoDate } from '../utils/localDate'
-import { saveCost, saveNote, saveParty, saveTask } from './ConstructionService'
+import { saveCost, saveInvoice, saveNote, saveParty, saveTask } from './ConstructionService'
+import { seedSamples } from './seedSamples'
+import { seedFinance } from '../finance/seedFinance'
 import type { CostGroup, CostInput, NoteInput, TaskInput } from './project'
 
 export async function seedConstruction(): Promise<void> {
@@ -101,7 +104,9 @@ export async function seedConstruction(): Promise<void> {
       actualStart: null,
       actualEnd: null,
       progress: 0,
-      predecessorId: null,
+      expectedStart: null,
+      expectedEnd: null,
+      predecessorIds: [],
       partyId: null,
       ...more
     })
@@ -119,39 +124,39 @@ export async function seedConstruction(): Promise<void> {
     ...done(-118, -118)
   })
   const pit = task('Baugrube und Gründung', 'Rohbau', [-112, -85], {
-    predecessorId: permit,
+    predecessorIds: [permit],
     partyId: shell,
     ...done(-112, -82)
   })
   const walls = task('Rohbau EG bis 2. OG', 'Rohbau', [-84, -20], {
-    predecessorId: pit,
+    predecessorIds: [pit],
     partyId: shell,
     ...done(-81, -9)
   })
   const truss = task('Dachstuhl und Eindeckung', 'Gebäudehülle', [-19, 9], {
-    predecessorId: walls,
+    predecessorIds: [walls],
     partyId: roof,
     ...running(-8, 30)
   })
   const glazing = task('Fenster einbauen', 'Gebäudehülle', [-6, 14], {
-    predecessorId: walls,
+    predecessorIds: [walls],
     partyId: windows,
     ...running(-6, 45)
   })
-  task('Gebäude dicht', 'Gebäudehülle', [15, 15], { milestone: true, predecessorId: truss })
+  task('Gebäude dicht', 'Gebäudehülle', [15, 15], { milestone: true, predecessorIds: [truss] })
   const wiring = task('Elektro Rohinstallation', 'Ausbau', [16, 44], {
-    predecessorId: truss,
+    predecessorIds: [truss],
     partyId: electric
   })
   task('Heizung und Sanitär Rohinstallation', 'Ausbau', [16, 50], {
-    predecessorId: glazing,
+    predecessorIds: [glazing],
     partyId: plumbing
   })
-  const plaster = task('Innenputz und Estrich', 'Ausbau', [51, 95], { predecessorId: wiring })
-  task('Außenanlagen', 'Außenanlagen', [120, 170])
+  const plaster = task('Innenputz und Estrich', 'Ausbau', [51, 95], { predecessorIds: [wiring] })
+  const outside = task('Außenanlagen', 'Außenanlagen', [120, 170])
   task('Abnahme und Übergabe', 'Abnahme', [205, 205], {
     milestone: true,
-    predecessorId: plaster
+    predecessorIds: [plaster, outside]
   })
 
   const cost = (
@@ -165,6 +170,7 @@ export async function seedConstruction(): Promise<void> {
       projectId,
       costGroup,
       name,
+      phase: '',
       budgetCents: budget * 100,
       contractCents: null,
       changeCents: 0,
@@ -184,9 +190,8 @@ export async function seedConstruction(): Promise<void> {
     billedCents: 59_400_000,
     partyId: shell
   })
-  cost(300, 'Dach', 148_000, {
+  const roofCost = cost(300, 'Dach', 148_000, {
     contractCents: 15_260_000,
-    billedCents: 4_500_000,
     partyId: roof
   })
   cost(300, 'Fenster', 126_000, {
@@ -194,15 +199,21 @@ export async function seedConstruction(): Promise<void> {
     billedCents: 3_600_000,
     partyId: windows
   })
-  cost(300, 'Innenausbau', 210_000)
+  cost(300, 'Innenausbau', 210_000, { phase: 'Ausbau' })
   cost(400, 'Elektro', 118_000, { contractCents: 11_540_000, partyId: electric })
   cost(400, 'Heizung und Sanitär', 186_000, { contractCents: 18_320_000, partyId: plumbing })
-  cost(500, 'Außenanlagen', 74_000)
+  cost(500, 'Außenanlagen', 74_000, { phase: 'Außenanlagen' })
   cost(700, 'Architekt und Fachplaner', 172_000, {
     contractCents: 17_200_000,
     billedCents: 9_800_000,
     partyId: architect
   })
+
+  const invoice = (number: string, offset: number, netCents: number): number =>
+    saveInvoice({ id: null, costId: roofCost, receiptId: null, day: day(offset), number, netCents })
+  invoice('1. Abschlag', -12, 4_500_000)
+  invoice('2. Abschlag', -2, 3_800_000)
+  seedFinance({ today, projectId, client: 'Wohnbau Muster GmbH', roofCostId: roofCost })
 
   const note = (title: string, offset: number, more: Partial<NoteInput> = {}): number =>
     saveNote({
@@ -217,6 +228,8 @@ export async function seedConstruction(): Promise<void> {
       taskId: null,
       costId: null,
       partyId: null,
+      companyId: null,
+      customerId: null,
       ...more
     })
   note('Nachtrag Betonstahl prüfen', -4, {
@@ -251,4 +264,5 @@ export async function seedConstruction(): Promise<void> {
   })
   note('Bestandsstatik anfordern', -3, { projectId: second, todo: true, dueDate: day(10) })
   note('Angebot Baustrom vergleichen', -3, { projectId: null, todo: true })
+  await seedSamples(today, projectId)
 }

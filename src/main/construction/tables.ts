@@ -2,6 +2,7 @@
 // (ensureRentalTables) outside the main app's numbered migrations. A project is a deal memo.
 
 import type Database from 'better-sqlite3'
+import { addMissingColumns } from '../rental/stay'
 
 export function ensureConstructionTables(sqlite: Database.Database): void {
   sqlite.exec(`
@@ -63,5 +64,36 @@ CREATE TABLE IF NOT EXISTS build_note (
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS build_note_project_idx ON build_note (project_id, day);
+CREATE TABLE IF NOT EXISTS build_task_link (
+  id INTEGER PRIMARY KEY NOT NULL,
+  task_id INTEGER NOT NULL REFERENCES build_task(id) ON DELETE CASCADE,
+  before_id INTEGER NOT NULL REFERENCES build_task(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS build_task_link_task_idx ON build_task_link (task_id);
+CREATE INDEX IF NOT EXISTS build_task_link_before_idx ON build_task_link (before_id);
+CREATE TABLE IF NOT EXISTS build_invoice (
+  id INTEGER PRIMARY KEY NOT NULL,
+  cost_id INTEGER NOT NULL REFERENCES build_cost(id) ON DELETE CASCADE,
+  receipt_id INTEGER REFERENCES receipt(id) ON DELETE SET NULL,
+  day TEXT NOT NULL,
+  number TEXT NOT NULL DEFAULT '',
+  net_cents INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS build_invoice_cost_idx ON build_invoice (cost_id, day);
+CREATE INDEX IF NOT EXISTS build_invoice_receipt_idx ON build_invoice (receipt_id);
 `)
+  // After 2026.12.12: expected dates, the task's id in an MS Project plan, a cost line's Bauphase
+  addMissingColumns(sqlite, 'build_task', {
+    expected_start: 'TEXT',
+    expected_end: 'TEXT',
+    import_key: "TEXT NOT NULL DEFAULT ''"
+  })
+  addMissingColumns(sqlite, 'build_cost', { phase: "TEXT NOT NULL DEFAULT ''" })
+  // A note about a company or a customer (a band, like everywhere), with or without a project
+  addMissingColumns(sqlite, 'build_note', {
+    company_id: 'INTEGER REFERENCES company(id) ON DELETE SET NULL',
+    customer_id: 'INTEGER REFERENCES band(id) ON DELETE SET NULL'
+  })
 }

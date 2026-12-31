@@ -9,7 +9,9 @@ import { DealMemoService } from '../src/main/services/DealMemoService'
 import {
   EMPTY_CALENDAR_FILTER,
   filterAgencyBookings,
+  filterAppointments,
   filterEvents,
+  filterSite,
   filterSubscribed,
   isFiltered,
   parseCalendarFilter,
@@ -87,13 +89,27 @@ describe('calendar filter', () => {
     expect(showsSource(withAppointments, 'followUps')).toBe(false)
   })
 
+  it('narrows to a project: its dates and appointments, no follow-ups', () => {
+    const project = filter({ projects: ['1'] })
+    expect(ids(filterEvents(EVENTS, project))).toEqual([1])
+    expect(filterSite([{ projectId: 1 }, { projectId: 2 }, { projectId: null }], project)).toEqual([
+      { projectId: 1 }
+    ])
+    const on = (type: string, id: number) => ({ record: { type, id } })
+    expect(
+      filterAppointments([on('event', 1), on('event', 2), on('band', 1), { record: null }], project)
+    ).toEqual([on('event', 1)])
+    expect(showsSource(project, 'followUps')).toBe(false)
+  })
+
   it('reads a stored filter leniently', () => {
     expect(parseCalendarFilter(null)).toEqual(EMPTY_CALENDAR_FILTER)
     expect(parseCalendarFilter('kaputt')).toEqual(EMPTY_CALENDAR_FILTER)
     expect(parseCalendarFilter('{"bands":["10",7],"tours":"x"}')).toEqual({
       sources: [],
       bands: ['10'],
-      tours: []
+      tours: [],
+      projects: []
     })
   })
 })

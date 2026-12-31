@@ -15,6 +15,7 @@ import { addDaysIso } from '../../../../main/rental/stay'
 import type { DealMemoListItemDto } from '../../../../main/api/schemas/deal_memo.schema'
 import { isModuleShown } from '../../../../main/edition/edition'
 import { ProjectOverview } from '@/components/construction/ProjectOverview'
+import { Upcoming } from '@/components/construction/Upcoming'
 import { t, uiLocale } from '../../../../main/i18n/translate'
 
 const HORIZON = 7
@@ -88,7 +89,12 @@ export default function GeneralTodayPage() {
         />
       )}
 
-      {isProjects && <ProjectOverview />}
+      {isProjects && (
+        <>
+          <ProjectOverview />
+          <Upcoming />
+        </>
+      )}
 
       {!isProjects && (
         <>

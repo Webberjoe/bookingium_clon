@@ -12,7 +12,11 @@ export interface DocumentAPI {
   /** Whether an edition was ever chosen on this computer */
   isEditionStored: () => boolean
   /** Stores the edition and reloads this window */
-  setEdition: (edition: 'music' | 'general' | 'rental' | 'construction') => Promise<void>
+  setEdition: (
+    edition: 'music' | 'general' | 'rental' | 'construction',
+    sample?: boolean
+  ) => Promise<void>
+  isSampleData: () => boolean
   /** Local path of a file dropped from the file manager ('' if it has none) */
   getPathForFile: (file: File) => string
   openDocument: (filePath: string) => Promise<{ success: boolean; error?: string }>

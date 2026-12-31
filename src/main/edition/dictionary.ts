@@ -368,7 +368,6 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
   'Kein TL hinterlegt': ['Kein Hauptansprechpartner hinterlegt', 'No main contact entered'],
   'TL der Band': ['Hauptansprechpartner [K.des]', "[k.Sg]'s main contact"],
   'z. B. Sänger, TL, Booker': ['z. B. Geschäftsführung, Begleitung', 'e.g. management, companion'],
-  'Event-Kalender': ['[A.compound]kalender', '[a.Sg] calendar'],
   'Empfänger-Band': ['Empfänger ([K.sg])', 'Recipient ([k.sg])'],
   'Firma der Band': ['Firma [K.des]', "[k.Sg]'s company"],
   'Dokumente der Band': ['Dokumente [K.des]', '[k.Sg] documents'],
@@ -467,7 +466,6 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     'Keine Rechnungen zu [A.plDat] [K.des] oder an [K.den].',
     "No invoices for the [k.sg]'s [a.pl] or to the [k.sg]."
   ],
-  'Keine Events an diesem Tag.': ['Keine [A.pl] an diesem Tag.', 'No [a.pl] on this day.'],
   'Keine Events, Agenturbuchungen, Termine oder Wiedervorlagen für diese Auswahl.': [
     'Keine [A.pl], Termine oder Wiedervorlagen für diese Auswahl.',
     'No [a.pl], appointments or follow-ups for this selection.'
@@ -785,11 +783,6 @@ export const TEMPLATES: Readonly<Record<string, Entry>> = {
     [
       'Es gibt eine Firma mit dem Namen dieses Eintrags. Ist das die Firma [O.des]? Verknüpft stehen ihre Ansprechpartner und Angaben auch hier.',
       "There is a company with this entry's name. Is it the [o.sg]'s company? Once linked, its contacts and details show here too."
-    ],
-  'Tag anklicken, um seine Events, Termine und Wiedervorlagen zu sehen oder dort etwas Neues anzulegen (Doppelklick legt direkt ein Event an).':
-    [
-      'Tag anklicken, um seine [A.pl], Termine und Wiedervorlagen zu sehen oder dort etwas Neues anzulegen (Doppelklick legt direkt [A.einen] an).',
-      'Click a day to see its [a.pl], appointments and follow-ups or to add something new there (double-click creates [a.a] directly).'
     ],
   'Nur Events der Auswahl. Termine, Wiedervorlagen und abonnierte Kalender gehören zu keiner Band und keiner Tour – unter „Kalender“ lassen sie sich dazuwählen.':
     [

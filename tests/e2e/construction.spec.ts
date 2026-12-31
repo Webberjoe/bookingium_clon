@@ -29,6 +29,7 @@ test('a building project with schedule, costs, people and linked notes', async (
     }
     const projects = page.getByRole('region', { name: 'Laufende Projekte' })
     await expect(projects.getByText('über Budget')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Die nächsten 14 Tage' })).toBeVisible()
     await shot('today')
 
     await projects.getByRole('link', { name: 'Mehrfamilienhaus Lindenhof' }).click()
@@ -73,9 +74,38 @@ test('a building project with schedule, costs, people and linked notes', async (
     await task.getByLabel('Soll: Beginn').fill('2098-12-01')
     await task.getByRole('button', { name: 'Abbrechen' }).click()
 
+    // An MS Project plan: looked at, taken over, and read again without doubles
+    const plan = join(__dirname, '../fixtures/ms-project/05_progress_and_baseline.mpp')
+    await page.getByTestId('plan-file').setInputFiles(plan)
+    const planDialog = page.getByRole('dialog', { name: 'Plan aus MS Project' })
+    await expect(planDialog.getByText('14 Vorgänge')).toBeVisible()
+    await shot('plan')
+    await planDialog.getByRole('button', { name: 'Übernehmen' }).click()
+    await expect(planDialog).toHaveCount(0)
+    await expect(page.getByText('2.1. Requirements Gathering — 3d')).toHaveCount(1)
+    await page.getByTestId('plan-file').setInputFiles(plan)
+    await expect(planDialog.getByText('0 neue Vorgänge, 14 werden aktualisiert.')).toBeVisible()
+    await shot('plan-again')
+    await planDialog.getByRole('button', { name: 'Abbrechen' }).click()
+    await shot('schedule-imported')
+
     await page.getByRole('tab', { name: 'Kosten' }).click()
     await expect(page.getByTestId('cost-forecast')).toBeVisible()
+    await expect(page.getByTestId('money-months')).toBeVisible()
     await shot('costs')
+    // An invoice from the cost line's window, and back to it
+    await page.getByRole('button', { name: 'Dach', exact: true }).click()
+    const roof = page.getByRole('dialog', { name: 'Dach' })
+    await expect(roof.getByRole('region', { name: 'Vorgänge dazu' })).toBeVisible()
+    await roof.getByRole('button', { name: 'Rechnung eintragen' }).click()
+    const invoice = page.getByRole('dialog', { name: 'Rechnung eintragen' })
+    await invoice.getByLabel('Rechnungsnummer').fill('3. Abschlag')
+    await invoice.getByLabel('Betrag netto').fill('1.000')
+    await shot('invoice')
+    await invoice.getByRole('button', { name: 'Speichern' }).click()
+    await expect(roof.getByRole('region', { name: 'Rechnungen' })).toContainText('3. Abschlag')
+    await shot('cost')
+    await page.keyboard.press('Escape')
     await page.getByRole('button', { name: 'Innenausbau' }).click()
     const cost = page.getByRole('dialog', { name: 'Innenausbau' })
     await cost.getByLabel('Auftragssumme').fill('225.000')
@@ -109,6 +139,19 @@ test('a building project with schedule, costs, people and linked notes', async (
     await nav.getByRole('link', { name: 'Organisation', exact: true }).click()
     await expect(page.getByRole('button', { name: /Kim Beispiel/ }).first()).toBeVisible()
     await shot('company')
+
+    // The report as it is printed, without costs until they are asked for
+    await nav.getByRole('link', { name: 'Heute' }).click()
+    await projects.getByRole('link', { name: 'Mehrfamilienhaus Lindenhof' }).click()
+    await page.getByRole('tab', { name: 'Termine' }).click()
+    await page.getByRole('link', { name: 'Projektbericht' }).click()
+    await expect(page.locator('canvas[data-page="1"]')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByText('Kosten, netto')).toHaveCount(0)
+    await page.getByLabel('Mit Kosten').check()
+    await expect(page.getByText('Kosten, netto')).toBeAttached()
+    await page.waitForTimeout(2500)
+    await page.screenshot({ path: 'test-results/construction-report.png', fullPage: true })
+    await page.getByRole('button', { name: 'Zurück' }).click()
 
     // Dark: the same pages in the other set of colours
     await page.evaluate(() => document.documentElement.classList.add('dark'))

@@ -10,23 +10,24 @@ import {
   type Party
 } from '../../../../main/construction/project'
 import { t } from '../../../../main/i18n/translate'
+import { signedCents, typedAmount as typed } from './amounts'
 import { Check, EntryDialog, TextField } from './EntryDialog'
 import { useAfterChange } from './useAfterChange'
 import { COST_GROUP_LABELS } from './labels'
-
-const typed = (cents: number | null): string =>
-  cents === null || cents === 0 ? '' : (cents / 100).toFixed(2).replace('.', ',')
 
 /** Branchenprofil (clone), construction edition: one line of the Kostenverfolgung */
 export function CostDialog({
   projectId,
   parties,
+  phases,
   cost,
   onClose,
   children
 }: {
   projectId: number
   parties: Party[]
+  /** The Bauphasen of the schedule */
+  phases: string[]
   cost: Cost | null
   onClose: () => void
   children?: React.ReactNode
@@ -34,6 +35,7 @@ export function CostDialog({
   const [costGroup, setCostGroup] = useState<CostGroup>(cost?.costGroup ?? 300)
   const [name, setName] = useState(cost?.name ?? '')
   const [partyId, setPartyId] = useState(cost?.partyId ?? null)
+  const [phase, setPhase] = useState(cost?.phase ?? '')
   const [settled, setSettled] = useState(cost?.settled ?? false)
   const [amounts, setAmounts] = useState({
     budget: typed(cost?.budgetCents ?? null),
@@ -52,9 +54,7 @@ export function CostDialog({
     const budget = centsOf(amounts.budget)
     const contract = centsOf(amounts.contract)
     const billed = centsOf(amounts.billed)
-    // A Nachtrag may take something off: "-1.500"
-    const less = /^\s*[-−]/.test(amounts.change)
-    const change = centsOf(amounts.change.replace(/^\s*[-−]/, ''))
+    const change = signedCents(amounts.change)
     if (
       budget === undefined ||
       contract === undefined ||
@@ -69,9 +69,10 @@ export function CostDialog({
       projectId,
       costGroup,
       name,
+      phase,
       budgetCents: budget ?? 0,
       contractCents: contract,
-      changeCents: less ? -(change ?? 0) : (change ?? 0),
+      changeCents: change ?? 0,
       billedCents: billed ?? 0,
       settled,
       partyId
@@ -122,7 +123,7 @@ export function CostDialog({
         {amount('budget', t('Budget'))}
         {amount('contract', t('Auftragssumme'), t('Leer lassen, solange nicht vergeben'))}
         {amount('change', t('Nachträge'), t('Minderungen mit Minus'))}
-        {amount('billed', t('Abgerechnet'), t('Summe der geprüften Rechnungen'))}
+        {amount('billed', t('Abgerechnet'), t('Ohne die Rechnungen, die einzeln eingetragen sind'))}
       </div>
       <Check
         label={t('Schlussrechnung geprüft, es kommt nichts mehr')}
@@ -144,6 +145,14 @@ export function CostDialog({
           noneLabel={t('Keiner')}
         />
       </div>
+      <TextField
+        label={t('Bauphase')}
+        value={phase}
+        suggestions={phases}
+        placeholder={t('z. B. Rohbau')}
+        hint={t('Auftragnehmer und Bauphase verbinden die Kosten mit dem Terminplan.')}
+        onChange={setPhase}
+      />
       {children}
     </EntryDialog>
   )

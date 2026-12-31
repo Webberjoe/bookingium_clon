@@ -16,9 +16,14 @@ const api = {
   /** Whether an edition was ever chosen on this computer */
   isEditionStored: (): boolean => ipcRenderer.sendSync('edition:isStored'),
 
-  /** Stores the edition and reloads this window */
-  setEdition: (edition: 'music' | 'general' | 'rental' | 'construction'): Promise<void> =>
-    ipcRenderer.invoke('edition:set', edition),
+  /** Stores the edition and opens its own data: restarts the app where that is another folder */
+  setEdition: (
+    edition: 'music' | 'general' | 'rental' | 'construction',
+    sample = false
+  ): Promise<void> => ipcRenderer.invoke('edition:set', edition, sample),
+
+  /** Sample data is open instead of the user's own */
+  isSampleData: (): boolean => ipcRenderer.sendSync('edition:isSample'),
 
   // Local path of a dropped file (File.path no longer exists since Electron 32)
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
